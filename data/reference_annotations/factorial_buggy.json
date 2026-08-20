@@ -1,0 +1,188 @@
+{
+  "schema_version": "reference-annotation-v1.0.0",
+  "guideline_version": "annotation-guidelines-v1.0.0",
+  "annotation_status": "frozen",
+  "sample_id": "factorial_buggy",
+  "code_sha256": "9522299a28fe78674ae41f21812266f2a732f16adf0fffd09e994e051acd5223",
+  "specification": {
+    "availability": "available",
+    "summary": "Return n factorial for a non-negative integer n.",
+    "source_reference": "synthetic committed fixture",
+    "notes": null
+  },
+  "eligibility": {
+    "syntax_valid": true,
+    "scope": "core",
+    "reasons": [],
+    "lines_of_code": 8,
+    "length_band": "short",
+    "complexity_band": "low",
+    "academic_year": null
+  },
+  "clean_status": "contains_defects",
+  "primary_issues": [
+    {
+      "issue": {
+        "issue_id": "factorial_buggy:PRI-001",
+        "category": "correctness",
+        "subtype": "wrong_result",
+        "severity": "high",
+        "severity_rationale": "The accumulator makes every ordinary positive input return the wrong core result.",
+        "location": {
+          "line_start": 2,
+          "line_end": 2,
+          "symbol": "factorial"
+        },
+        "title": "Accumulator starts at the multiplicative zero",
+        "description": "Initializing the product to zero makes every subsequent multiplication remain zero.",
+        "evidence": "The loop only applies result *= i, so result cannot become nonzero after the initialization.",
+        "trigger": {
+          "condition": "factorial is called for any non-negative input.",
+          "example_input": "factorial(5)"
+        },
+        "expected_behavior": "factorial(5) returns 120 and factorial(0) returns 1.",
+        "observed_behavior": "The function returns 0.",
+        "suggested_remediation": "Initialize result to 1.",
+        "confidence": 1.0,
+        "verification": {
+          "method": "test_case",
+          "status": "verified",
+          "details": "Executing factorial(5) returns 0 instead of the expected value 120."
+        },
+        "spec_dependency": {
+          "kind": "independent",
+          "rationale": "The mathematical factorial operation is explicit in the function name and fixture contract.",
+          "specification_reference": null
+        }
+      },
+      "origin": "teacher_proposal",
+      "decision": "accepted",
+      "history": [
+        {
+          "event_id": "EVT-001",
+          "issue_id": "factorial_buggy:PRI-001",
+          "action": "teacher_proposed",
+          "actor": {
+            "role": "teacher",
+            "kind": "llm",
+            "name": "GPT-5.6 Sol",
+            "model_identifier": "gpt-5.6-sol"
+          },
+          "timestamp": "2026-08-20T18:20:00+02:00",
+          "rationale": "Proposed from the multiplicative invariant and direct execution."
+        },
+        {
+          "event_id": "EVT-002",
+          "issue_id": "factorial_buggy:PRI-001",
+          "action": "critic_confirmed",
+          "actor": {
+            "role": "critic",
+            "kind": "llm",
+            "name": "Claude Opus",
+            "model_identifier": "claude-opus-5"
+          },
+          "timestamp": "2026-08-20T18:30:00+02:00",
+          "rationale": "Independent execution confirmed the wrong result."
+        }
+      ]
+    },
+    {
+      "issue": {
+        "issue_id": "factorial_buggy:PRI-002",
+        "category": "correctness",
+        "subtype": "boundary_condition",
+        "severity": "high",
+        "severity_rationale": "After correcting the accumulator, the core algorithm still omits the final factor for ordinary inputs.",
+        "location": {
+          "line_start": 3,
+          "line_end": 3,
+          "symbol": "factorial"
+        },
+        "title": "Iteration excludes the final factor",
+        "description": "The half-open range ends before n, so the product does not include n.",
+        "evidence": "range(1, n) yields values 1 through n-1; for n=5 the final multiplier is 4.",
+        "trigger": {
+          "condition": "The accumulator defect is corrected and n is at least 2.",
+          "example_input": "factorial(5)"
+        },
+        "expected_behavior": "The multiplication includes every integer from 1 through n.",
+        "observed_behavior": "The multiplication stops at n - 1.",
+        "suggested_remediation": "Iterate over range(1, n + 1).",
+        "confidence": 1.0,
+        "verification": {
+          "method": "manual_trace",
+          "status": "verified",
+          "details": "A counterfactual trace with result initialized to 1 produces 24 for n=5."
+        },
+        "spec_dependency": {
+          "kind": "independent",
+          "rationale": "The mathematical factorial operation is explicit in the function name and fixture contract.",
+          "specification_reference": null
+        }
+      },
+      "origin": "teacher_proposal",
+      "decision": "accepted",
+      "history": [
+        {
+          "event_id": "EVT-003",
+          "issue_id": "factorial_buggy:PRI-002",
+          "action": "teacher_proposed",
+          "actor": {
+            "role": "teacher",
+            "kind": "llm",
+            "name": "GPT-5.6 Sol",
+            "model_identifier": "gpt-5.6-sol"
+          },
+          "timestamp": "2026-08-20T18:21:00+02:00",
+          "rationale": "Proposed as an independently actionable masked defect."
+        },
+        {
+          "event_id": "EVT-004",
+          "issue_id": "factorial_buggy:PRI-002",
+          "action": "critic_confirmed",
+          "actor": {
+            "role": "critic",
+            "kind": "llm",
+            "name": "Claude Opus",
+            "model_identifier": "claude-opus-5"
+          },
+          "timestamp": "2026-08-20T18:31:00+02:00",
+          "rationale": "Counterfactual trace confirmed the masked range defect."
+        }
+      ]
+    }
+  ],
+  "maintainability_findings": [],
+  "provenance": {
+    "teacher_proposal": {
+      "pass_id": "PASS-TEACHER-FACTORIAL",
+      "actor": {
+        "role": "teacher",
+        "kind": "llm",
+        "name": "GPT-5.6 Sol",
+        "model_identifier": "gpt-5.6-sol"
+      },
+      "prompt_version": "reference-proposal-v1.0.0",
+      "schema_version": "reference-annotation-v1.0.0",
+      "completed_at": "2026-08-20T18:22:00+02:00",
+      "output_sha256": "894fada26a6974ea773b1aa5ef0aa0092e7da3dbced10083d62214859727df99"
+    },
+    "critic_review": {
+      "pass_id": "PASS-CRITIC-FACTORIAL",
+      "actor": {
+        "role": "critic",
+        "kind": "llm",
+        "name": "Claude Opus",
+        "model_identifier": "claude-opus-5"
+      },
+      "prompt_version": "reference-critic-v1.0.0",
+      "schema_version": "reference-annotation-v1.0.0",
+      "completed_at": "2026-08-20T18:32:00+02:00",
+      "output_sha256": "b774d28ecb938073dac91100bc2d8dee70a31aec354f8096f27a6b3e5972c159"
+    },
+    "adjudication_status": "not_required",
+    "adjudication_pass": null,
+    "human_audit": null
+  },
+  "frozen_at": "2026-08-20T18:35:00+02:00"
+}

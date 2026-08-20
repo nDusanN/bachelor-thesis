@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .env
 experiments/results/*.csv
+experiments/results/*.jsonl
 !experiments/results/.gitkeep
 .ipynb_checkpoints/
 .DS_Store
@@ -10,6 +11,7 @@ experiments/results/*.csv
 # Student submissions are restricted research data. Rebuild locally with
 # scripts/dataset/build_raw_dataset.py; do not publish without permission.
 data/dataset/raw/*.jsonl
+data/dataset/calibration/*.jsonl
 archive/legacy/*
 !archive/legacy/.gitkeep
 

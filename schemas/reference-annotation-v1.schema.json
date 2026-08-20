@@ -1,0 +1,973 @@
+{
+  "$defs": {
+    "AdjudicationStatus": {
+      "enum": [
+        "not_required",
+        "completed"
+      ],
+      "title": "AdjudicationStatus",
+      "type": "string"
+    },
+    "AnnotationAction": {
+      "enum": [
+        "teacher_proposed",
+        "critic_confirmed",
+        "critic_disputed",
+        "critic_omission_added",
+        "adjudicator_accepted",
+        "adjudicator_rejected",
+        "human_confirmed",
+        "human_corrected"
+      ],
+      "title": "AnnotationAction",
+      "type": "string"
+    },
+    "AnnotationEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/AnnotationAction"
+        },
+        "actor": {
+          "$ref": "#/$defs/AnnotatorIdentity"
+        },
+        "event_id": {
+          "pattern": "^EVT-[0-9]{3,}$",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "issue_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]*:PRI-[0-9]{3,}$",
+          "title": "Issue Id",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 5,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_id",
+        "issue_id",
+        "action",
+        "actor",
+        "timestamp",
+        "rationale"
+      ],
+      "title": "AnnotationEvent",
+      "type": "object"
+    },
+    "AnnotationPass": {
+      "additionalProperties": false,
+      "properties": {
+        "actor": {
+          "$ref": "#/$defs/AnnotatorIdentity"
+        },
+        "completed_at": {
+          "format": "date-time",
+          "title": "Completed At",
+          "type": "string"
+        },
+        "output_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Output Sha256",
+          "type": "string"
+        },
+        "pass_id": {
+          "pattern": "^PASS-[A-Z0-9-]+$",
+          "title": "Pass Id",
+          "type": "string"
+        },
+        "prompt_version": {
+          "minLength": 3,
+          "title": "Prompt Version",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "reference-annotation-v1.0.0",
+          "enum": [
+            "reference-annotation-v1.0.0"
+          ],
+          "title": "Schema Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pass_id",
+        "actor",
+        "prompt_version",
+        "schema_version",
+        "completed_at",
+        "output_sha256"
+      ],
+      "title": "AnnotationPass",
+      "type": "object"
+    },
+    "AnnotatorIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/AnnotatorKind"
+        },
+        "model_identifier": {
+          "anyOf": [
+            {
+              "minLength": 2,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Identifier"
+        },
+        "name": {
+          "minLength": 2,
+          "title": "Name",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/AnnotatorRole"
+        }
+      },
+      "required": [
+        "role",
+        "kind",
+        "name"
+      ],
+      "title": "AnnotatorIdentity",
+      "type": "object"
+    },
+    "AnnotatorKind": {
+      "enum": [
+        "llm",
+        "human"
+      ],
+      "title": "AnnotatorKind",
+      "type": "string"
+    },
+    "AnnotatorRole": {
+      "enum": [
+        "teacher",
+        "critic",
+        "adjudicator",
+        "human_auditor"
+      ],
+      "title": "AnnotatorRole",
+      "type": "string"
+    },
+    "AssignmentSpecification": {
+      "additionalProperties": false,
+      "properties": {
+        "availability": {
+          "$ref": "#/$defs/SpecificationAvailability"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        },
+        "source_reference": {
+          "anyOf": [
+            {
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Reference"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "minLength": 5,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        }
+      },
+      "required": [
+        "availability"
+      ],
+      "title": "AssignmentSpecification",
+      "type": "object"
+    },
+    "CleanStatus": {
+      "enum": [
+        "contains_defects",
+        "verified_clean",
+        "not_assessed"
+      ],
+      "title": "CleanStatus",
+      "type": "string"
+    },
+    "ComplexityBand": {
+      "enum": [
+        "low",
+        "moderate",
+        "high",
+        "unknown"
+      ],
+      "title": "ComplexityBand",
+      "type": "string"
+    },
+    "EvaluationScope": {
+      "enum": [
+        "core",
+        "context_stress",
+        "excluded"
+      ],
+      "title": "EvaluationScope",
+      "type": "string"
+    },
+    "HumanAudit": {
+      "additionalProperties": false,
+      "properties": {
+        "audit_pass": {
+          "$ref": "#/$defs/AnnotationPass"
+        },
+        "blinded_to_model_outputs": {
+          "title": "Blinded To Model Outputs",
+          "type": "boolean"
+        },
+        "notes": {
+          "minLength": 5,
+          "title": "Notes",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "confirmed",
+            "corrected"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "strata": {
+          "items": {
+            "$ref": "#/$defs/HumanAuditStratum"
+          },
+          "minItems": 1,
+          "title": "Strata",
+          "type": "array"
+        }
+      },
+      "required": [
+        "audit_pass",
+        "strata",
+        "blinded_to_model_outputs",
+        "outcome",
+        "notes"
+      ],
+      "title": "HumanAudit",
+      "type": "object"
+    },
+    "HumanAuditStratum": {
+      "enum": [
+        "random",
+        "high_disagreement",
+        "verified_clean",
+        "long_or_context_stress"
+      ],
+      "title": "HumanAuditStratum",
+      "type": "string"
+    },
+    "IssueCategory": {
+      "enum": [
+        "correctness",
+        "runtime",
+        "performance",
+        "security"
+      ],
+      "title": "IssueCategory",
+      "type": "string"
+    },
+    "IssueDecision": {
+      "enum": [
+        "accepted",
+        "rejected"
+      ],
+      "title": "IssueDecision",
+      "type": "string"
+    },
+    "IssueOrigin": {
+      "enum": [
+        "teacher_proposal",
+        "critic_omission"
+      ],
+      "title": "IssueOrigin",
+      "type": "string"
+    },
+    "IssueSubtype": {
+      "enum": [
+        "wrong_result",
+        "missing_required_behavior",
+        "boundary_condition",
+        "state_management",
+        "specification_violation",
+        "unhandled_exception",
+        "non_termination",
+        "invalid_input_handling",
+        "resource_leak",
+        "time_complexity",
+        "space_complexity",
+        "avoidable_recomputation",
+        "injection",
+        "path_traversal",
+        "unsafe_deserialization",
+        "sensitive_data_exposure",
+        "insecure_randomness"
+      ],
+      "title": "IssueSubtype",
+      "type": "string"
+    },
+    "IssueTrigger": {
+      "additionalProperties": false,
+      "properties": {
+        "condition": {
+          "minLength": 3,
+          "title": "Condition",
+          "type": "string"
+        },
+        "example_input": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Example Input"
+        }
+      },
+      "required": [
+        "condition"
+      ],
+      "title": "IssueTrigger",
+      "type": "object"
+    },
+    "IssueVerification": {
+      "additionalProperties": false,
+      "properties": {
+        "details": {
+          "minLength": 10,
+          "title": "Details",
+          "type": "string"
+        },
+        "method": {
+          "$ref": "#/$defs/VerificationMethod"
+        },
+        "status": {
+          "$ref": "#/$defs/VerificationStatus"
+        }
+      },
+      "required": [
+        "method",
+        "status",
+        "details"
+      ],
+      "title": "IssueVerification",
+      "type": "object"
+    },
+    "LengthBand": {
+      "enum": [
+        "short",
+        "medium",
+        "long"
+      ],
+      "title": "LengthBand",
+      "type": "string"
+    },
+    "MaintainabilityCategory": {
+      "enum": [
+        "dead_code",
+        "duplication",
+        "excessive_complexity",
+        "excessive_length"
+      ],
+      "title": "MaintainabilityCategory",
+      "type": "string"
+    },
+    "MaintainabilityFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/MaintainabilityCategory"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "criterion": {
+          "minLength": 10,
+          "title": "Criterion",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 10,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "minLength": 10,
+          "title": "Evidence",
+          "type": "string"
+        },
+        "finding_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]*:MAINT-[0-9]{3,}$",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceLocation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "measurement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MaintainabilityMeasurement"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rating": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MaintainabilityRating"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "suggested_remediation": {
+          "minLength": 5,
+          "title": "Suggested Remediation",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 140,
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_id",
+        "category",
+        "title",
+        "description",
+        "criterion",
+        "evidence",
+        "suggested_remediation",
+        "confidence"
+      ],
+      "title": "MaintainabilityFinding",
+      "type": "object"
+    },
+    "MaintainabilityMeasurement": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "minLength": 3,
+          "title": "Method",
+          "type": "string"
+        },
+        "metric": {
+          "minLength": 2,
+          "title": "Metric",
+          "type": "string"
+        },
+        "observed_value": {
+          "minimum": 0.0,
+          "title": "Observed Value",
+          "type": "number"
+        },
+        "threshold": {
+          "minimum": 0.0,
+          "title": "Threshold",
+          "type": "number"
+        }
+      },
+      "required": [
+        "metric",
+        "observed_value",
+        "threshold",
+        "method"
+      ],
+      "title": "MaintainabilityMeasurement",
+      "type": "object"
+    },
+    "MaintainabilityRating": {
+      "enum": [
+        "minor",
+        "moderate",
+        "major"
+      ],
+      "title": "MaintainabilityRating",
+      "type": "string"
+    },
+    "PrimaryIssue": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/IssueCategory"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "description": {
+          "minLength": 10,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "minLength": 10,
+          "title": "Evidence",
+          "type": "string"
+        },
+        "expected_behavior": {
+          "minLength": 3,
+          "title": "Expected Behavior",
+          "type": "string"
+        },
+        "issue_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]*:PRI-[0-9]{3,}$",
+          "title": "Issue Id",
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/SourceLocation"
+        },
+        "observed_behavior": {
+          "minLength": 3,
+          "title": "Observed Behavior",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "severity_rationale": {
+          "minLength": 5,
+          "title": "Severity Rationale",
+          "type": "string"
+        },
+        "spec_dependency": {
+          "$ref": "#/$defs/SpecDependency"
+        },
+        "subtype": {
+          "$ref": "#/$defs/IssueSubtype"
+        },
+        "suggested_remediation": {
+          "minLength": 5,
+          "title": "Suggested Remediation",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 140,
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        },
+        "trigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IssueTrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "verification": {
+          "$ref": "#/$defs/IssueVerification"
+        }
+      },
+      "required": [
+        "category",
+        "subtype",
+        "severity",
+        "severity_rationale",
+        "location",
+        "title",
+        "description",
+        "evidence",
+        "expected_behavior",
+        "observed_behavior",
+        "suggested_remediation",
+        "confidence",
+        "issue_id",
+        "verification",
+        "spec_dependency"
+      ],
+      "title": "PrimaryIssue",
+      "type": "object"
+    },
+    "PrimaryIssueRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "$ref": "#/$defs/IssueDecision"
+        },
+        "history": {
+          "items": {
+            "$ref": "#/$defs/AnnotationEvent"
+          },
+          "minItems": 2,
+          "title": "History",
+          "type": "array"
+        },
+        "issue": {
+          "$ref": "#/$defs/PrimaryIssue"
+        },
+        "origin": {
+          "$ref": "#/$defs/IssueOrigin"
+        }
+      },
+      "required": [
+        "issue",
+        "origin",
+        "decision",
+        "history"
+      ],
+      "title": "PrimaryIssueRecord",
+      "type": "object"
+    },
+    "ReferenceProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "adjudication_pass": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AnnotationPass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "adjudication_status": {
+          "$ref": "#/$defs/AdjudicationStatus"
+        },
+        "critic_review": {
+          "$ref": "#/$defs/AnnotationPass"
+        },
+        "human_audit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HumanAudit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "teacher_proposal": {
+          "$ref": "#/$defs/AnnotationPass"
+        }
+      },
+      "required": [
+        "teacher_proposal",
+        "critic_review",
+        "adjudication_status"
+      ],
+      "title": "ReferenceProvenance",
+      "type": "object"
+    },
+    "SampleEligibility": {
+      "additionalProperties": false,
+      "properties": {
+        "academic_year": {
+          "anyOf": [
+            {
+              "minLength": 4,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Academic Year"
+        },
+        "complexity_band": {
+          "$ref": "#/$defs/ComplexityBand"
+        },
+        "length_band": {
+          "$ref": "#/$defs/LengthBand"
+        },
+        "lines_of_code": {
+          "minimum": 1,
+          "title": "Lines Of Code",
+          "type": "integer"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "scope": {
+          "$ref": "#/$defs/EvaluationScope"
+        },
+        "syntax_valid": {
+          "title": "Syntax Valid",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "syntax_valid",
+        "scope",
+        "lines_of_code",
+        "length_band",
+        "complexity_band"
+      ],
+      "title": "SampleEligibility",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "SourceLocation": {
+      "additionalProperties": false,
+      "properties": {
+        "line_end": {
+          "minimum": 1,
+          "title": "Line End",
+          "type": "integer"
+        },
+        "line_start": {
+          "minimum": 1,
+          "title": "Line Start",
+          "type": "integer"
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Symbol"
+        }
+      },
+      "required": [
+        "line_start",
+        "line_end"
+      ],
+      "title": "SourceLocation",
+      "type": "object"
+    },
+    "SpecDependency": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/SpecDependencyKind"
+        },
+        "rationale": {
+          "minLength": 5,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "specification_reference": {
+          "anyOf": [
+            {
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Specification Reference"
+        }
+      },
+      "required": [
+        "kind",
+        "rationale"
+      ],
+      "title": "SpecDependency",
+      "type": "object"
+    },
+    "SpecDependencyKind": {
+      "enum": [
+        "independent",
+        "dependent"
+      ],
+      "title": "SpecDependencyKind",
+      "type": "string"
+    },
+    "SpecificationAvailability": {
+      "enum": [
+        "available",
+        "partial",
+        "unavailable"
+      ],
+      "title": "SpecificationAvailability",
+      "type": "string"
+    },
+    "VerificationMethod": {
+      "enum": [
+        "execution",
+        "test_case",
+        "manual_trace",
+        "static_analysis",
+        "specification_comparison",
+        "complexity_analysis",
+        "security_analysis"
+      ],
+      "title": "VerificationMethod",
+      "type": "string"
+    },
+    "VerificationStatus": {
+      "enum": [
+        "verified",
+        "partially_verified",
+        "not_verified"
+      ],
+      "title": "VerificationStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "annotation_status": {
+      "const": "frozen",
+      "enum": [
+        "frozen"
+      ],
+      "title": "Annotation Status",
+      "type": "string"
+    },
+    "clean_status": {
+      "$ref": "#/$defs/CleanStatus"
+    },
+    "code_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Code Sha256",
+      "type": "string"
+    },
+    "eligibility": {
+      "$ref": "#/$defs/SampleEligibility"
+    },
+    "frozen_at": {
+      "format": "date-time",
+      "title": "Frozen At",
+      "type": "string"
+    },
+    "guideline_version": {
+      "const": "annotation-guidelines-v1.0.0",
+      "enum": [
+        "annotation-guidelines-v1.0.0"
+      ],
+      "title": "Guideline Version",
+      "type": "string"
+    },
+    "maintainability_findings": {
+      "items": {
+        "$ref": "#/$defs/MaintainabilityFinding"
+      },
+      "title": "Maintainability Findings",
+      "type": "array"
+    },
+    "primary_issues": {
+      "items": {
+        "$ref": "#/$defs/PrimaryIssueRecord"
+      },
+      "title": "Primary Issues",
+      "type": "array"
+    },
+    "provenance": {
+      "$ref": "#/$defs/ReferenceProvenance"
+    },
+    "sample_id": {
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "title": "Sample Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "reference-annotation-v1.0.0",
+      "enum": [
+        "reference-annotation-v1.0.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "specification": {
+      "$ref": "#/$defs/AssignmentSpecification"
+    }
+  },
+  "required": [
+    "schema_version",
+    "guideline_version",
+    "annotation_status",
+    "sample_id",
+    "code_sha256",
+    "specification",
+    "eligibility",
+    "clean_status",
+    "provenance",
+    "frozen_at"
+  ],
+  "title": "ReferenceAnnotation",
+  "type": "object"
+}

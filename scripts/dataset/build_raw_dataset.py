@@ -15,7 +15,7 @@ from pathlib import Path, PurePosixPath
 from typing import Iterable
 
 
-DATASET_VERSION = "0.1.0"
+DATASET_VERSION = "0.2.0"
 LEGACY_RECORD_START = re.compile(
     r'(?m)^\{\n\s+"task_id":\s*"(?P<task_id>[^"]+)"'
 )
@@ -41,6 +41,37 @@ class Candidate:
     code: str
     code_sha256: str
     syntax_valid: bool
+    length_band: str
+    complexity_band: str
+
+
+def length_band(lines_of_code: int) -> str:
+    if lines_of_code <= 100:
+        return "short"
+    if lines_of_code <= 400:
+        return "medium"
+    return "long"
+
+
+def complexity_band(tree: ast.AST | None) -> str:
+    if tree is None:
+        return "unknown"
+    decision_nodes = (
+        ast.If,
+        ast.For,
+        ast.AsyncFor,
+        ast.While,
+        ast.Try,
+        ast.BoolOp,
+        ast.IfExp,
+        ast.comprehension,
+    )
+    score = 1 + sum(isinstance(node, decision_nodes) for node in ast.walk(tree))
+    if score <= 10:
+        return "low"
+    if score <= 25:
+        return "moderate"
+    return "high"
 
 
 def normalize_code(code: str) -> str:
@@ -58,8 +89,11 @@ def code_metadata(code: str) -> dict[str, object]:
             syntax_valid = False
 
     has_classes = bool(tree and any(isinstance(node, ast.ClassDef) for node in ast.walk(tree)))
+    lines_of_code = len(code.splitlines())
     return {
-        "lines_of_code": len(code.splitlines()),
+        "lines_of_code": lines_of_code,
+        "length_band": length_band(lines_of_code),
+        "structural_complexity_band": complexity_band(tree),
         "has_io": bool(re.search(r"\b(input|print)\s*\(", code)),
         "has_menu_loop": bool(
             re.search(r"\bwhile\s*(?:\(\s*)?True(?:\s*\))?\s*:", code)
@@ -76,6 +110,7 @@ def make_record(
     code: str,
     academic_year: str,
     source_kind: str,
+    split: str,
     legacy_task_id: str | None = None,
 ) -> dict[str, object]:
     code = normalize_code(code)
@@ -85,6 +120,7 @@ def make_record(
         "academic_year": academic_year,
         "assignment": "DZ1",
         "source_kind": source_kind,
+        "split": split,
         "access": "restricted_research_use",
     }
     if legacy_task_id:
@@ -146,6 +182,7 @@ def recover_legacy_records(path: Path) -> list[dict[str, object]]:
                 code=code,
                 academic_year=str(year),
                 source_kind="legacy_recovery",
+                split="benchmark",
                 legacy_task_id=legacy_task_id,
             )
         )
@@ -204,19 +241,110 @@ def candidate_from_archive(path: Path, year: str) -> Candidate | None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", SyntaxWarning)
         try:
-            ast.parse(code)
+            tree = ast.parse(code)
             syntax_valid = True
         except SyntaxError:
+            tree = None
             syntax_valid = False
 
+    if not syntax_valid:
+        return None
+
     digest = hashlib.sha256(code.encode("utf-8")).hexdigest()
-    return Candidate(year, code, digest, syntax_valid)
+    return Candidate(
+        year,
+        code,
+        digest,
+        syntax_valid,
+        length_band(loc),
+        complexity_band(tree),
+    )
+
+
+def select_stratified_calibration(
+    by_year: dict[str, list[Candidate]],
+    limit: int,
+) -> list[Candidate]:
+    candidates = [
+        candidate
+        for year_candidates in by_year.values()
+        for candidate in year_candidates
+    ]
+    if len(candidates) < limit:
+        raise ValueError(
+            f"Requested {limit} calibration records, found {len(candidates)}"
+        )
+
+    available_years = {candidate.academic_year for candidate in candidates}
+    available_lengths = {candidate.length_band for candidate in candidates}
+    available_complexities = {candidate.complexity_band for candidate in candidates}
+    required_lengths = {"short", "medium", "long"}
+    required_complexities = {"low", "moderate", "high"}
+    if not required_lengths.issubset(available_lengths):
+        raise ValueError("Drive candidates do not span all calibration length bands")
+    if not required_complexities.issubset(available_complexities):
+        raise ValueError("Drive candidates do not span all calibration complexity bands")
+
+    def strata(candidate: Candidate) -> set[tuple[str, str]]:
+        return {
+            ("year", candidate.academic_year),
+            ("length", candidate.length_band),
+            ("complexity", candidate.complexity_band),
+        }
+
+    uncovered = {
+        *(("year", year) for year in available_years),
+        *(("length", band) for band in required_lengths),
+        *(("complexity", band) for band in required_complexities),
+    }
+    remaining = sorted(candidates, key=lambda candidate: candidate.code_sha256)
+    selected: list[Candidate] = []
+    while uncovered:
+        if not remaining:
+            raise ValueError(
+                "Could not cover every calibration stratum; "
+                "not enough distinct candidates"
+            )
+        best = max(
+            remaining,
+            key=lambda candidate: (
+                len(strata(candidate) & uncovered),
+                -int(candidate.code_sha256, 16),
+            ),
+        )
+        covered = strata(best) & uncovered
+        if not covered:
+            raise ValueError("Could not cover every calibration stratum")
+        selected.append(best)
+        remaining.remove(best)
+        uncovered -= covered
+
+    counts: dict[tuple[str, str], int] = defaultdict(int)
+    for candidate in selected:
+        for stratum in strata(candidate):
+            counts[stratum] += 1
+    while len(selected) < limit:
+        best = min(
+            remaining,
+            key=lambda candidate: (
+                sum(counts[stratum] for stratum in strata(candidate)),
+                max(counts[stratum] for stratum in strata(candidate)),
+                candidate.code_sha256,
+            ),
+        )
+        selected.append(best)
+        remaining.remove(best)
+        for stratum in strata(best):
+            counts[stratum] += 1
+    return selected
 
 
 def select_drive_records(
     drive_root: Path,
     existing_hashes: set[str],
     limit: int,
+    *,
+    split: str,
 ) -> list[dict[str, object]]:
     by_year: dict[str, list[Candidate]] = {}
     for cohort_dir in sorted(path for path in drive_root.iterdir() if COHORT.match(path.name)):
@@ -232,15 +360,18 @@ def select_drive_records(
         )
 
     selected: list[Candidate] = []
-    years = sorted(by_year)
-    while len(selected) < limit:
-        progressed = False
-        for year in years:
-            if by_year[year] and len(selected) < limit:
-                selected.append(by_year[year].pop(0))
-                progressed = True
-        if not progressed:
-            break
+    if split == "calibration":
+        selected = select_stratified_calibration(by_year, limit)
+    else:
+        years = sorted(by_year)
+        while len(selected) < limit:
+            progressed = False
+            for year in years:
+                if by_year[year] and len(selected) < limit:
+                    selected.append(by_year[year].pop(0))
+                    progressed = True
+            if not progressed:
+                break
 
     if len(selected) != limit:
         raise ValueError(f"Requested {limit} Drive records, found {len(selected)}")
@@ -250,12 +381,14 @@ def select_drive_records(
     for candidate in sorted(selected, key=lambda item: (item.academic_year, item.code_sha256)):
         start_year = candidate.academic_year.split("/", maxsplit=1)[0]
         counters[start_year] += 1
+        prefix = "asp1-dz1" if split == "benchmark" else "calibration"
         records.append(
             make_record(
-                sample_id=f"asp1-dz1-{start_year}-{counters[start_year]:03d}",
+                sample_id=f"{prefix}-{start_year}-{counters[start_year]:03d}",
                 code=candidate.code,
                 academic_year=candidate.academic_year,
                 source_kind="drive_archive",
+                split=split,
             )
         )
     return records
@@ -271,6 +404,49 @@ def validate_records(records: list[dict[str, object]]) -> None:
     for record in records:
         if record["annotation"] != {"status": "unlabeled", "ground_truth": None}:
             raise ValueError(f"Raw record {record['sample_id']} contains an annotation")
+        metadata = record.get("metadata")
+        if not isinstance(metadata, dict) or metadata.get("syntax_valid") is not True:
+            raise ValueError(f"Raw record {record['sample_id']} is not syntax-valid")
+
+
+def validate_disjoint_records(
+    benchmark: list[dict[str, object]],
+    calibration: list[dict[str, object]],
+) -> None:
+    benchmark_hashes = {str(record["code_sha256"]) for record in benchmark}
+    calibration_hashes = {str(record["code_sha256"]) for record in calibration}
+    overlap = benchmark_hashes & calibration_hashes
+    if overlap:
+        raise ValueError(
+            f"Benchmark and calibration pools overlap by {len(overlap)} code hashes"
+        )
+    benchmark_ids = {str(record["sample_id"]) for record in benchmark}
+    calibration_ids = {str(record["sample_id"]) for record in calibration}
+    if benchmark_ids & calibration_ids:
+        raise ValueError("Benchmark and calibration pools reuse sample identifiers")
+
+
+def validate_calibration_pool(
+    benchmark: list[dict[str, object]],
+    calibration: list[dict[str, object]],
+    *,
+    expected_benchmark_size: int = 200,
+    expected_calibration_size: int = 15,
+) -> None:
+    validate_records(benchmark)
+    validate_records(calibration)
+    validate_disjoint_records(benchmark, calibration)
+    if len(benchmark) != expected_benchmark_size:
+        raise ValueError(
+            f"Frozen benchmark must contain exactly {expected_benchmark_size} programs, "
+            f"got {len(benchmark)}"
+        )
+    if len(calibration) != expected_calibration_size:
+        raise ValueError(
+            f"Frozen calibration pool must contain exactly "
+            f"{expected_calibration_size} programs, "
+            f"got {len(calibration)}"
+        )
 
 
 def write_jsonl(records: list[dict[str, object]], output: Path) -> None:
@@ -285,24 +461,41 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--legacy", type=Path, required=True)
     parser.add_argument("--drive-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--calibration-output", type=Path, required=True)
     parser.add_argument("--additional-samples", type=int, default=132)
+    parser.add_argument("--calibration-samples", type=int, default=15)
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    records = recover_legacy_records(args.legacy)
-    records.extend(
+    benchmark = recover_legacy_records(args.legacy)
+    benchmark.extend(
         select_drive_records(
             args.drive_root,
-            {str(record["code_sha256"]) for record in records},
+            {str(record["code_sha256"]) for record in benchmark},
             args.additional_samples,
+            split="benchmark",
         )
     )
-    records.sort(key=lambda record: str(record["sample_id"]))
-    validate_records(records)
-    write_jsonl(records, args.output)
-    print(f"Wrote {len(records)} valid JSONL records to {args.output}")
+    benchmark.sort(key=lambda record: str(record["sample_id"]))
+    calibration = select_drive_records(
+        args.drive_root,
+        {str(record["code_sha256"]) for record in benchmark},
+        args.calibration_samples,
+        split="calibration",
+    )
+    calibration.sort(key=lambda record: str(record["sample_id"]))
+
+    validate_calibration_pool(benchmark, calibration)
+
+    write_jsonl(benchmark, args.output)
+    write_jsonl(calibration, args.calibration_output)
+    print(f"Wrote {len(benchmark)} benchmark records to {args.output}")
+    print(
+        f"Wrote {len(calibration)} disjoint calibration records "
+        f"to {args.calibration_output}"
+    )
 
 
 if __name__ == "__main__":

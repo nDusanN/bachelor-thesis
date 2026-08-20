@@ -1,0 +1,57 @@
+{
+  "schema_version": "reference-annotation-v1.0.0",
+  "guideline_version": "annotation-guidelines-v1.0.0",
+  "annotation_status": "frozen",
+  "sample_id": "list_dedup_clean",
+  "code_sha256": "84d11941babc02865c359e484080bd4f1f6817a66e96988f3e4c8dbff8773f97",
+  "specification": {
+    "availability": "available",
+    "summary": "Remove duplicate hashable items while preserving first-occurrence order.",
+    "source_reference": "synthetic committed fixture",
+    "notes": null
+  },
+  "eligibility": {
+    "syntax_valid": true,
+    "scope": "core",
+    "reasons": [],
+    "lines_of_code": 12,
+    "length_band": "short",
+    "complexity_band": "low",
+    "academic_year": null
+  },
+  "clean_status": "verified_clean",
+  "primary_issues": [],
+  "maintainability_findings": [],
+  "provenance": {
+    "teacher_proposal": {
+      "pass_id": "PASS-TEACHER-DEDUP",
+      "actor": {
+        "role": "teacher",
+        "kind": "llm",
+        "name": "GPT-5.6 Sol",
+        "model_identifier": "gpt-5.6-sol"
+      },
+      "prompt_version": "reference-proposal-v1.0.0",
+      "schema_version": "reference-annotation-v1.0.0",
+      "completed_at": "2026-08-20T18:40:00+02:00",
+      "output_sha256": "5d245b601564106c67843eed7cfb28d2cfde0802dd389f174ac41501d814c920"
+    },
+    "critic_review": {
+      "pass_id": "PASS-CRITIC-DEDUP",
+      "actor": {
+        "role": "critic",
+        "kind": "llm",
+        "name": "Claude Opus",
+        "model_identifier": "claude-opus-5"
+      },
+      "prompt_version": "reference-critic-v1.0.0",
+      "schema_version": "reference-annotation-v1.0.0",
+      "completed_at": "2026-08-20T18:50:00+02:00",
+      "output_sha256": "06f5fe819410384ecc649edfdf62586044ae56ee75f58c65c085a7d0bfdd81cf"
+    },
+    "adjudication_status": "not_required",
+    "adjudication_pass": null,
+    "human_audit": null
+  },
+  "frozen_at": "2026-08-20T18:55:00+02:00"
+}

@@ -1,0 +1,188 @@
+{
+  "schema_version": "reference-annotation-v1.0.0",
+  "guideline_version": "annotation-guidelines-v1.0.0",
+  "annotation_status": "frozen",
+  "sample_id": "binary_search_buggy",
+  "code_sha256": "4c375261168218b48d56d8dfbede3e009f7d93eccc2c8837c608a1067e81a5c6",
+  "specification": {
+    "availability": "available",
+    "summary": "Return the index of target in a sorted list or -1 when it is absent.",
+    "source_reference": "synthetic committed fixture",
+    "notes": null
+  },
+  "eligibility": {
+    "syntax_valid": true,
+    "scope": "core",
+    "reasons": [],
+    "lines_of_code": 16,
+    "length_band": "short",
+    "complexity_band": "low",
+    "academic_year": null
+  },
+  "clean_status": "contains_defects",
+  "primary_issues": [
+    {
+      "issue": {
+        "issue_id": "binary_search_buggy:PRI-001",
+        "category": "runtime",
+        "subtype": "unhandled_exception",
+        "severity": "high",
+        "severity_rationale": "An ordinary absent target above the maximum crashes core search behavior.",
+        "location": {
+          "line_start": 3,
+          "line_end": 3,
+          "symbol": "binary_search"
+        },
+        "title": "Upper bound permits an out-of-range index",
+        "description": "The inclusive upper bound starts at len(arr), which is outside the valid index range.",
+        "evidence": "For an absent target above the maximum, low can reach len(arr) and arr[mid] indexes past the list.",
+        "trigger": {
+          "condition": "The target is greater than every list element.",
+          "example_input": "binary_search([1], 2)"
+        },
+        "expected_behavior": "The function returns -1 for an absent target.",
+        "observed_behavior": "The function attempts to access arr[1] and raises IndexError.",
+        "suggested_remediation": "Initialize high to len(arr) - 1.",
+        "confidence": 1.0,
+        "verification": {
+          "method": "test_case",
+          "status": "verified",
+          "details": "Executing binary_search([1], 2) raises IndexError before returning -1."
+        },
+        "spec_dependency": {
+          "kind": "independent",
+          "rationale": "The final return and conventional function contract establish absent-target behavior.",
+          "specification_reference": null
+        }
+      },
+      "origin": "teacher_proposal",
+      "decision": "accepted",
+      "history": [
+        {
+          "event_id": "EVT-001",
+          "issue_id": "binary_search_buggy:PRI-001",
+          "action": "teacher_proposed",
+          "actor": {
+            "role": "teacher",
+            "kind": "llm",
+            "name": "GPT-5.6 Sol",
+            "model_identifier": "gpt-5.6-sol"
+          },
+          "timestamp": "2026-08-20T18:00:00+02:00",
+          "rationale": "Proposed from direct execution and boundary analysis."
+        },
+        {
+          "event_id": "EVT-002",
+          "issue_id": "binary_search_buggy:PRI-001",
+          "action": "critic_confirmed",
+          "actor": {
+            "role": "critic",
+            "kind": "llm",
+            "name": "Claude Opus",
+            "model_identifier": "claude-opus-5"
+          },
+          "timestamp": "2026-08-20T18:10:00+02:00",
+          "rationale": "Independently reproduced the out-of-range access."
+        }
+      ]
+    },
+    {
+      "issue": {
+        "issue_id": "binary_search_buggy:PRI-002",
+        "category": "runtime",
+        "subtype": "non_termination",
+        "severity": "high",
+        "severity_rationale": "Core search hangs indefinitely for ordinary absent targets.",
+        "location": {
+          "line_start": 9,
+          "line_end": 9,
+          "symbol": "binary_search"
+        },
+        "title": "Lower bound can stop advancing",
+        "description": "Assigning low to mid leaves the interval unchanged when mid equals low.",
+        "evidence": "With low=1 and high=2, mid remains 1 and low=mid repeats forever.",
+        "trigger": {
+          "condition": "The target exceeds arr[mid] while low and mid are equal.",
+          "example_input": "binary_search([1, 2], 3)"
+        },
+        "expected_behavior": "Each loop iteration shrinks the search interval and eventually returns -1.",
+        "observed_behavior": "The same midpoint is recomputed indefinitely.",
+        "suggested_remediation": "Advance the lower bound with low = mid + 1.",
+        "confidence": 1.0,
+        "verification": {
+          "method": "manual_trace",
+          "status": "verified",
+          "details": "A state trace reaches low=1, high=2, mid=1 repeatedly without progress."
+        },
+        "spec_dependency": {
+          "kind": "independent",
+          "rationale": "Loop progress and termination are objective implementation properties.",
+          "specification_reference": null
+        }
+      },
+      "origin": "teacher_proposal",
+      "decision": "accepted",
+      "history": [
+        {
+          "event_id": "EVT-003",
+          "issue_id": "binary_search_buggy:PRI-002",
+          "action": "teacher_proposed",
+          "actor": {
+            "role": "teacher",
+            "kind": "llm",
+            "name": "GPT-5.6 Sol",
+            "model_identifier": "gpt-5.6-sol"
+          },
+          "timestamp": "2026-08-20T18:01:00+02:00",
+          "rationale": "Proposed after tracing a non-progressing loop state."
+        },
+        {
+          "event_id": "EVT-004",
+          "issue_id": "binary_search_buggy:PRI-002",
+          "action": "critic_confirmed",
+          "actor": {
+            "role": "critic",
+            "kind": "llm",
+            "name": "Claude Opus",
+            "model_identifier": "claude-opus-5"
+          },
+          "timestamp": "2026-08-20T18:11:00+02:00",
+          "rationale": "Independent trace confirmed the interval does not shrink."
+        }
+      ]
+    }
+  ],
+  "maintainability_findings": [],
+  "provenance": {
+    "teacher_proposal": {
+      "pass_id": "PASS-TEACHER-BINARY",
+      "actor": {
+        "role": "teacher",
+        "kind": "llm",
+        "name": "GPT-5.6 Sol",
+        "model_identifier": "gpt-5.6-sol"
+      },
+      "prompt_version": "reference-proposal-v1.0.0",
+      "schema_version": "reference-annotation-v1.0.0",
+      "completed_at": "2026-08-20T18:02:00+02:00",
+      "output_sha256": "690ee1c5fd0c6e925c8e5a12faf8214fe355fc47f4becdc80fdf72bc94e1c479"
+    },
+    "critic_review": {
+      "pass_id": "PASS-CRITIC-BINARY",
+      "actor": {
+        "role": "critic",
+        "kind": "llm",
+        "name": "Claude Opus",
+        "model_identifier": "claude-opus-5"
+      },
+      "prompt_version": "reference-critic-v1.0.0",
+      "schema_version": "reference-annotation-v1.0.0",
+      "completed_at": "2026-08-20T18:12:00+02:00",
+      "output_sha256": "72a0717b85a5b32bf097615bd045a607b32494d1cb2117c33ef5cb4608457235"
+    },
+    "adjudication_status": "not_required",
+    "adjudication_pass": null,
+    "human_audit": null
+  },
+  "frozen_at": "2026-08-20T18:15:00+02:00"
+}

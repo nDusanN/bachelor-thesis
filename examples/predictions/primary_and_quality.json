@@ -1,0 +1,25 @@
+{
+  "schema_version": "review-prediction-v1.0.0",
+  "issues": [
+    {
+      "issue_type": "runtime",
+      "severity": "medium",
+      "line_start": 12,
+      "line_end": 12,
+      "description": "Empty input causes division by zero.",
+      "evidence": "The divisor is the input length and no empty-input guard exists.",
+      "trigger": "The collection is empty.",
+      "suggestion": "Handle or explicitly reject empty input before division."
+    }
+  ],
+  "quality_findings": [
+    {
+      "finding_type": "dead_code",
+      "line_start": 20,
+      "line_end": 22,
+      "description": "Statements after an unconditional return are unreachable.",
+      "evidence": "Control leaves the function at line 19 on every path reaching this block.",
+      "suggestion": "Remove the unreachable block or move it before the return."
+    }
+  ]
+}

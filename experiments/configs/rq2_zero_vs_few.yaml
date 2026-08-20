@@ -1,0 +1,22 @@
+schema_version: experiment-config-v1.0.0
+name: rq2_zero_vs_few
+research_question: RQ2
+description: >
+  Does the frozen synthetic few-shot calibration pool improve primary issue
+  detection relative to zero-shot prompting?
+samples_path: data/dataset/raw/samples.jsonl
+references_path: data/dataset/adjudicated/reference-v1.jsonl
+evaluation_scopes: [core]
+output_csv: experiments/results/rq2_zero_vs_few.csv
+output_jsonl: experiments/results/rq2_zero_vs_few.predictions.jsonl
+repetitions: 1
+prompt_version: evaluation-review-v1.0.0
+evaluator_version: deterministic-matcher-v1.0.0
+calibration_pool_id: private-drive-calibration-15-v1
+variants:
+  - {name: qwen_zero,   model: qwen2.5-coder:7b,    preprocess: raw, prompt: zero_shot}
+  - {name: qwen_few,    model: qwen2.5-coder:7b,    preprocess: raw, prompt: few_shot}
+  - {name: codellama_zero, model: codellama:7b-instruct, preprocess: raw, prompt: zero_shot}
+  - {name: codellama_few,  model: codellama:7b-instruct, preprocess: raw, prompt: few_shot}
+  - {name: llama_zero,  model: llama3.1:8b,          preprocess: raw, prompt: zero_shot}
+  - {name: llama_few,   model: llama3.1:8b,          preprocess: raw, prompt: few_shot}

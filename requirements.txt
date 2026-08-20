@@ -10,3 +10,4 @@ rich>=13.7
 jupyter>=1.0
 matplotlib>=3.8
 seaborn>=0.13
+pytest>=8.0

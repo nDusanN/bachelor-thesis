@@ -1,0 +1,417 @@
+{
+  "$defs": {
+    "CleanStatus": {
+      "enum": [
+        "contains_defects",
+        "verified_clean",
+        "not_assessed"
+      ],
+      "title": "CleanStatus",
+      "type": "string"
+    },
+    "CriticIssueReview": {
+      "additionalProperties": false,
+      "properties": {
+        "issue_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]*:PRI-[0-9]{3,}$",
+          "title": "Issue Id",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 10,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "recommendation": {
+          "$ref": "#/$defs/CriticRecommendation"
+        },
+        "suggested_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrimaryIssue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "issue_id",
+        "recommendation",
+        "rationale"
+      ],
+      "title": "CriticIssueReview",
+      "type": "object"
+    },
+    "CriticRecommendation": {
+      "enum": [
+        "confirm",
+        "revise",
+        "reject"
+      ],
+      "title": "CriticRecommendation",
+      "type": "string"
+    },
+    "IssueCategory": {
+      "enum": [
+        "correctness",
+        "runtime",
+        "performance",
+        "security"
+      ],
+      "title": "IssueCategory",
+      "type": "string"
+    },
+    "IssueSubtype": {
+      "enum": [
+        "wrong_result",
+        "missing_required_behavior",
+        "boundary_condition",
+        "state_management",
+        "specification_violation",
+        "unhandled_exception",
+        "non_termination",
+        "invalid_input_handling",
+        "resource_leak",
+        "time_complexity",
+        "space_complexity",
+        "avoidable_recomputation",
+        "injection",
+        "path_traversal",
+        "unsafe_deserialization",
+        "sensitive_data_exposure",
+        "insecure_randomness"
+      ],
+      "title": "IssueSubtype",
+      "type": "string"
+    },
+    "IssueTrigger": {
+      "additionalProperties": false,
+      "properties": {
+        "condition": {
+          "minLength": 3,
+          "title": "Condition",
+          "type": "string"
+        },
+        "example_input": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Example Input"
+        }
+      },
+      "required": [
+        "condition"
+      ],
+      "title": "IssueTrigger",
+      "type": "object"
+    },
+    "IssueVerification": {
+      "additionalProperties": false,
+      "properties": {
+        "details": {
+          "minLength": 10,
+          "title": "Details",
+          "type": "string"
+        },
+        "method": {
+          "$ref": "#/$defs/VerificationMethod"
+        },
+        "status": {
+          "$ref": "#/$defs/VerificationStatus"
+        }
+      },
+      "required": [
+        "method",
+        "status",
+        "details"
+      ],
+      "title": "IssueVerification",
+      "type": "object"
+    },
+    "PrimaryIssue": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/IssueCategory"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "description": {
+          "minLength": 10,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "minLength": 10,
+          "title": "Evidence",
+          "type": "string"
+        },
+        "expected_behavior": {
+          "minLength": 3,
+          "title": "Expected Behavior",
+          "type": "string"
+        },
+        "issue_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]*:PRI-[0-9]{3,}$",
+          "title": "Issue Id",
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/SourceLocation"
+        },
+        "observed_behavior": {
+          "minLength": 3,
+          "title": "Observed Behavior",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "severity_rationale": {
+          "minLength": 5,
+          "title": "Severity Rationale",
+          "type": "string"
+        },
+        "spec_dependency": {
+          "$ref": "#/$defs/SpecDependency"
+        },
+        "subtype": {
+          "$ref": "#/$defs/IssueSubtype"
+        },
+        "suggested_remediation": {
+          "minLength": 5,
+          "title": "Suggested Remediation",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 140,
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        },
+        "trigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IssueTrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "verification": {
+          "$ref": "#/$defs/IssueVerification"
+        }
+      },
+      "required": [
+        "category",
+        "subtype",
+        "severity",
+        "severity_rationale",
+        "location",
+        "title",
+        "description",
+        "evidence",
+        "expected_behavior",
+        "observed_behavior",
+        "suggested_remediation",
+        "confidence",
+        "issue_id",
+        "verification",
+        "spec_dependency"
+      ],
+      "title": "PrimaryIssue",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "SourceLocation": {
+      "additionalProperties": false,
+      "properties": {
+        "line_end": {
+          "minimum": 1,
+          "title": "Line End",
+          "type": "integer"
+        },
+        "line_start": {
+          "minimum": 1,
+          "title": "Line Start",
+          "type": "integer"
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Symbol"
+        }
+      },
+      "required": [
+        "line_start",
+        "line_end"
+      ],
+      "title": "SourceLocation",
+      "type": "object"
+    },
+    "SpecDependency": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/SpecDependencyKind"
+        },
+        "rationale": {
+          "minLength": 5,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "specification_reference": {
+          "anyOf": [
+            {
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Specification Reference"
+        }
+      },
+      "required": [
+        "kind",
+        "rationale"
+      ],
+      "title": "SpecDependency",
+      "type": "object"
+    },
+    "SpecDependencyKind": {
+      "enum": [
+        "independent",
+        "dependent"
+      ],
+      "title": "SpecDependencyKind",
+      "type": "string"
+    },
+    "VerificationMethod": {
+      "enum": [
+        "execution",
+        "test_case",
+        "manual_trace",
+        "static_analysis",
+        "specification_comparison",
+        "complexity_analysis",
+        "security_analysis"
+      ],
+      "title": "VerificationMethod",
+      "type": "string"
+    },
+    "VerificationStatus": {
+      "enum": [
+        "verified",
+        "partially_verified",
+        "not_verified"
+      ],
+      "title": "VerificationStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Private Claude Opus review of one teacher proposal.",
+  "properties": {
+    "clean_assessment": {
+      "$ref": "#/$defs/CleanStatus"
+    },
+    "code_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Code Sha256",
+      "type": "string"
+    },
+    "completed_at": {
+      "format": "date-time",
+      "title": "Completed At",
+      "type": "string"
+    },
+    "independent_assessment": {
+      "minLength": 20,
+      "title": "Independent Assessment",
+      "type": "string"
+    },
+    "issue_reviews": {
+      "items": {
+        "$ref": "#/$defs/CriticIssueReview"
+      },
+      "title": "Issue Reviews",
+      "type": "array"
+    },
+    "omissions": {
+      "items": {
+        "$ref": "#/$defs/PrimaryIssue"
+      },
+      "title": "Omissions",
+      "type": "array"
+    },
+    "prompt_version": {
+      "const": "reference-critic-v1.0.0",
+      "enum": [
+        "reference-critic-v1.0.0"
+      ],
+      "title": "Prompt Version",
+      "type": "string"
+    },
+    "sample_id": {
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "title": "Sample Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "reference-annotation-v1.0.0",
+      "enum": [
+        "reference-annotation-v1.0.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "prompt_version",
+    "sample_id",
+    "code_sha256",
+    "independent_assessment",
+    "clean_assessment",
+    "completed_at"
+  ],
+  "title": "CriticReview",
+  "type": "object"
+}

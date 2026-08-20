@@ -1,0 +1,180 @@
+{
+  "$defs": {
+    "EvaluationScope": {
+      "enum": [
+        "core",
+        "context_stress",
+        "excluded"
+      ],
+      "title": "EvaluationScope",
+      "type": "string"
+    },
+    "RunVariant": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "minLength": 2,
+          "title": "Model",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 2,
+          "title": "Name",
+          "type": "string"
+        },
+        "preprocess": {
+          "enum": [
+            "raw",
+            "static_analysis",
+            "context_reduction"
+          ],
+          "title": "Preprocess",
+          "type": "string"
+        },
+        "prompt": {
+          "enum": [
+            "zero_shot",
+            "few_shot"
+          ],
+          "title": "Prompt",
+          "type": "string"
+        },
+        "seed": {
+          "default": 42,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "temperature": {
+          "default": 0.0,
+          "maximum": 2.0,
+          "minimum": 0.0,
+          "title": "Temperature",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "model",
+        "preprocess",
+        "prompt"
+      ],
+      "title": "RunVariant",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "calibration_pool_id": {
+      "anyOf": [
+        {
+          "const": "private-drive-calibration-15-v1",
+          "enum": [
+            "private-drive-calibration-15-v1"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Calibration Pool Id"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "evaluation_scopes": {
+      "items": {
+        "$ref": "#/$defs/EvaluationScope"
+      },
+      "title": "Evaluation Scopes",
+      "type": "array"
+    },
+    "evaluator_version": {
+      "const": "deterministic-matcher-v1.0.0",
+      "enum": [
+        "deterministic-matcher-v1.0.0"
+      ],
+      "title": "Evaluator Version",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 2,
+      "title": "Name",
+      "type": "string"
+    },
+    "output_csv": {
+      "default": "experiments/results/results.csv",
+      "title": "Output Csv",
+      "type": "string"
+    },
+    "output_jsonl": {
+      "default": "experiments/results/predictions.jsonl",
+      "title": "Output Jsonl",
+      "type": "string"
+    },
+    "prompt_version": {
+      "const": "evaluation-review-v1.0.0",
+      "enum": [
+        "evaluation-review-v1.0.0"
+      ],
+      "title": "Prompt Version",
+      "type": "string"
+    },
+    "references_path": {
+      "default": "data/dataset/adjudicated/reference-v1.jsonl",
+      "title": "References Path",
+      "type": "string"
+    },
+    "repetitions": {
+      "default": 1,
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Repetitions",
+      "type": "integer"
+    },
+    "research_question": {
+      "enum": [
+        "RQ1",
+        "RQ2",
+        "RQ3",
+        "ABLATION"
+      ],
+      "title": "Research Question",
+      "type": "string"
+    },
+    "samples_path": {
+      "default": "data/dataset/raw/samples.jsonl",
+      "title": "Samples Path",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "experiment-config-v1.0.0",
+      "enum": [
+        "experiment-config-v1.0.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "variants": {
+      "items": {
+        "$ref": "#/$defs/RunVariant"
+      },
+      "minItems": 1,
+      "title": "Variants",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "name",
+    "research_question",
+    "prompt_version",
+    "evaluator_version",
+    "variants"
+  ],
+  "title": "ExperimentConfig",
+  "type": "object"
+}

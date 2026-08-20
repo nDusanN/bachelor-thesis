@@ -1,32 +1,45 @@
-"""Keep only function/class definitions; drop top-level boilerplate, prints, __main__ guards, imports of unused modules. Simple AST-based slimming."""
+"""AST-based context reduction that preserves original source coordinates."""
+
 from __future__ import annotations
+
 import ast
-from .raw import preprocess_raw
+
+from .raw import format_numbered_lines, preprocess_raw
+
+
+def _node_start(node: ast.AST) -> int:
+    decorators = getattr(node, "decorator_list", [])
+    return min([node.lineno, *(decorator.lineno for decorator in decorators)])
 
 
 def preprocess_context_reduction(code: str) -> str:
     try:
         tree = ast.parse(code)
     except SyntaxError:
-        # Can't reduce broken code — fall back to raw.
         return preprocess_raw(code)
 
-    kept_nodes = []
+    retained_lines: set[int] = set()
     for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            kept_nodes.append(node)
-        elif isinstance(node, (ast.Import, ast.ImportFrom)):
-            kept_nodes.append(node)
-        elif isinstance(node, ast.Assign) and all(
-            isinstance(t, ast.Name) and t.id.isupper() for t in node.targets
-        ):
-            # Keep module-level constants (UPPER_CASE)
-            kept_nodes.append(node)
-        # Drop: top-level prints, demo calls, `if __name__ == "__main__":` blocks.
+        keep = isinstance(
+            node,
+            (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Import, ast.ImportFrom),
+        )
+        if isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = (
+                node.targets
+                if isinstance(node, ast.Assign)
+                else [node.target]
+            )
+            keep = all(
+                isinstance(target, ast.Name) and target.id.isupper()
+                for target in targets
+            )
+        if keep:
+            retained_lines.update(range(_node_start(node), node.end_lineno + 1))
 
-    reduced = ast.Module(body=kept_nodes, type_ignores=[])
-    try:
-        reduced_src = ast.unparse(reduced)
-    except Exception:
-        return preprocess_raw(code)
-    return preprocess_raw(reduced_src)
+    source_lines = code.splitlines()
+    selected = [
+        (line_number, source_lines[line_number - 1])
+        for line_number in sorted(retained_lines)
+    ]
+    return format_numbered_lines(selected)

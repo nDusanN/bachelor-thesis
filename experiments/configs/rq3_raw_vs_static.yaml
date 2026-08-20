@@ -1,0 +1,21 @@
+schema_version: experiment-config-v1.0.0
+name: rq3_raw_vs_static
+research_question: RQ3
+description: >
+  Does adding the frozen AST and pylint context improve primary issue
+  detection relative to raw source?
+samples_path: data/dataset/raw/samples.jsonl
+references_path: data/dataset/adjudicated/reference-v1.jsonl
+evaluation_scopes: [core]
+output_csv: experiments/results/rq3_raw_vs_static.csv
+output_jsonl: experiments/results/rq3_raw_vs_static.predictions.jsonl
+repetitions: 1
+prompt_version: evaluation-review-v1.0.0
+evaluator_version: deterministic-matcher-v1.0.0
+variants:
+  - {name: qwen_raw,    model: qwen2.5-coder:7b, preprocess: raw,              prompt: zero_shot}
+  - {name: qwen_static, model: qwen2.5-coder:7b, preprocess: static_analysis,  prompt: zero_shot}
+  - {name: codellama_raw,    model: codellama:7b-instruct, preprocess: raw,             prompt: zero_shot}
+  - {name: codellama_static, model: codellama:7b-instruct, preprocess: static_analysis, prompt: zero_shot}
+  - {name: llama_raw,    model: llama3.1:8b,     preprocess: raw,              prompt: zero_shot}
+  - {name: llama_static, model: llama3.1:8b,     preprocess: static_analysis,  prompt: zero_shot}

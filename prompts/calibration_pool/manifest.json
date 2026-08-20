@@ -1,0 +1,9 @@
+{
+  "pool_id": "private-drive-calibration-15-v1",
+  "source": "unused_private_drive_submissions",
+  "size": 15,
+  "excluded_from_scoring": true,
+  "benchmark_path": "data/dataset/raw/samples.jsonl",
+  "calibration_path": "data/dataset/calibration/samples.jsonl",
+  "exemplars_path": "data/dataset/calibration/few_shot_examples.jsonl"
+}

@@ -29,8 +29,9 @@ def review(
     code = path.read_text()
     run = run_review(code, model=model, preprocess=preprocess,
                      prompt=prompt, temperature=temperature)
-    if not run.valid_json:
-        rprint(f"[red]Invalid JSON.[/red] error={run.error}")
+    if not run.is_valid:
+        kind = "JSON" if not run.json_valid else "prediction schema"
+        rprint(f"[red]Invalid {kind}.[/red] error={run.error}")
         rprint(run.raw_output)
         raise typer.Exit(1)
     rprint(json.loads(run.result.model_dump_json()))

@@ -1,0 +1,17 @@
+schema_version: experiment-config-v1.0.0
+name: ablation_context_reduction
+research_question: ABLATION
+description: >
+  Focused anchor-model stress test of coordinate-preserving boilerplate
+  reduction; this is not a fourth factorial research dimension.
+samples_path: data/dataset/raw/samples.jsonl
+references_path: data/dataset/adjudicated/reference-v1.jsonl
+evaluation_scopes: [context_stress]
+output_csv: experiments/results/ablation_context_reduction.csv
+output_jsonl: experiments/results/ablation_context_reduction.predictions.jsonl
+repetitions: 1
+prompt_version: evaluation-review-v1.0.0
+evaluator_version: deterministic-matcher-v1.0.0
+variants:
+  - {name: qwen_full,    model: qwen2.5-coder:7b, preprocess: raw,                prompt: zero_shot}
+  - {name: qwen_reduced, model: qwen2.5-coder:7b, preprocess: context_reduction,  prompt: zero_shot}

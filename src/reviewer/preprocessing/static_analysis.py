@@ -42,8 +42,8 @@ def _pylint_warnings(code: str) -> str:
         for it in issues[:30]:
             out.append(f"- line {it.get('line')}: [{it.get('symbol')}] {it.get('message')}")
         return "\n".join(out)
-    except Exception as e:
-        return f"Pylint: (failed: {e})"
+    except (OSError, subprocess.SubprocessError) as error:
+        return f"Pylint: (failed: {error})"
     finally:
         Path(tmp).unlink(missing_ok=True)
 

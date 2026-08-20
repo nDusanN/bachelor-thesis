@@ -1,0 +1,17 @@
+schema_version: experiment-config-v1.0.0
+name: rq1_model_comparison
+research_question: RQ1
+description: >
+  Compare three local models under the fixed raw, zero-shot baseline.
+samples_path: data/dataset/raw/samples.jsonl
+references_path: data/dataset/adjudicated/reference-v1.jsonl
+evaluation_scopes: [core]
+output_csv: experiments/results/rq1_model_comparison.csv
+output_jsonl: experiments/results/rq1_model_comparison.predictions.jsonl
+repetitions: 1
+prompt_version: evaluation-review-v1.0.0
+evaluator_version: deterministic-matcher-v1.0.0
+variants:
+  - {name: qwen_baseline, model: qwen2.5-coder:7b, preprocess: raw, prompt: zero_shot}
+  - {name: codellama_baseline, model: codellama:7b-instruct, preprocess: raw, prompt: zero_shot}
+  - {name: llama_baseline, model: llama3.1:8b, preprocess: raw, prompt: zero_shot}

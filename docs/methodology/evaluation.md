@@ -1,0 +1,154 @@
+# Frozen evaluation and experiment protocol
+
+## Inputs and output contract
+
+Evaluated local models emit `review-prediction-v1.0.0`:
+
+- `issues`: compact primary predictions with `issue_type`, severity, line range,
+  description, evidence, trigger, and suggestion;
+- `quality_findings`: fixed secondary maintainability findings.
+
+There is no model-generated verdict. The VS Code adapter derives diagnostics
+and `final_verdict` from validated output. `quality_findings` bypass the
+primary evaluator by construction.
+
+## Deterministic candidate matching
+
+The matcher is versioned as `deterministic-matcher-v1.0.0`.
+
+1. Normalize the prediction `issue_type` and reference category. Accepted
+   aliases such as `runtime_reliability` normalize to `runtime`.
+2. Compare original 1-based line ranges.
+3. When source is available, derive the innermost containing Python
+   function/class symbol with `ast`; the evaluated model does not generate a
+   symbol.
+4. Create a candidate only when category matches and either line ranges overlap
+   or symbols match.
+5. Automatically accept only one-to-one candidates with line overlap and no
+   symbol conflict.
+6. Leave symbol-only, symbol-conflicting, and many-to-many components as
+   explicit ambiguous candidate pairs.
+
+Ambiguous pairs do not silently become true positives. A recorded semantic
+adjudication may accept or reject only those candidate pairs and must preserve
+one-to-one matching. Final reported metrics require zero unresolved pairs.
+The author audits a stratified sample of these decisions. No opaque LLM judge
+is the sole matcher.
+
+## Primary metrics
+
+For sample `i`, let `TP_i`, `FP_i`, and `FN_i` be final issue counts.
+
+- micro precision: `sum(TP) / (sum(TP) + sum(FP))`
+- micro recall: `sum(TP) / (sum(TP) + sum(FN))`
+- micro F1: harmonic mean of micro precision and recall
+- macro precision/recall/F1: arithmetic mean of per-sample values
+
+Per-sample convention:
+
+- no prediction and no reference issue is a correct clean result with
+  precision=recall=F1=1;
+- predictions on a reference-clean sample yield zero recall/F1;
+- missing all issues on a defective sample yields zero precision/F1.
+
+Report both micro and macro results. Micro issue F1 is the headline detection
+measure; macro F1 exposes sample-level variation.
+
+If frozen `verified_clean` controls exist, also report sample-level clean false
+positive rate:
+
+`clean samples with >=1 predicted primary issue / all verified-clean samples`.
+
+## Secondary quality metrics
+
+- exact severity agreement among true-positive issue pairs;
+- exact line-range localization accuracy among true positives;
+- optional subtype analysis is reference-only and is not inferred from compact
+  predictions;
+- unresolved candidate-pair count, which must be zero for a final table.
+
+## Operational metrics
+
+For every run record:
+
+- JSON syntax validity;
+- Pydantic/schema validity;
+- wall-clock latency;
+- prompt and completion token counts;
+- Ollama completion-token throughput using `eval_duration`;
+- error type.
+
+The runner writes aggregate-ready metrics to ignored CSV and the validated
+prediction, raw output, model digest, and unresolved candidate pairs to ignored
+JSONL. The latter is the input to recorded semantic adjudication; it is not a
+committed artifact.
+
+Repeatability is measured on repeated identical runs by mean pairwise Jaccard
+similarity of primary structured signatures
+`(issue_type, severity, line_start, line_end)`. Secondary quality findings are
+excluded. Report issue-count variation alongside Jaccard. Use a fixed,
+predeclared operational subset rather than multiplying every research cell.
+
+## Statistical analysis
+
+All comparisons are paired by sample.
+
+1. Report 95% paired bootstrap percentile confidence intervals with 10,000
+   resamples and a recorded seed for mean per-sample metric differences.
+2. Use two-sided paired Wilcoxon signed-rank tests on per-sample F1 for planned
+   contrasts.
+3. Apply Holm step-down correction across the family of planned tests.
+4. Report matched-pairs rank-biserial correlation as effect size, not only
+   p-values.
+5. Include raw paired distributions and confidence intervals; do not equate
+   non-significance with equivalence.
+
+The utilities in `reviewer.evaluation.statistics` implement these rules.
+
+## Manageable experiment matrix
+
+Three frozen local models are used:
+
+- `qwen2.5-coder:7b`;
+- `codellama:7b-instruct`;
+- `llama3.1:8b`.
+
+RQ1 has three raw/zero-shot model cells. RQ2 has six paired zero/few-shot cells.
+RQ3 has six paired raw/static-analysis cells. Context reduction uses only the
+anchor model on context-stress samples. No 24-cell full factorial is planned.
+
+Few-shot examples are validated against the private 15-program calibration
+pool and rejected if their SHA-256 occurs in the 200-program benchmark.
+
+## Reproducibility controls
+
+Freeze and record:
+
+- exact Ollama model tags and, when available, model digests;
+- prompt, prediction schema, reference schema, and matcher versions;
+- temperature and seed;
+- Python, Ollama, pylint, and hardware versions;
+- sample/reference SHA-256 values;
+- experiment YAML and output CSV.
+
+The runner fails when a frozen model is missing instead of pulling a possibly
+changed model during an experiment. Context reduction preserves original line
+coordinates.
+
+## Limitations to report
+
+- The reference dataset is primarily LLM-assisted; only a stratified subset is
+  independently audited by the author.
+- One ETF course/assignment family limits external validity.
+- Missing or partial specifications constrain which correctness claims are
+  defensible.
+- Three small local models do not represent all code-review LLMs.
+- Deterministic location/category matching can miss semantically identical
+  issues expressed at distant but related lines; manual adjudication mitigates
+  rather than eliminates this.
+- Static-analysis augmentation may privilege defects visible to the selected
+  pylint version.
+- Verified-clean controls establish only "no defect found under this protocol,"
+  not mathematical absence of every bug.
+- Local hardware, quantization, and Ollama versions can affect latency and
+  output stability.
