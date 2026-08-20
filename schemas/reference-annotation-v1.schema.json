@@ -656,7 +656,7 @@
           "items": {
             "$ref": "#/$defs/AnnotationEvent"
           },
-          "minItems": 2,
+          "minItems": 1,
           "title": "History",
           "type": "array"
         },
@@ -915,9 +915,9 @@
       "type": "string"
     },
     "guideline_version": {
-      "const": "annotation-guidelines-v1.0.0",
+      "const": "annotation-guidelines-v1.1.0",
       "enum": [
-        "annotation-guidelines-v1.0.0"
+        "annotation-guidelines-v1.1.0"
       ],
       "title": "Guideline Version",
       "type": "string"

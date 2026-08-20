@@ -608,9 +608,9 @@
       "type": "array"
     },
     "prompt_version": {
-      "const": "reference-proposal-v1.0.0",
       "enum": [
-        "reference-proposal-v1.0.0"
+        "reference-proposal-v1.0.0",
+        "reference-proposal-v1.1.0"
       ],
       "title": "Prompt Version",
       "type": "string"

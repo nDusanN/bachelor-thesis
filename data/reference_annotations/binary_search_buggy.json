@@ -1,6 +1,6 @@
 {
   "schema_version": "reference-annotation-v1.0.0",
-  "guideline_version": "annotation-guidelines-v1.0.0",
+  "guideline_version": "annotation-guidelines-v1.1.0",
   "annotation_status": "frozen",
   "sample_id": "binary_search_buggy",
   "code_sha256": "4c375261168218b48d56d8dfbede3e009f7d93eccc2c8837c608a1067e81a5c6",
@@ -162,7 +162,7 @@
         "name": "GPT-5.6 Sol",
         "model_identifier": "gpt-5.6-sol"
       },
-      "prompt_version": "reference-proposal-v1.0.0",
+      "prompt_version": "reference-proposal-v1.1.0",
       "schema_version": "reference-annotation-v1.0.0",
       "completed_at": "2026-08-20T18:02:00+02:00",
       "output_sha256": "690ee1c5fd0c6e925c8e5a12faf8214fe355fc47f4becdc80fdf72bc94e1c479"
@@ -175,7 +175,7 @@
         "name": "Claude Opus",
         "model_identifier": "claude-opus-5"
       },
-      "prompt_version": "reference-critic-v1.0.0",
+      "prompt_version": "reference-critic-v1.1.0",
       "schema_version": "reference-annotation-v1.0.0",
       "completed_at": "2026-08-20T18:12:00+02:00",
       "output_sha256": "72a0717b85a5b32bf097615bd045a607b32494d1cb2117c33ef5cb4608457235"

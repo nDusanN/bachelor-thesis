@@ -382,9 +382,9 @@
       "type": "array"
     },
     "prompt_version": {
-      "const": "reference-critic-v1.0.0",
       "enum": [
-        "reference-critic-v1.0.0"
+        "reference-critic-v1.0.0",
+        "reference-critic-v1.1.0"
       ],
       "title": "Prompt Version",
       "type": "string"

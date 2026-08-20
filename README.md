@@ -125,6 +125,7 @@ written to ignored JSONL so the later semantic adjudication stage is auditable.
 ## Methodology
 
 - [Reference annotation protocol](docs/methodology/reference-annotation.md)
+- [Post-pilot v1.1 freeze report](docs/methodology/calibration-freeze-v1.1.md)
 - [Evaluation and experiment protocol](docs/methodology/evaluation.md)
 - [Private dataset card](data/dataset/DATASET_CARD.md)
 

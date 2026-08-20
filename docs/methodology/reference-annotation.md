@@ -4,16 +4,22 @@
 
 Version identifiers:
 
-- reference schema: `reference-annotation-v1.0.0`
-- annotation guideline: `annotation-guidelines-v1.0.0`
-- Sol proposal prompt: `reference-proposal-v1.0.0`
-- Opus critic prompt: `reference-critic-v1.0.0`
-- Gemini adjudicator prompt: `reference-adjudicator-v1.0.0`
+- reference structural schema: `reference-annotation-v1.0.0`
+- annotation guideline: `annotation-guidelines-v1.1.0`
+- Sol proposal prompt: `reference-proposal-v1.1.0`
+- Opus critic prompt: `reference-critic-v1.1.0`
+- Gemini adjudicator prompt: `reference-adjudicator-v1.1.0`
 
 The artifact is an **LLM-assisted reference dataset**. Calling it purely human
 ground truth would misrepresent its provenance. Raw proposal, critic, and
 adjudication files are retained privately and linked from each frozen sample by
 model identifier, timestamp, prompt/schema version, and SHA-256.
+
+The structural schema remains v1.0.0 because the post-pilot freeze changes no
+field or JSON layout. Guideline and prompt semantics are versioned separately.
+Stage schemas accept the historical v1.0.0 pilot prompt identifiers so
+consolidated calibration provenance remains truthful; all new annotation work
+uses v1.1.0.
 
 ## Data separation and leakage controls
 
@@ -76,6 +82,18 @@ unavailable, an accepted primary issue must be specification-independent.
 Plausible but unstated assignment behavior is never promoted into the primary
 reference set.
 
+An unavailable **external assignment specification** is distinct from an
+objective **internal program contract**. A concrete active user-visible menu
+option, an explicit prompt that promises an operation, or explicit local
+symmetry can establish `missing_required_behavior` when the claimed behavior is
+visible and evidenced at precise lines. An active option routed to `pass`, an
+empty body, or another no-op is eligible. Such an issue is spec-independent and
+must cite the internal evidence in its rationale.
+
+Cosmetic output, headings, inactive labels, and vague comments do not establish
+a contract. Local symmetry must be explicit, not an inference that an
+assignment probably required another feature.
+
 ## Primary taxonomy
 
 Only objectively defensible defects enter primary scoring.
@@ -100,6 +118,9 @@ An edge case is a trigger or condition, never an issue category.
 
 Critical is intentionally rare. Every issue includes a separate severity
 rationale tied to these definitions.
+
+Loss of non-persisted interactive state that forces the user to re-enter valid
+data is `medium`, not `low` merely because restarting or re-entry is possible.
 
 ### Required accepted-issue evidence
 
@@ -149,9 +170,12 @@ Only after the calibration freeze:
 
 1. Sol proposes all 200 samples.
 2. Opus independently checks every issue and searches for omissions.
-3. Confirmed candidates are accepted; disputed, revised, rejected, and
-   critic-added candidates receive recorded history.
-4. Unresolved candidates are adjudicated under the frozen prompt.
+3. Confirmed candidates and non-disputed critic omissions are accepted with
+   recorded history.
+4. Critic revisions/rejections always require adjudication. A critic omission
+   requires adjudication only when its stable ID is explicitly included in the
+   adjudication input. The consolidator rejects missing required decisions and
+   unknown adjudication IDs.
 5. A sample is `verified_clean` only after both proposal and omission-search
    passes find no accepted primary defect.
 6. Freeze each `ReferenceAnnotation`; rejected candidates remain in its history
@@ -185,3 +209,33 @@ data/dataset/adjudicated/reference-v1.jsonl
 
 Do not put source code into committed examples, logs, test snapshots, or issue
 reports.
+
+Use `scripts/dataset/consolidate_annotations.py` to construct the final JSONL.
+It verifies source hashes and exact teacher/critic coverage, applies critic
+revisions and explicit adjudication decisions, retains rejected candidates,
+and refuses to auto-accept revise/reject disagreements.
+
+For the historical calibration pilot only:
+
+```bash
+python scripts/dataset/consolidate_annotations.py \
+  --samples data/dataset/calibration/samples.jsonl \
+  --teacher-proposals data/dataset/annotations/calibration-teacher-proposals-v1.jsonl \
+  --critic-reviews data/dataset/annotations/calibration-critic-reviews-v1.jsonl \
+  --adjudication-reviews data/dataset/annotations/calibration-adjudication-reviews-v1.jsonl \
+  --output data/dataset/adjudicated/calibration-reference-v1.1.jsonl \
+  --expected-count 15 \
+  --allow-pilot-v1 \
+  --adjudicator-model gemini-model-not-recorded
+```
+
+`--allow-pilot-v1` exists only to retain truthful v1.0.0 pilot prompt
+provenance. Omit it for the 200-sample pass; the CLI then rejects any stage
+artifact not produced by the frozen v1.1.0 prompts. Even with the override,
+teacher, critic, and any adjudicator record for a sample must use the same
+prompt generation; mixed-stage provenance fails closed.
+
+The calibration stage artifacts did not retain the exact Gemini model
+identifier. The explicit `gemini-model-not-recorded` sentinel preserves that
+provenance gap without inventing a model. Exact model identifiers are mandatory
+before the full 200-sample pass begins.

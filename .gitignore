@@ -17,4 +17,5 @@ archive/legacy/*
 
 # Annotation artifacts may contain model outputs and reviewer identities.
 data/dataset/annotations/*.jsonl
+data/dataset/annotations/*.json
 data/dataset/adjudicated/*.jsonl

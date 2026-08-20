@@ -16,10 +16,27 @@ from .common import (
 )
 
 
-ANNOTATION_GUIDELINE_VERSION = "annotation-guidelines-v1.0.0"
-REFERENCE_PROMPT_VERSION = "reference-proposal-v1.0.0"
-CRITIC_PROMPT_VERSION = "reference-critic-v1.0.0"
-ADJUDICATOR_PROMPT_VERSION = "reference-adjudicator-v1.0.0"
+ANNOTATION_GUIDELINE_VERSION = "annotation-guidelines-v1.1.0"
+REFERENCE_PROMPT_VERSION = "reference-proposal-v1.1.0"
+CRITIC_PROMPT_VERSION = "reference-critic-v1.1.0"
+ADJUDICATOR_PROMPT_VERSION = "reference-adjudicator-v1.1.0"
+
+PILOT_REFERENCE_PROMPT_VERSION = "reference-proposal-v1.0.0"
+PILOT_CRITIC_PROMPT_VERSION = "reference-critic-v1.0.0"
+PILOT_ADJUDICATOR_PROMPT_VERSION = "reference-adjudicator-v1.0.0"
+
+SUPPORTED_REFERENCE_PROMPT_VERSIONS = {
+    PILOT_REFERENCE_PROMPT_VERSION,
+    REFERENCE_PROMPT_VERSION,
+}
+SUPPORTED_CRITIC_PROMPT_VERSIONS = {
+    PILOT_CRITIC_PROMPT_VERSION,
+    CRITIC_PROMPT_VERSION,
+}
+SUPPORTED_ADJUDICATOR_PROMPT_VERSIONS = {
+    PILOT_ADJUDICATOR_PROMPT_VERSION,
+    ADJUDICATOR_PROMPT_VERSION,
+}
 
 
 class SpecificationAvailability(str, Enum):
@@ -228,7 +245,7 @@ class PrimaryIssueRecord(StrictModel):
     issue: PrimaryIssue
     origin: IssueOrigin
     decision: IssueDecision
-    history: list[AnnotationEvent] = Field(min_length=2)
+    history: list[AnnotationEvent] = Field(min_length=1)
 
     @model_validator(mode="after")
     def validate_history(self) -> "PrimaryIssueRecord":
@@ -264,17 +281,11 @@ class PrimaryIssueRecord(StrictModel):
         else:
             if AnnotationAction.CRITIC_OMISSION_ADDED not in actions:
                 raise ValueError("critic omissions require a critic_omission_added event")
-            if not actions.intersection(
-                {
-                    AnnotationAction.ADJUDICATOR_ACCEPTED,
-                    AnnotationAction.ADJUDICATOR_REJECTED,
-                }
-            ):
-                raise ValueError("critic omissions require adjudication")
 
         if self.decision == IssueDecision.ACCEPTED:
             accepted = {
                 AnnotationAction.CRITIC_CONFIRMED,
+                AnnotationAction.CRITIC_OMISSION_ADDED,
                 AnnotationAction.ADJUDICATOR_ACCEPTED,
                 AnnotationAction.HUMAN_CONFIRMED,
                 AnnotationAction.HUMAN_CORRECTED,
@@ -391,7 +402,10 @@ class ReferenceProvenance(StrictModel):
                 raise ValueError("completed adjudication requires adjudication_pass")
             if self.adjudication_pass.actor.role != AnnotatorRole.ADJUDICATOR:
                 raise ValueError("adjudication_pass must use the adjudicator role")
-            if self.adjudication_pass.prompt_version != ADJUDICATOR_PROMPT_VERSION:
+            if (
+                self.adjudication_pass.prompt_version
+                not in SUPPORTED_ADJUDICATOR_PROMPT_VERSIONS
+            ):
                 raise ValueError("adjudication pass uses an unexpected prompt version")
             if self.adjudication_pass.completed_at < self.critic_review.completed_at:
                 raise ValueError("adjudication cannot complete before critic review")
@@ -419,7 +433,7 @@ class CleanStatus(str, Enum):
 
 class ReferenceAnnotation(StrictModel):
     schema_version: Literal["reference-annotation-v1.0.0"]
-    guideline_version: Literal["annotation-guidelines-v1.0.0"]
+    guideline_version: Literal["annotation-guidelines-v1.1.0"]
     annotation_status: Literal["frozen"]
     sample_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]*$")
     code_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
@@ -511,9 +525,15 @@ class ReferenceAnnotation(StrictModel):
             raise ValueError(
                 f"adjudication_status must be {expected_status.value!r} for issue history"
             )
-        if self.provenance.teacher_proposal.prompt_version != REFERENCE_PROMPT_VERSION:
+        if (
+            self.provenance.teacher_proposal.prompt_version
+            not in SUPPORTED_REFERENCE_PROMPT_VERSIONS
+        ):
             raise ValueError("teacher proposal uses an unexpected prompt version")
-        if self.provenance.critic_review.prompt_version != CRITIC_PROMPT_VERSION:
+        if (
+            self.provenance.critic_review.prompt_version
+            not in SUPPORTED_CRITIC_PROMPT_VERSIONS
+        ):
             raise ValueError("critic review uses an unexpected prompt version")
         if self.frozen_at < self.provenance.teacher_proposal.completed_at:
             raise ValueError("frozen_at cannot precede the teacher proposal")
@@ -582,7 +602,10 @@ class TeacherProposal(StrictModel):
     """Private GPT-5.6 Sol output before independent criticism."""
 
     schema_version: Literal["reference-annotation-v1.0.0"]
-    prompt_version: Literal["reference-proposal-v1.0.0"]
+    prompt_version: Literal[
+        "reference-proposal-v1.0.0",
+        "reference-proposal-v1.1.0",
+    ]
     sample_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]*$")
     code_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     specification: AssignmentSpecification
@@ -646,7 +669,10 @@ class CriticReview(StrictModel):
     """Private Claude Opus review of one teacher proposal."""
 
     schema_version: Literal["reference-annotation-v1.0.0"]
-    prompt_version: Literal["reference-critic-v1.0.0"]
+    prompt_version: Literal[
+        "reference-critic-v1.0.0",
+        "reference-critic-v1.1.0",
+    ]
     sample_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]*$")
     code_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     independent_assessment: str = Field(min_length=20)
@@ -695,7 +721,10 @@ class AdjudicationReview(StrictModel):
     """Private Gemini pilot output for unresolved calibration disagreements."""
 
     schema_version: Literal["reference-annotation-v1.0.0"]
-    prompt_version: Literal["reference-adjudicator-v1.0.0"]
+    prompt_version: Literal[
+        "reference-adjudicator-v1.0.0",
+        "reference-adjudicator-v1.1.0",
+    ]
     sample_id: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]*$")
     code_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     decisions: list[AdjudicationDecision] = Field(min_length=1)

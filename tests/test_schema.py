@@ -158,7 +158,7 @@ def test_reference_can_retain_a_versioned_adjudication_pass():
             "name": "Gemini",
             "model_identifier": "gemini-3.1-pro-preview",
         },
-        "prompt_version": "reference-adjudicator-v1.0.0",
+        "prompt_version": "reference-adjudicator-v1.1.0",
         "schema_version": "reference-annotation-v1.0.0",
         "completed_at": "2026-08-20T18:34:00+02:00",
         "output_sha256": "a" * 64,
