@@ -38,7 +38,8 @@ receives student source.
 
 Use all 15 disjoint calibration samples. Selection must span available academic
 years, short/medium/long programs, and low/moderate/high or unknown structural
-complexity. Record the selection seed and strata in the private manifest.
+complexity. Selection is deterministic by stratum and SHA-256; record the
+builder version and resulting stratum counts in the private manifest.
 
 For each calibration sample:
 
