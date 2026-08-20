@@ -285,7 +285,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--legacy", type=Path, required=True)
     parser.add_argument("--drive-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--additional-samples", type=int, default=32)
+    parser.add_argument("--additional-samples", type=int, default=132)
     return parser.parse_args()
 
 

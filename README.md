@@ -19,7 +19,7 @@ VS Code extension is a demo client, not the primary experimental platform.
 
 The canonical raw corpus is `data/dataset/raw/samples.jsonl`. It is generated
 from the recoverable legacy draft plus a deterministic, deduplicated sample of
-the local Drive archive:
+the local Drive archive. The target size is 200 programs:
 
 ```bash
 python scripts/dataset/build_raw_dataset.py \
