@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+experiments/results/*.csv
+!experiments/results/.gitkeep
+.ipynb_checkpoints/
+.DS_Store
+
+# Student submissions are restricted research data. Rebuild locally with
+# scripts/dataset/build_raw_dataset.py; do not publish without permission.
+data/dataset/raw/*.jsonl
+archive/legacy/*
+!archive/legacy/.gitkeep
+
+# Annotation artifacts may contain model outputs and reviewer identities.
+data/dataset/annotations/*.jsonl
+data/dataset/adjudicated/*.jsonl

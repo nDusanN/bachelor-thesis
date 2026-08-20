@@ -1,0 +1,12 @@
+name: exp2_static_analysis
+description: >
+  Q: Does adding AST summary + pylint warnings to the input improve
+  bug detection compared to raw source?
+samples_dir: data/samples
+ground_truth_dir: data/ground_truth
+output_csv: experiments/results/exp2_static_analysis.csv
+variants:
+  - {name: qwen_raw,    model: qwen2.5-coder:7b, preprocess: raw,              prompt: zero_shot}
+  - {name: qwen_static, model: qwen2.5-coder:7b, preprocess: static_analysis,  prompt: zero_shot}
+  - {name: llama_raw,    model: llama3.1:8b,     preprocess: raw,              prompt: zero_shot}
+  - {name: llama_static, model: llama3.1:8b,     preprocess: static_analysis,  prompt: zero_shot}

@@ -1,0 +1,14 @@
+name: exp1_zero_vs_few
+description: >
+  Q: Does few-shot prompting improve code review quality vs zero-shot,
+  across three local models?
+samples_dir: data/samples
+ground_truth_dir: data/ground_truth
+output_csv: experiments/results/exp1_zero_vs_few.csv
+variants:
+  - {name: qwen_zero,   model: qwen2.5-coder:7b,    preprocess: raw, prompt: zero_shot}
+  - {name: qwen_few,    model: qwen2.5-coder:7b,    preprocess: raw, prompt: few_shot}
+  - {name: codellama_zero, model: codellama:7b-instruct, preprocess: raw, prompt: zero_shot}
+  - {name: codellama_few,  model: codellama:7b-instruct, preprocess: raw, prompt: few_shot}
+  - {name: llama_zero,  model: llama3.1:8b,          preprocess: raw, prompt: zero_shot}
+  - {name: llama_few,   model: llama3.1:8b,          preprocess: raw, prompt: few_shot}

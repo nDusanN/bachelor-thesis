@@ -1,0 +1,13 @@
+{
+  "issues": [
+    {
+      "issue_type": "bug",
+      "severity": "high",
+      "line_start": 5,
+      "line_end": 5,
+      "description": "ZeroDivisionError on empty input",
+      "explanation": "`len(numbers)` is 0 when an empty list is passed, causing a ZeroDivisionError at runtime.",
+      "suggestion": "Guard the empty case, e.g. `if not numbers: raise ValueError('empty input')` or return 0."
+    }
+  ]
+}
