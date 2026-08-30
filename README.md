@@ -37,6 +37,20 @@ Three contracts are deliberately separate:
 The reference artifact is called an **LLM-assisted reference dataset**, not
 purely human ground truth.
 
+## VS Code demo adapter
+
+[`apps/vscode-extension`](apps/vscode-extension/README.md) contains a small,
+framework-neutral integration adapter for the existing external VS Code
+prototype. It aligns that prototype with the generated compact prediction
+schema, strict parsing, derived diagnostics/verdict, endpoint checks, and safe
+summary escaping without duplicating the extension or research backend.
+
+The adapter is a product/demo boundary only. It does not import Python at
+runtime, read private datasets or annotations, modify frozen methodology, or
+feed interactive output into research evaluation. Consequential decisions and
+the defense cheat sheet are documented in Serbian Latin in
+[`apps/vscode-extension/docs/odluke-i-odbrana.md`](apps/vscode-extension/docs/odluke-i-odbrana.md).
+
 ## Private data layout
 
 These paths are ignored by Git:

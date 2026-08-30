@@ -8,6 +8,10 @@ experiments/results/*.jsonl
 .ipynb_checkpoints/
 .DS_Store
 
+# Local VS Code demo-adapter artifacts.
+apps/vscode-extension/node_modules/
+apps/vscode-extension/coverage/
+
 # Student submissions are restricted research data. Rebuild locally with
 # scripts/dataset/build_raw_dataset.py; do not publish without permission.
 data/dataset/raw/*.jsonl
