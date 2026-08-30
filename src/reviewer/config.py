@@ -15,7 +15,7 @@ from .schemas.common import StrictModel
 from .schemas.reference import EvaluationScope
 
 
-EXPERIMENT_CONFIG_VERSION = "experiment-config-v1.1.0"
+EXPERIMENT_CONFIG_VERSION = "experiment-config-v1.2.0"
 EVALUATOR_VERSION = "deterministic-matcher-v1.0.0"
 EVALUATION_PROMPT_VERSION = "evaluation-review-v1.0.0"
 CALIBRATION_POOL_ID = "private-drive-calibration-15-v1"
@@ -31,7 +31,7 @@ MODEL_PLACEHOLDER = re.compile(r"^\$\{(?P<name>[A-Z][A-Z0-9_]*)\}$")
 PreprocessKind = Literal["raw", "static_analysis", "context_reduction"]
 PromptKind = Literal["zero_shot", "few_shot"]
 ModelSlotName = Literal["model_1", "model_2", "model_3"]
-ResearchQuestion = Literal["RQ1", "RQ2", "RQ3", "ABLATION", "STABILITY", "SMOKE"]
+ResearchQuestion = Literal["PRIMARY", "ABLATION", "STABILITY", "SMOKE"]
 ExecutionOrder = Literal["sequential", "randomized", "counterbalanced"]
 SampleSelection = Literal["all", "seeded", "length_stratified"]
 
@@ -140,7 +140,7 @@ class RunVariant(StrictModel):
 
 
 class ExperimentConfig(StrictModel):
-    schema_version: Literal["experiment-config-v1.1.0"]
+    schema_version: Literal["experiment-config-v1.2.0"]
     name: str = Field(min_length=2, pattern=r"^[a-z0-9][a-z0-9_-]*$")
     research_question: ResearchQuestion
     description: str = ""
@@ -156,6 +156,7 @@ class ExperimentConfig(StrictModel):
     )
     output_dir: str = "experiments/results/run"
     experiment_lock_path: str | None = None
+    analysis_views_path: str | None = None
     prompt_version: Literal["evaluation-review-v1.0.0"]
     evaluator_version: Literal["deterministic-matcher-v1.0.0"]
     calibration_pool_id: Literal["private-drive-calibration-15-v1"] | None = None
@@ -210,7 +211,27 @@ class ExperimentConfig(StrictModel):
             raise ValueError("zero-shot-only configs must not set calibration_pool_id")
 
         all_slots = set(MODEL_SLOT_NAMES)
-        if self.research_question in {"RQ1", "STABILITY"}:
+        if self.research_question == "PRIMARY":
+            expected = {
+                (slot, preprocess, prompt)
+                for slot in MODEL_SLOT_NAMES
+                for preprocess, prompt in (
+                    ("raw", "zero_shot"),
+                    ("raw", "few_shot"),
+                    ("static_analysis", "zero_shot"),
+                )
+            }
+            observed = {
+                (variant.model_slot, variant.preprocess, variant.prompt)
+                for variant in self.variants
+            }
+            if len(self.variants) != 9 or observed != expected:
+                raise ValueError(
+                    "PRIMARY requires exactly nine unique model/condition cells"
+                )
+            if self.analysis_views_path is None:
+                raise ValueError("PRIMARY requires analysis_views_path")
+        elif self.research_question == "STABILITY":
             if (
                 len(self.variants) != 3
                 or self.used_model_slots != all_slots
@@ -220,39 +241,9 @@ class ExperimentConfig(StrictModel):
                 )
             ):
                 raise ValueError(
-                    f"{self.research_question} requires all three model slots "
+                    "STABILITY requires all three model slots "
                     "under the raw zero-shot baseline"
                 )
-        elif self.research_question == "RQ2":
-            expected = {
-                (slot, prompt)
-                for slot in MODEL_SLOT_NAMES
-                for prompt in ("zero_shot", "few_shot")
-            }
-            observed = {
-                (variant.model_slot, variant.prompt) for variant in self.variants
-            }
-            if (
-                len(self.variants) != 6
-                or observed != expected
-                or any(variant.preprocess != "raw" for variant in self.variants)
-            ):
-                raise ValueError("RQ2 requires paired raw zero/few-shot runs per slot")
-        elif self.research_question == "RQ3":
-            expected = {
-                (slot, preprocess)
-                for slot in MODEL_SLOT_NAMES
-                for preprocess in ("raw", "static_analysis")
-            }
-            observed = {
-                (variant.model_slot, variant.preprocess) for variant in self.variants
-            }
-            if (
-                len(self.variants) != 6
-                or observed != expected
-                or any(variant.prompt != "zero_shot" for variant in self.variants)
-            ):
-                raise ValueError("RQ3 requires paired raw/static zero-shot runs per slot")
         elif self.research_question == "ABLATION":
             if (
                 len(self.variants) != 2
@@ -272,6 +263,51 @@ class ExperimentConfig(StrictModel):
         return self
 
 
+class AnalysisContrast(StrictModel):
+    name: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]*$")
+    first: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]*$")
+    second: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]*$")
+
+    @model_validator(mode="after")
+    def validate_distinct_variants(self) -> "AnalysisContrast":
+        if self.first == self.second:
+            raise ValueError("contrast variants must be distinct")
+        return self
+
+
+class ResearchQuestionView(StrictModel):
+    common_subset: Literal["view", "contrast"]
+    variants: list[str] = Field(min_length=2)
+    contrasts: list[AnalysisContrast] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_view(self) -> "ResearchQuestionView":
+        if len(self.variants) != len(set(self.variants)):
+            raise ValueError("view variants must be unique")
+        names = [contrast.name for contrast in self.contrasts]
+        if len(names) != len(set(names)):
+            raise ValueError("contrast names must be unique within a view")
+        known = set(self.variants)
+        if any(
+            contrast.first not in known or contrast.second not in known
+            for contrast in self.contrasts
+        ):
+            raise ValueError("contrasts may reference only variants in their view")
+        return self
+
+
+class PrimaryAnalysisViews(StrictModel):
+    schema_version: Literal["primary-analysis-views-v1.0.0"]
+    source_experiment: Literal["primary_matrix"]
+    views: dict[Literal["RQ1", "RQ2", "RQ3"], ResearchQuestionView]
+
+    @model_validator(mode="after")
+    def validate_all_questions(self) -> "PrimaryAnalysisViews":
+        if set(self.views) != {"RQ1", "RQ2", "RQ3"}:
+            raise ValueError("primary analysis requires exactly RQ1, RQ2, and RQ3")
+        return self
+
+
 def load_experiment_config(path: str | Path) -> ExperimentConfig:
     """Load a config without environment interpolation or permissive coercion."""
 
@@ -283,3 +319,81 @@ def load_experiment_config(path: str | Path) -> ExperimentConfig:
     if not isinstance(raw, dict):
         raise ValueError(f"{config_path}: expected a YAML object")
     return ExperimentConfig.model_validate(raw)
+
+
+def load_primary_analysis_views(path: str | Path) -> PrimaryAnalysisViews:
+    view_path = Path(path)
+    raw = yaml.safe_load(view_path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"{view_path}: expected a YAML object")
+    return PrimaryAnalysisViews.model_validate(raw)
+
+
+def validate_primary_analysis_views(
+    config: ExperimentConfig,
+    views: PrimaryAnalysisViews,
+) -> None:
+    if config.research_question != "PRIMARY":
+        raise ValueError("primary analysis views require a PRIMARY config")
+    if views.source_experiment != config.name:
+        raise ValueError("analysis views target another source experiment")
+    variant_by_name = {variant.name: variant for variant in config.variants}
+    referenced = {
+        variant for view in views.views.values() for variant in view.variants
+    }
+    if referenced != set(variant_by_name):
+        raise ValueError("analysis views must cover every PRIMARY variant")
+
+    baseline_by_slot = {
+        variant.model_slot: variant.name
+        for variant in config.variants
+        if variant.preprocess == "raw" and variant.prompt == "zero_shot"
+    }
+    few_by_slot = {
+        variant.model_slot: variant.name
+        for variant in config.variants
+        if variant.preprocess == "raw" and variant.prompt == "few_shot"
+    }
+    static_by_slot = {
+        variant.model_slot: variant.name
+        for variant in config.variants
+        if variant.preprocess == "static_analysis"
+        and variant.prompt == "zero_shot"
+    }
+    expected_variants = {
+        "RQ1": set(baseline_by_slot.values()),
+        "RQ2": set(baseline_by_slot.values()) | set(few_by_slot.values()),
+        "RQ3": set(baseline_by_slot.values()) | set(static_by_slot.values()),
+    }
+    for name, expected in expected_variants.items():
+        if set(views.views[name].variants) != expected:
+            raise ValueError(f"{name} view contains the wrong condition variants")
+    if (
+        views.views["RQ1"].common_subset != "view"
+        or views.views["RQ2"].common_subset != "contrast"
+        or views.views["RQ3"].common_subset != "contrast"
+    ):
+        raise ValueError("RQ common-subset policies do not match frozen design")
+
+    observed_rq1 = {
+        frozenset((contrast.first, contrast.second))
+        for contrast in views.views["RQ1"].contrasts
+    }
+    expected_rq1 = {
+        frozenset((first, second))
+        for index, first in enumerate(baseline_by_slot.values())
+        for second in list(baseline_by_slot.values())[index + 1 :]
+    }
+    if observed_rq1 != expected_rq1:
+        raise ValueError("RQ1 must contain all three pairwise baseline contrasts")
+    for name, treatments in (("RQ2", few_by_slot), ("RQ3", static_by_slot)):
+        observed = {
+            (contrast.first, contrast.second)
+            for contrast in views.views[name].contrasts
+        }
+        expected = {
+            (treatments[slot], baseline_by_slot[slot])
+            for slot in MODEL_SLOT_NAMES
+        }
+        if observed != expected:
+            raise ValueError(f"{name} contrasts must pair treatment with shared baseline")

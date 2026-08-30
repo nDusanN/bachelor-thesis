@@ -69,14 +69,15 @@ Dostupne opcije:
 ## 9.4 Pokretanje eksperimenta
 
 ```bash
-python cli.py run experiments/configs/rq1_model_comparison.yaml
+python cli.py run experiments/configs/primary_matrix.yaml
 ```
 
 Pokretač redom: validira zamrznuti plan; proverava da je svaki model instaliran i
 beleži njegov sažetak; učitava uzorke i zamrznute reference i filtrira ih po
 opsegu; izvršava petlju varijanta × uzorak × ponavljanje uz ispis napretka; i
-upisuje dva izlaza — CSV sa metrikama i JSONL sa sirovim izlazima, validiranim
-predviđanjima i dvosmislenim parovima.
+atomski upisuje manifest i JSON zapis za svaki zadatak. JSONL i CSV su obnovljivi
+checkpoint prikazi. Jedan devetocelijski run daje sva tri IP pogleda bez ponovnog
+izvršavanja raw-zero baseline-a.
 
 Oba izlaza su privatni artefakti i isključeni su iz verzionisanja.
 

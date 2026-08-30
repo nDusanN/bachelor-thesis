@@ -36,9 +36,9 @@ navodi i šta još nedostaje.
 
 | Pitanje | Hipoteza | Poglavlje | Konfiguracija | Metrika | Tabela | Nedostaje |
 |---|---|---|---|---|---|---|
-| IP1 | H1 | 5.1, 7.4 | `rq1_model_comparison.yaml` | mikro/makro F1, uparena razlika | 7.6, 7.7 | izvršavanje |
-| IP2 | H2 | 5.1, 7.5 | `rq2_zero_vs_few.yaml` | isto + prolaz kroz šemu | 7.8, 7.9, 7.13 | izvršavanje, primeri iz kalibracije |
-| IP3 | H3 | 5.1, 7.6 | `rq3_raw_vs_static.yaml` | isto + odvojeni P/O | 7.10 | izvršavanje, fiksna verzija `pylint`-a |
+| IP1 | H1 | 5.1, 7.4 | `primary_matrix.yaml`, pogled RQ1 | mikro/makro F1, uparena razlika | 7.6, 7.7 | izvršavanje |
+| IP2 | H2 | 5.1, 7.5 | `primary_matrix.yaml`, pogled RQ2 | isto + prolaz kroz šemu | 7.8, 7.9, 7.13 | izvršavanje, kompaktni primeri iz kalibracije |
+| IP3 | H3 | 5.1, 7.6 | `primary_matrix.yaml`, pogled RQ3 | isto + odvojeni P/O | 7.10 | izvršavanje, fiksna verzija `pylint`-a |
 | A1 | H4 | 5.1, 7.7 | `ablation_context_reduction.yaml` | F1 + ulazni tokeni | 7.11 | izvršavanje, uzorci `context_stress` |
 
 ## B.3 Tvrdnje o sistemu → artefakt u repozitorijumu

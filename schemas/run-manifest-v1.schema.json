@@ -43,6 +43,13 @@
           "default": null,
           "title": "Experiment Lock Version"
         },
+        "few_shot_exemplar_summary": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Few Shot Exemplar Summary",
+          "type": "object"
+        },
         "prediction_schema_version": {
           "const": "review-prediction-v1.0.0",
           "default": "review-prediction-v1.0.0",

@@ -10,9 +10,10 @@ from pathlib import Path
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPOSITORY_ROOT))
 
-from src.reviewer.config import ExperimentConfig
+from src.reviewer.config import ExperimentConfig, PrimaryAnalysisViews
 from src.reviewer.schemas import (
     AdjudicationReview,
+    CompactFewShotExemplar,
     CriticReview,
     ExperimentLock,
     MatchAdjudicationRecord,
@@ -33,7 +34,9 @@ SCHEMAS = {
     "adjudication-review-v1.schema.json": AdjudicationReview,
     "vscode-review-view-v1.schema.json": VSCodeReviewViewModel,
     "experiment-config-v1.schema.json": ExperimentConfig,
+    "primary-analysis-views-v1.schema.json": PrimaryAnalysisViews,
     "experiment-lock-v1.schema.json": ExperimentLock,
+    "few-shot-exemplar-v1.schema.json": CompactFewShotExemplar,
     "run-manifest-v1.schema.json": RunManifest,
     "run-record-v1.schema.json": RunRecord,
     "match-adjudication-v1.schema.json": MatchAdjudicationRecord,

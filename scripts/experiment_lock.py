@@ -30,7 +30,7 @@ def main() -> None:
     parser.add_argument("--allow-unresolved", action="store_true")
     parser.add_argument(
         "--experiment-version",
-        default="thesis-experiment-v1.0.0",
+        default="thesis-experiment-v1.1.0",
     )
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()

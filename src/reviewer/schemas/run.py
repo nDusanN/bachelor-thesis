@@ -106,6 +106,7 @@ class ContractSnapshot(StrictModel):
     prompt_version: str
     system_prompt_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     auxiliary_prompt_artifact_sha256: dict[str, str] = Field(default_factory=dict)
+    few_shot_exemplar_summary: dict[str, JsonValue] = Field(default_factory=dict)
     evaluator_version: str
     preprocessor_versions: dict[str, str]
     preprocessor_artifact_sha256: dict[str, str] = Field(default_factory=dict)

@@ -148,7 +148,7 @@ bez primera (uzorci opsega `core`).
 | `codellama:7b-instruct` | `[REZULTAT]` | `[REZULTAT]` | `[REZULTAT]` | `[REZULTAT]` | `[REZULTAT]` | `[REZULTAT]` | `[REZULTAT]` |
 | `llama3.1:8b` | `[REZULTAT]` | `[REZULTAT]` | `[REZULTAT]` | `[REZULTAT]` | `[REZULTAT]` | `[REZULTAT]` | `[REZULTAT]` |
 
-*Izračunavanje: iz `rq1_model_comparison.csv`; mikro iz suma `tp`, `fp`, `fn` po
+*Izračunavanje: iz `primary-analysis.json`, pogled `RQ1`; mikro iz suma `tp`, `fp`, `fn` po
 varijanti; makro kao aritmetička sredina kolona `precision`, `recall`, `f1`.*
 
 **Tabela 7.7.** IP1 — uparena poređenja F1-mere po uzorku.

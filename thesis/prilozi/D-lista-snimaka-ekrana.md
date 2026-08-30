@@ -44,7 +44,7 @@ Interni radni dokument. Ne prenosi se u zvanični šablon.
 | Stavka | Vrednost |
 |---|---|
 | Tip | boxplot, jedan po modelu |
-| Izvor | `experiments/results/rq1_model_comparison.csv`, kolona `f1` |
+| Izvor | `primary-analysis.json`, pogled `RQ1` |
 | Poenta | raspodela, a ne samo srednja vrednost (poglavlje 5.10) |
 | Preduslov | izvršen IP1 i razrešena arbitraža |
 | Status | `[SLIKA]` |
@@ -54,7 +54,7 @@ Interni radni dokument. Ne prenosi se u zvanični šablon.
 | Stavka | Vrednost |
 |---|---|
 | Tip | grafik uparenih razlika, po modelu |
-| Izvor | `rq2_zero_vs_few.csv` |
+| Izvor | `primary-analysis.json`, pogled `RQ2` |
 | Poenta | uparenost dizajna je vidljiva, ne samo tvrđena |
 | Preduslov | izvršen IP2 |
 | Status | `[SLIKA]` |
@@ -64,7 +64,7 @@ Interni radni dokument. Ne prenosi se u zvanični šablon.
 | Stavka | Vrednost |
 |---|---|
 | Tip | tačkasti dijagram, po modelu i pripremi ulaza |
-| Izvor | `rq3_raw_vs_static.csv` |
+| Izvor | `primary-analysis.json`, pogled `RQ3` |
 | Poenta | razmena između preciznosti i odziva (poglavlje 7.6) |
 | Preduslov | izvršen IP3 |
 | Status | `[SLIKA]` |
@@ -103,7 +103,7 @@ Interni radni dokument. Ne prenosi se u zvanični šablon.
 
 | Stavka | Vrednost |
 |---|---|
-| Komanda | `python cli.py run experiments/configs/rq1_model_comparison.yaml` |
+| Komanda | `python cli.py run experiments/configs/primary_matrix.yaml` |
 | Kadar | nekoliko redova napretka `[n/N] varijanta :: uzorak :: repeat k` |
 | Poenta | obim merenja i determinisan redosled |
 | Oprez | identifikatori uzoraka su privatni — **zamutiti ili koristiti kraći kadar** |

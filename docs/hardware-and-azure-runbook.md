@@ -102,9 +102,7 @@ After the measured hardware smoke on the chosen final environment:
 ```text
 python cli.py estimate \
   experiments/results/hardware-benchmark \
-  experiments/configs/rq1_model_comparison.yaml \
-  experiments/configs/rq2_zero_vs_few.yaml \
-  experiments/configs/rq3_raw_vs_static.yaml \
+  experiments/configs/primary_matrix.yaml \
   experiments/configs/stability_subset.yaml \
   experiments/configs/ablation_context_reduction.yaml \
   --hourly-rate-usd 0.658 \

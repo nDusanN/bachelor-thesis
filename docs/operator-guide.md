@@ -63,9 +63,7 @@ present, extrapolate from measured smoke latency:
 ```bash
 python cli.py estimate \
   experiments/results/smoke_three_models \
-  experiments/configs/rq1_model_comparison.yaml \
-  experiments/configs/rq2_zero_vs_few.yaml \
-  experiments/configs/rq3_raw_vs_static.yaml \
+  experiments/configs/primary_matrix.yaml \
   experiments/configs/stability_subset.yaml \
   experiments/configs/ablation_context_reduction.yaml \
   --hourly-rate-usd 0.658 \
@@ -74,6 +72,8 @@ python cli.py estimate \
 
 The estimate uses measured p50/p90 latency by model slot. Use p90 for time and
 cost planning; it is an empirical planning quantile, not a confidence interval.
+The primary workload is `9 × eligible_core + 9 warm-ups`, not 15 cells per
+sample. At 133 core samples this avoids 798 duplicate baseline calls.
 
 ## 4. Preflight frozen private inputs
 
@@ -93,29 +93,37 @@ private/model/runtime placeholders. Offline preflight verifies every already
 locked tracked hash; online scored preflight refuses until the lock is finalized,
 committed, clean, and identical to the chosen machine.
 
-Validate every primary config without Ollama:
+Validate the one deduplicated primary acquisition config without Ollama:
 
 ```bash
-python cli.py run experiments/configs/rq1_model_comparison.yaml --dry-run
-python cli.py run experiments/configs/rq2_zero_vs_few.yaml --dry-run
-python cli.py run experiments/configs/rq3_raw_vs_static.yaml --dry-run
+python cli.py run experiments/configs/primary_matrix.yaml --dry-run
 python cli.py run experiments/configs/stability_subset.yaml --dry-run
 python cli.py run experiments/configs/ablation_context_reduction.yaml --dry-run
 ```
 
 Preflight fails if a sample/reference is missing, a hash or schema differs, code
-is duplicated or invalid, scopes are empty, few-shot exemplars are not from the
-15-program calibration pool, or calibration overlaps the scored benchmark.
-Context overflow is explicit. If one side of a planned comparison overflows,
-that sample is excluded from every paired variant rather than silently creating
-unequal samples.
+is duplicated or invalid, scopes are empty, or calibration overlaps the scored
+benchmark. Few-shot validation requires exactly three bounded compact snippets
+from distinct calibration parents: one independently verified clean snippet,
+one correctness issue, and one runtime issue. Parent ID/hash, exact line range
+or AST symbol, snippet text/hash, labels, and total rendered size all fail
+closed on mismatch. Context overflow is explicit; each RQ contrast is analyzed
+only on the intersection of sample IDs eligible for both conditions, while the
+shared baseline remains available to the other RQ views.
+
+Select the three snippets using calibration sources and their independent
+verification only, before any benchmark prediction/result is available.
+Benchmark access in the loader is limited to ID/SHA disjointness validation, not
+exemplar selection. The run manifest records the rendered exemplar SHA-256,
+character/byte count and deterministic whitespace-token count; Ollama's actual
+model-token count remains part of each response record.
 
 Run online preflight immediately before each experiment to freeze hardware and
 model metadata:
 
 ```bash
-python cli.py preflight experiments/configs/rq1_model_comparison.yaml \
-  --output experiments/results/rq1-preflight.json
+python cli.py preflight experiments/configs/primary_matrix.yaml \
+  --output experiments/results/primary-preflight.json
 ```
 
 Keep preflight reports outside the configured run directory, which must be empty
@@ -124,7 +132,7 @@ for a new immutable run.
 ## 5. Execute, resume, and inspect
 
 ```bash
-python cli.py run experiments/configs/rq1_model_comparison.yaml
+python cli.py run experiments/configs/primary_matrix.yaml
 ```
 
 Each configured run directory contains:
@@ -142,7 +150,7 @@ failed_attempts/       # preserved operator-approved retry history
 After interruption, resume only the same config/data/code/models:
 
 ```bash
-python cli.py run experiments/configs/rq1_model_comparison.yaml --resume
+python cli.py run experiments/configs/primary_matrix.yaml --resume
 ```
 
 Transport retries happen automatically within the configured per-sample total
@@ -151,15 +159,15 @@ automatically. Inspect the preserved task record first; only then authorize a
 new preserved attempt:
 
 ```bash
-python cli.py run experiments/configs/rq1_model_comparison.yaml \
+python cli.py run experiments/configs/primary_matrix.yaml \
   --resume --retry-failed
 ```
 
 ## 6. Produce final analysis
 
 ```bash
-python cli.py analyze experiments/results/rq1_model_comparison \
-  --output experiments/results/rq1-analysis.json
+python cli.py analyze experiments/results/primary_matrix \
+  --output experiments/results/primary-analysis.json
 ```
 
 Analysis refuses incomplete runs, failed tasks, or unresolved ambiguous
@@ -174,17 +182,18 @@ following strict shape, using the manifest/task/pair IDs already persisted in
 Then rerun analysis without changing immutable raw records:
 
 ```bash
-python cli.py analyze experiments/results/rq1_model_comparison \
-  --adjudications experiments/results/rq1-match-adjudications.jsonl \
-  --output experiments/results/rq1-analysis.json
+python cli.py analyze experiments/results/primary_matrix \
+  --adjudications experiments/results/primary-match-adjudications.jsonl \
+  --output experiments/results/primary-analysis.json
 ```
 
 Analysis validates every decision against the deterministic candidate set and
 records the adjudication file hash. It reports micro/macro issue metrics with
 bootstrap intervals and planned paired
 contrasts with 10,000 seeded bootstrap resamples, two-sided Wilcoxon signed-rank
-tests, Holm family-wise correction, and matched-pairs rank-biserial effect size.
-
-Repeat for RQ2 and RQ3. The stability config uses three repetitions on a
-deterministically selected 20-sample operational subset; it does not multiply
-the full research matrix.
+tests, Holm family-wise correction across all nine planned primary contrasts,
+and matched-pairs
+rank-biserial effect size. One analysis artifact contains `RQ1`, `RQ2`, and
+`RQ3` views over the shared nine-condition acquisition. The stability config
+uses three repetitions on a deterministically selected 20-sample operational
+subset; it does not multiply the full research matrix.

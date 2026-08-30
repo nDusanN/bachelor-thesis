@@ -114,6 +114,16 @@ def estimate_execution_time(
             {
                 "config": str(config_path),
                 "experiment": preflight.config.name,
+                "unique_condition_count": len(
+                    {
+                        (
+                            variant.model_slot,
+                            variant.preprocess,
+                            variant.prompt,
+                        )
+                        for variant in preflight.config.variants
+                    }
+                ),
                 "scheduled_nonexcluded_calls": sum(task_counts.values()),
                 "calls_by_model_slot": task_counts,
                 "estimated_p50_seconds": p50_seconds,

@@ -347,11 +347,12 @@ upita, priprema ulaza i redukcija konteksta. Puna kombinacija daje 24 ćelije po
 | Sva četiri faktora kao ravnopravna pitanja | ablacija ima premalo uzoraka da bi bila potvrdni test |
 
 **Zašto ovako.** Svako pitanje menja **tačno jedan faktor**, a ostali su
-zamrznuti. IP1 ima tri ćelije, IP2 i IP3 po šest uparenih. Redukcija konteksta je
-namerno degradirana na ablaciju: izvršava se samo sidrišnim modelom, samo nad
-uzorcima označenim kao kontekstom zahtevni, i izveštava se **izvan** potvrdne
-porodice testova. Time potvrdna porodica ostaje devet testova, što Holmova
-korekcija podnosi bez gubitka snage.
+zamrznuti. IP1 ima tri baseline ćelije, dok IP2 i IP3 prikazuju po šest uparenih
+ćelija, ali iste tri baseline opservacije ne izvršavaju ponovo. Fizički primarni
+plan zato ima devet jedinstvenih uslova, ne 15 poziva po uzorku. Redukcija
+konteksta je namerno degradirana na ablaciju: izvršava se samo sidrišnim modelom,
+samo nad uzorcima označenim kao kontekstom zahtevni, i izveštava se **izvan**
+potvrdne porodice testova. Potvrdna porodica i dalje ima devet testova.
 
 **Kompromisi i pretnje.** Interakcije se ne mere — na primer, da li statička
 analiza pomaže više uz few-shot upit. To je izričito navedeno i predloženo kao
@@ -361,7 +362,9 @@ budući rad.
 > Pun faktorijal bi bio dvadeset četiri ćelije puta dvesta programa, što je i
 > neizvodljivo lokalno i statistički loše — porodica testova bi bila toliko
 > velika da bi korekcija pojela svaki nalaz. Zato svako pitanje menja tačno jedan
-> faktor, a ostali su zamrznuti. Redukciju konteksta sam namerno spustio na
+> faktor, a ostali su zamrznuti. Isti raw-zero baseline merim samo jednom i delim
+> između tri unapred zaključana pogleda; stabilnost merim posebnim ponovljenim
+> poduzorkom. Redukciju konteksta sam namerno spustio na
 > ablaciju sa jednim modelom i izveštavam je izvan potvrdne porodice. Ostaje
 > devet planiranih testova, unapred definisanih.
 

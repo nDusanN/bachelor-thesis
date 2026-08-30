@@ -2,14 +2,24 @@ from __future__ import annotations
 
 import json
 import stat
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 import yaml
 
 from scripts.export_schemas import export
-from src.reviewer.analysis import analyze_run
-from src.reviewer.config import ExperimentConfig
+from src.reviewer.analysis import (
+    _question_view,
+    _research_question_views,
+    analyze_run,
+)
+from src.reviewer.artifacts import RunArtifactStore
+from src.reviewer.config import (
+    ExperimentConfig,
+    ResearchQuestionView,
+    load_primary_analysis_views,
+)
 from src.reviewer.estimation import estimate_execution_time
 from src.reviewer.experiment import run_experiment
 from src.reviewer.hardware import hardware_feasibility_report
@@ -18,7 +28,14 @@ from src.reviewer.ollama_client import (
     OllamaPlacement,
     OllamaResponse,
 )
+from src.reviewer.preflight import (
+    _context_exclusions,
+    _request_snapshot,
+    build_schedule,
+)
 from src.reviewer.preprocessing.context_reduction import preprocess_context_reduction
+from src.reviewer.reviewer import prepare_review
+from src.reviewer.dataset import load_samples
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,9 +64,23 @@ def test_committed_experiment_configs_follow_manageable_design():
         path.name: ExperimentConfig.model_validate(yaml.safe_load(path.read_text()))
         for path in (ROOT / "experiments" / "configs").glob("*.yaml")
     }
-    assert len(configs["rq1_model_comparison.yaml"].variants) == 3
-    assert len(configs["rq2_zero_vs_few.yaml"].variants) == 6
-    assert len(configs["rq3_raw_vs_static.yaml"].variants) == 6
+    primary = configs["primary_matrix.yaml"]
+    assert len(primary.variants) == 9
+    assert len(
+        {
+            (variant.model_slot, variant.preprocess, variant.prompt)
+            for variant in primary.variants
+        }
+    ) == 9
+    assert sum(variant.name.endswith("_baseline") for variant in primary.variants) == 3
+    assert not any(
+        (ROOT / "experiments" / "configs" / name).exists()
+        for name in (
+            "rq1_model_comparison.yaml",
+            "rq2_zero_vs_few.yaml",
+            "rq3_raw_vs_static.yaml",
+        )
+    )
     assert len(configs["ablation_context_reduction.yaml"].variants) == 2
     assert len(configs["smoke.yaml"].variants) == 3
     assert configs["hardware_benchmark.yaml"].sample_selection == "length_stratified"
@@ -57,6 +88,121 @@ def test_committed_experiment_configs_follow_manageable_design():
     for config in configs.values():
         assert config.model_slots.model_1 == "${OLLAMA_MODEL_1}"
         assert all("qwen" not in value for value in config.model_slots.model_dump().values())
+    views = load_primary_analysis_views(
+        ROOT / "experiments/views/primary-matrix-views-v1.yaml"
+    )
+    assert set(views.views) == {"RQ1", "RQ2", "RQ3"}
+    assert all(
+        contrast.second.endswith("_baseline")
+        for contrast in views.views["RQ2"].contrasts
+    )
+    assert all(
+        contrast.second.endswith("_baseline")
+        for contrast in views.views["RQ3"].contrasts
+    )
+    assert sum(len(view.contrasts) for view in views.views.values()) == 9
+
+
+def test_primary_context_exclusions_are_condition_specific():
+    config = ExperimentConfig.model_validate(
+        yaml.safe_load(
+            (ROOT / "experiments/configs/primary_matrix.yaml").read_text(
+                encoding="utf-8"
+            )
+        )
+    )
+    sample = load_samples(
+        ROOT / "data/samples",
+        ROOT / "data/reference_annotations",
+    )[0]
+    valid = prepare_review(
+        sample.code,
+        preprocess="raw",
+        prompt="zero_shot",
+    )
+    prepared = {
+        (variant.name, sample.sample_id): valid for variant in config.variants
+    }
+    prepared[("model_1_few", sample.sample_id)] = replace(
+        valid,
+        excluded=True,
+        exclusion_reason="test overflow",
+    )
+    exclusions = _context_exclusions(config, [sample], prepared)
+    assert exclusions == {
+        ("model_1_few", sample.sample_id): (
+            "direct context exclusion: test overflow"
+        )
+    }
+
+
+def test_primary_schedule_acquires_each_unique_condition_once_per_sample():
+    config = ExperimentConfig.model_validate(
+        yaml.safe_load(
+            (ROOT / "experiments/configs/primary_matrix.yaml").read_text(
+                encoding="utf-8"
+            )
+        )
+    )
+    samples = load_samples(
+        ROOT / "data/samples",
+        ROOT / "data/reference_annotations",
+    )[:2]
+    prepared = {
+        sample.sample_id: prepare_review(
+            sample.code,
+            preprocess="raw",
+            prompt="zero_shot",
+        )
+        for sample in samples
+    }
+    requests = {
+        (variant.name, sample.sample_id): _request_snapshot(
+            sample,
+            variant,
+            prepared[sample.sample_id],
+        )
+        for variant in config.variants
+        for sample in samples
+    }
+    model_tags, _ = config.model_slots.resolve(
+        config.used_model_slots,
+        require_resolved=False,
+        environ={},
+    )
+    schedule = build_schedule(
+        config,
+        samples,
+        requests,
+        model_tags,
+        exclusions={},
+    )
+    measured = [task for task in schedule if task.kind == "measured"]
+    assert len(schedule) == 9 + 9 * len(samples)
+    assert len(measured) == 9 * len(samples)
+    assert len(
+        {
+            (task.variant, task.sample_id, task.repetition)
+            for task in measured
+        }
+    ) == len(measured)
+
+
+def test_primary_preflight_validates_analysis_views_before_inference(
+    tmp_path: Path,
+):
+    raw = yaml.safe_load(
+        (ROOT / "experiments/configs/primary_matrix.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    raw["analysis_views_path"] = str(tmp_path / "missing-views.yaml")
+    config_path = tmp_path / "primary.yaml"
+    config_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(FileNotFoundError):
+        from src.reviewer.preflight import preflight_experiment
+
+        preflight_experiment(config_path, online=False)
 
 
 def test_committed_json_schemas_are_current():
@@ -166,6 +312,85 @@ def test_experiment_persists_metrics_and_private_prediction_records(
     assert estimate["total_estimated_p90_seconds"] == pytest.approx(1.2)
     hardware = hardware_feasibility_report([run_dir, run_dir])
     assert hardware["conditions_match"]
+
+    stored = RunArtifactStore(run_dir)
+    manifest_model = stored.load_manifest()
+    measured = [
+        record
+        for record in stored.ordered_records(manifest_model)
+        if record.task.included_in_metrics
+    ]
+    by_variant = {
+        variant: [record for record in measured if record.task.variant == variant]
+        for variant in ("smoke_model_1", "smoke_model_2")
+    }
+    removed_sample = by_variant["smoke_model_2"].pop().task.sample_id
+    view = _question_view(
+        "RQ2",
+        ResearchQuestionView(
+            common_subset="contrast",
+            variants=["smoke_model_1", "smoke_model_2"],
+            contrasts=[
+                {
+                    "name": "treatment_vs_baseline",
+                    "first": "smoke_model_2",
+                    "second": "smoke_model_1",
+                }
+            ],
+        ),
+        by_variant=by_variant,
+        attempts_by_variant=by_variant,
+        selected_sample_ids={
+            sample.sample_id
+            for sample in manifest_model.dataset.samples
+            if sample.selected
+        },
+        resamples=1_000,
+        seed=5,
+    )
+    contrast = view["contrasts"][0]
+    assert contrast["common_sample_count"] == 2
+    assert contrast["excluded_from_common_sample_ids"] == [removed_sample]
+
+    source_records = [
+        record
+        for record in measured
+        if record.task.variant == "smoke_model_1"
+    ]
+    views = load_primary_analysis_views(
+        ROOT / "experiments/views/primary-matrix-views-v1.yaml"
+    )
+    primary_names = {
+        variant
+        for view_spec in views.views.values()
+        for variant in view_spec.variants
+    }
+    primary_config = ExperimentConfig.model_validate(
+        yaml.safe_load(
+            (ROOT / "experiments/configs/primary_matrix.yaml").read_text(
+                encoding="utf-8"
+            )
+        )
+    )
+    primary_manifest = manifest_model.model_copy(
+        update={"config": primary_config.model_dump(mode="json")}
+    )
+    primary_views = _research_question_views(
+        primary_manifest,
+        by_variant={name: list(source_records) for name in primary_names},
+        attempts_by_variant={
+            name: list(source_records) for name in primary_names
+        },
+        resamples=1_000,
+        seed=7,
+    )
+    assert set(primary_views) == {"RQ1", "RQ2", "RQ3"}
+    assert all(view_output["holm_family_size"] == 9 for view_output in primary_views.values())
+    assert all(
+        contrast_output["common_sample_count"] == 3
+        for view_output in primary_views.values()
+        for contrast_output in view_output["contrasts"]
+    )
 
     resumed = run_experiment(
         config_path,

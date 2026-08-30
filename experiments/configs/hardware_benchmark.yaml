@@ -1,4 +1,4 @@
-schema_version: experiment-config-v1.1.0
+schema_version: experiment-config-v1.2.0
 name: hardware_benchmark
 research_question: SMOKE
 description: >

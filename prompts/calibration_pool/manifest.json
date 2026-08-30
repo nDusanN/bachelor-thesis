@@ -5,5 +5,13 @@
   "excluded_from_scoring": true,
   "benchmark_path": "data/dataset/raw/samples.jsonl",
   "calibration_path": "data/dataset/calibration/samples.jsonl",
-  "exemplars_path": "data/dataset/calibration/few_shot_examples.jsonl"
+  "exemplars_path": "data/dataset/calibration/few_shot_examples.jsonl",
+  "exemplar_schema_version": "few-shot-exemplar-v1.0.0",
+  "exemplar_count": 3,
+  "exemplar_roles": ["clean", "correctness", "runtime"],
+  "selected_before_benchmark_inference": true,
+  "whole_program_exemplars_forbidden": true,
+  "max_snippet_chars": 1500,
+  "max_source_lines": 50,
+  "max_rendered_chars": 7500
 }

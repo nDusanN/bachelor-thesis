@@ -23,6 +23,14 @@ from .lock import (
     LockedArtifact,
     LockedModel,
 )
+from .exemplar import (
+    FEW_SHOT_EXEMPLAR_SCHEMA_VERSION,
+    CompactFewShotExemplar,
+    ExemplarRole,
+    ExemplarSelection,
+    ExemplarSelectionKind,
+    ExemplarVerification,
+)
 from .product import VSCodeReviewViewModel, to_vscode_view_model
 from .run import (
     MATCH_ADJUDICATION_VERSION,
@@ -70,9 +78,15 @@ __all__ = [
     "EvaluationScope",
     "EXPERIMENT_LOCK_SCHEMA_VERSION",
     "ExperimentLock",
+    "FEW_SHOT_EXEMPLAR_SCHEMA_VERSION",
     "IssueCategory",
     "IssueSubtype",
     "IssueTrigger",
+    "CompactFewShotExemplar",
+    "ExemplarRole",
+    "ExemplarSelection",
+    "ExemplarSelectionKind",
+    "ExemplarVerification",
     "LockedArtifact",
     "LockedModel",
     "MatchAdjudicationRecord",

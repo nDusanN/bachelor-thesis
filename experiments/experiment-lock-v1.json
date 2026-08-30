@@ -1,6 +1,6 @@
 {
   "schema_version": "experiment-lock-v1.0.0",
-  "experiment_version": "thesis-experiment-v1.0.0",
+  "experiment_version": "thesis-experiment-v1.1.0",
   "status": "template",
   "frozen_at": null,
   "change_policy": "After status=frozen, any substantive change to a locked artifact, model, condition, exclusion rule, metric, statistical test, runtime, or output contract requires a new experiment_version and rerunning every affected condition. No methodological choice may be changed after inspecting scored predictions or results.",
@@ -20,8 +20,14 @@
     {
       "name": "experiment_config_schema",
       "path": "schemas/experiment-config-v1.schema.json",
-      "sha256": "7e7ca90c13df157fdad50839cf657b3f890864edf546f0f89e340a534d521131",
+      "sha256": "c7ec2df0aabb6dfc53ed4dfa5e0a79e9848e2121538090b17c6e06b5a1e0305c",
       "purpose": "experiment configuration contract"
+    },
+    {
+      "name": "analysis_views_schema",
+      "path": "schemas/primary-analysis-views-v1.schema.json",
+      "sha256": "489bdc25c5428eb455966d1a24905a26d466bcfb585710b10b955d3e178a44a1",
+      "purpose": "RQ view and contrast contract"
     },
     {
       "name": "experiment_lock_schema",
@@ -30,9 +36,15 @@
       "purpose": "pre-results freeze contract"
     },
     {
+      "name": "few_shot_exemplar_schema",
+      "path": "schemas/few-shot-exemplar-v1.schema.json",
+      "sha256": "5238c9521b1c007e82ca26f74eff043792e4967b068297a8c8ef83d30c8b0a02",
+      "purpose": "compact exemplar provenance contract"
+    },
+    {
       "name": "run_manifest_schema",
       "path": "schemas/run-manifest-v1.schema.json",
-      "sha256": "9467798404da92dcd265e815149748eac13ba29640fb88edad88152deef488d2",
+      "sha256": "6cc41b6fd9fd02c5c1f1f30ee90e35cd5c371cb45f7262ad130b33c9f019cf08",
       "purpose": "immutable run provenance contract"
     },
     {
@@ -62,7 +74,7 @@
     {
       "name": "run_contract_model",
       "path": "src/reviewer/schemas/run.py",
-      "sha256": "da6e916ca9f9149a37d8487e79d4a548b9cadad51a0f0fcd72679348e945cd2f",
+      "sha256": "9fc6865b22ed9221d80028373f096b90339917c6d04287e1e019d6355a47b575",
       "purpose": "manifest and task validation implementation"
     },
     {
@@ -70,6 +82,12 @@
       "path": "src/reviewer/schemas/prediction.py",
       "sha256": "0d4c684b3c703e3f8ec0b0cfe6d1dbac1c59cb42477d35d7c6c8355a1d4432df",
       "purpose": "prediction validation implementation"
+    },
+    {
+      "name": "few_shot_exemplar_model",
+      "path": "src/reviewer/schemas/exemplar.py",
+      "sha256": "5a8b3aa74f92cab1de2cee01dbda78aca3e0f1c6cbba3a43776c57c1260ffeba",
+      "purpose": "compact exemplar validation implementation"
     },
     {
       "name": "reference_model",
@@ -92,7 +110,7 @@
     {
       "name": "few_shot_builder",
       "path": "src/reviewer/prompting/few_shot.py",
-      "sha256": "fcf8c7bdd2b9238e937067303a8a71d0cc6e9e05416e23fe1b2e1ed071df9db5",
+      "sha256": "22f188d84db1ade81cc1c933d9eeb6c76687d0346591f9fd1e97f902ae124544",
       "purpose": "exact calibration-only few-shot prompt"
     },
     {
@@ -104,13 +122,13 @@
     {
       "name": "calibration_manifest",
       "path": "prompts/calibration_pool/manifest.json",
-      "sha256": "3568e26d3f8137c5e8acb8eda9297d2ba22226fab2c5f21cede3ee0e087ea701",
+      "sha256": "5b0d4b1c7638625729e56645db883eb69fa280b17c44623c69e6167d10e38ac1",
       "purpose": "frozen calibration split declaration"
     },
     {
       "name": "configuration_model",
       "path": "src/reviewer/config.py",
-      "sha256": "66d7c297bb6622860f35e7df38ef6b4f18fe2b8756bf56b9344339393584e9e8",
+      "sha256": "362889c82f0fc9aecf88585ae527a3b069ef2220e2355382ce7d048626063e5d",
       "purpose": "condition and execution validation"
     },
     {
@@ -170,13 +188,13 @@
     {
       "name": "preflight",
       "path": "src/reviewer/preflight.py",
-      "sha256": "5df0a8295d8fb3c0b2ade23018f09a1705a86c5cce38704df3886fd8922c2cf3",
+      "sha256": "85c9f9adfc36e7de887edc118dd183f3e19f7e4bfa7bd0c86f56628f84241c86",
       "purpose": "dataset, model, environment, and schedule validation"
     },
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "51402e5d87360d9dae6faf615656777730188e035d2067be4254a59b93c847ed",
+      "sha256": "17a16c0eb420dc09c9e78781224c191e320614d2a422ee5b86fe30eb92a0821a",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -212,49 +230,43 @@
     {
       "name": "final_analysis",
       "path": "src/reviewer/analysis.py",
-      "sha256": "793adc073248bce2eae606a75d369e2313afe023a1a72b4bdb563ef3b99001db",
+      "sha256": "7425b5d0eed735af98f8c88946e03f6c9d4840aee756bc2e1c8bd080a95d8ccc",
       "purpose": "final table computation"
     },
     {
       "name": "execution_estimator",
       "path": "src/reviewer/estimation.py",
-      "sha256": "99e574750b46a62128cb48964b1a4f2cb1a5e076e43d7a0a1a626841a6810b07",
+      "sha256": "30db040130b10811045d306848d60569c2caa842c1b3ccbe2449790664ab2ed1",
       "purpose": "p50 and p90 runtime/cost estimator"
     },
     {
       "name": "analysis_spec",
       "path": "experiments/analysis-spec-v1.yaml",
-      "sha256": "f5de99593a3938dbfb3c6260488e1c59bc9a6627b6bb0c2c940551460c24245b",
+      "sha256": "97f40d0903146b11ab0049494467755a21ee6e5bd1ff23df39b5fda495e0a51d",
       "purpose": "predeclared tables and figures"
     },
     {
-      "name": "rq1_config",
-      "path": "experiments/configs/rq1_model_comparison.yaml",
-      "sha256": "ee9d4dea6c114207e6d34fbdf280d8454823741c3619500be000bf5e7308b612",
-      "purpose": "RQ1 condition matrix"
+      "name": "primary_config",
+      "path": "experiments/configs/primary_matrix.yaml",
+      "sha256": "a61f12b85ac11142c1c5782b878522fcaa55abaf1d2376889276af8644a0202b",
+      "purpose": "deduplicated nine-condition acquisition matrix"
     },
     {
-      "name": "rq2_config",
-      "path": "experiments/configs/rq2_zero_vs_few.yaml",
-      "sha256": "aba75672a251c3080f01a4ae14eeb8168f509704a52087ef318208739798c9df",
-      "purpose": "RQ2 condition matrix"
-    },
-    {
-      "name": "rq3_config",
-      "path": "experiments/configs/rq3_raw_vs_static.yaml",
-      "sha256": "6b10ce99d4309b5c9d82aafcfb97cc8eed22ee4b5f054140d9794b8d9c853c27",
-      "purpose": "RQ3 condition matrix"
+      "name": "primary_analysis_views",
+      "path": "experiments/views/primary-matrix-views-v1.yaml",
+      "sha256": "e88744862fcd4fddcfaaeccde7e7ac98c93561d037e0a9bc2d9b38afcdd8e32f",
+      "purpose": "RQ1/RQ2/RQ3 shared-baseline views"
     },
     {
       "name": "stability_config",
       "path": "experiments/configs/stability_subset.yaml",
-      "sha256": "70a2db2a0166a293f5bf83199f00f88fbfc365b057c9acf2304966b5b421a012",
+      "sha256": "0b69c2ff652cf21b724e61a64e6e3377f386ad9fd94d5f3fcea8b435d359c84d",
       "purpose": "repeatability subset and repetitions"
     },
     {
       "name": "ablation_config",
       "path": "experiments/configs/ablation_context_reduction.yaml",
-      "sha256": "ac947489892ff0333a68c540fdd1320684c8f3badcfaf6b13f3a4a86e46c1b75",
+      "sha256": "2ec99f15938097e09f54bc93c067582fc9194985050c3792eb85f60b9c530d9b",
       "purpose": "focused context-reduction ablation"
     },
     {
@@ -266,19 +278,19 @@
     {
       "name": "schema_registry",
       "path": "src/reviewer/schemas/__init__.py",
-      "sha256": "f5f9db491090b48c71c2a2a59391b3e47942b7a576095a40852fe6076e5be6a3",
+      "sha256": "9f6af0610e1b29b61b1740a136425f8f3ffcb271f1a93e8afd674247e8908b57",
       "purpose": "runtime schema export dispatch"
     },
     {
       "name": "evaluation_protocol",
       "path": "docs/methodology/evaluation.md",
-      "sha256": "2eefb33efef74cd0bdcd0d071704ade95bccfc7cbdfe0cf5985a73b0f37291c1",
+      "sha256": "223f9d4f278eba82c81e529a1e44f2cb839d137aba7276df096cc88db7e22b63",
       "purpose": "human-readable frozen evaluation protocol"
     },
     {
       "name": "reference_protocol",
       "path": "docs/methodology/reference-annotation.md",
-      "sha256": "d28f07422c11d3aaddf3abc6e82cd53ccb70cf87e402543d4bd384e278eb5419",
+      "sha256": "093c91a8e843c788e6469c6a0f8bb5a4ca426bc5ee995f4719afddb99bc7609e",
       "purpose": "human-readable reference construction protocol"
     }
   ],
@@ -336,17 +348,21 @@
   },
   "methodology": {
     "condition_matrix": {
+      "PRIMARY": {
+        "scheduled_unique_cells": 9,
+        "definition": "3 model slots x [raw-zero shared baseline, raw-few, static-zero]"
+      },
       "RQ1": {
-        "scheduled_cells": 3,
-        "definition": "3 model slots x raw zero-shot"
+        "view_cells": 3,
+        "definition": "shared raw-zero baselines"
       },
       "RQ2": {
-        "scheduled_cells": 6,
-        "definition": "3 model slots x zero/few-shot"
+        "view_cells": 6,
+        "definition": "shared baseline vs raw-few"
       },
       "RQ3": {
-        "scheduled_cells": 6,
-        "definition": "3 model slots x raw/static"
+        "view_cells": 6,
+        "definition": "shared baseline vs static-zero"
       },
       "ABLATION": {
         "scheduled_cells": 2,
@@ -354,11 +370,33 @@
       },
       "baseline_overlap": {
         "distinct_primary_condition_definitions": 9,
-        "scheduled_primary_cells": 15,
-        "rq2_zero_cells_duplicate_rq1_definition": 3,
-        "rq3_raw_cells_duplicate_rq1_definition": 3,
-        "policy": "Baselines are reacquired inside RQ2/RQ3 to preserve a contemporaneous paired schedule; they are not counted as new methodological conditions."
+        "scheduled_primary_cells": 9,
+        "physically_reacquired_baselines": 0,
+        "avoided_duplicate_cells": 6,
+        "policy": "Each raw-zero baseline is acquired once and reused by all three RQ views; contrast analysis intersects eligible sample IDs without scheduling duplicate inference."
       }
+    },
+    "intended_model_candidates": {
+      "model_1_anchor": "qwen2.5-coder:7b",
+      "model_2": "codellama:7b-instruct",
+      "model_3": "llama3.1:8b",
+      "status": "intended candidates only; exact installed tags, digests, quantizations, and contexts remain unresolved until preflight"
+    },
+    "few_shot_exemplars": {
+      "schema_version": "few-shot-exemplar-v1.0.0",
+      "count": 3,
+      "roles": [
+        "clean",
+        "correctness",
+        "runtime"
+      ],
+      "source": "distinct parents in disjoint calibration pool only",
+      "selection": "exact contiguous line range or uniquely resolved AST symbol",
+      "max_snippet_chars": 1500,
+      "max_source_lines": 50,
+      "max_total_rendered_chars": 7500,
+      "whole_program_examples": "forbidden",
+      "selection_timing": "before benchmark predictions or results"
     },
     "repetitions": {
       "primary": 1,

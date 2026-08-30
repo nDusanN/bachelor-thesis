@@ -1,0 +1,351 @@
+{
+  "$defs": {
+    "ExemplarRole": {
+      "enum": [
+        "clean",
+        "correctness",
+        "runtime"
+      ],
+      "title": "ExemplarRole",
+      "type": "string"
+    },
+    "ExemplarSelection": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ExemplarSelectionKind"
+        },
+        "line_end": {
+          "minimum": 1,
+          "title": "Line End",
+          "type": "integer"
+        },
+        "line_start": {
+          "minimum": 1,
+          "title": "Line Start",
+          "type": "integer"
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Symbol"
+        }
+      },
+      "required": [
+        "kind",
+        "line_start",
+        "line_end"
+      ],
+      "title": "ExemplarSelection",
+      "type": "object"
+    },
+    "ExemplarSelectionKind": {
+      "enum": [
+        "line_range",
+        "ast_symbol"
+      ],
+      "title": "ExemplarSelectionKind",
+      "type": "string"
+    },
+    "ExemplarVerification": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "enum": [
+            "execution",
+            "test_case",
+            "manual_trace",
+            "static_analysis"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 10,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "status": {
+          "const": "independently_verified",
+          "enum": [
+            "independently_verified"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "verified_at": {
+          "format": "date-time",
+          "title": "Verified At",
+          "type": "string"
+        },
+        "verifier": {
+          "minLength": 2,
+          "title": "Verifier",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "verifier",
+        "method",
+        "rationale",
+        "verified_at"
+      ],
+      "title": "ExemplarVerification",
+      "type": "object"
+    },
+    "PredictionIssueType": {
+      "enum": [
+        "correctness",
+        "runtime",
+        "performance",
+        "security"
+      ],
+      "title": "PredictionIssueType",
+      "type": "string"
+    },
+    "QualityFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 5,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "minLength": 10,
+          "title": "Evidence",
+          "type": "string"
+        },
+        "finding_type": {
+          "$ref": "#/$defs/QualityFindingType"
+        },
+        "line_end": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line End"
+        },
+        "line_start": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line Start"
+        },
+        "suggestion": {
+          "minLength": 5,
+          "title": "Suggestion",
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_type",
+        "description",
+        "evidence",
+        "suggestion"
+      ],
+      "title": "QualityFinding",
+      "type": "object"
+    },
+    "QualityFindingType": {
+      "enum": [
+        "dead_code",
+        "duplication",
+        "excessive_complexity",
+        "excessive_length"
+      ],
+      "title": "QualityFindingType",
+      "type": "string"
+    },
+    "ReviewIssue": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 5,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "minLength": 10,
+          "title": "Evidence",
+          "type": "string"
+        },
+        "issue_type": {
+          "$ref": "#/$defs/PredictionIssueType"
+        },
+        "line_end": {
+          "minimum": 1,
+          "title": "Line End",
+          "type": "integer"
+        },
+        "line_start": {
+          "minimum": 1,
+          "title": "Line Start",
+          "type": "integer"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "suggestion": {
+          "minLength": 5,
+          "title": "Suggestion",
+          "type": "string"
+        },
+        "trigger": {
+          "anyOf": [
+            {
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Trigger"
+        }
+      },
+      "required": [
+        "issue_type",
+        "severity",
+        "line_start",
+        "line_end",
+        "description",
+        "evidence",
+        "trigger",
+        "suggestion"
+      ],
+      "title": "ReviewIssue",
+      "type": "object"
+    },
+    "ReviewResult": {
+      "additionalProperties": false,
+      "properties": {
+        "issues": {
+          "items": {
+            "$ref": "#/$defs/ReviewIssue"
+          },
+          "title": "Issues",
+          "type": "array"
+        },
+        "quality_findings": {
+          "items": {
+            "$ref": "#/$defs/QualityFinding"
+          },
+          "title": "Quality Findings",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": "review-prediction-v1.0.0",
+          "enum": [
+            "review-prediction-v1.0.0"
+          ],
+          "title": "Schema Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "issues",
+        "quality_findings"
+      ],
+      "title": "ReviewResult",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "exemplar_id": {
+      "pattern": "^EX-[A-Z0-9-]+$",
+      "title": "Exemplar Id",
+      "type": "string"
+    },
+    "parent_code_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Parent Code Sha256",
+      "type": "string"
+    },
+    "parent_sample_id": {
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "title": "Parent Sample Id",
+      "type": "string"
+    },
+    "prediction": {
+      "$ref": "#/$defs/ReviewResult"
+    },
+    "role": {
+      "$ref": "#/$defs/ExemplarRole"
+    },
+    "schema_version": {
+      "const": "few-shot-exemplar-v1.0.0",
+      "enum": [
+        "few-shot-exemplar-v1.0.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "selection": {
+      "$ref": "#/$defs/ExemplarSelection"
+    },
+    "snippet": {
+      "maxLength": 1500,
+      "minLength": 1,
+      "title": "Snippet",
+      "type": "string"
+    },
+    "snippet_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Snippet Sha256",
+      "type": "string"
+    },
+    "verification": {
+      "$ref": "#/$defs/ExemplarVerification"
+    }
+  },
+  "required": [
+    "schema_version",
+    "exemplar_id",
+    "role",
+    "parent_sample_id",
+    "parent_code_sha256",
+    "selection",
+    "snippet",
+    "snippet_sha256",
+    "verification",
+    "prediction"
+  ],
+  "title": "CompactFewShotExemplar",
+  "type": "object"
+}

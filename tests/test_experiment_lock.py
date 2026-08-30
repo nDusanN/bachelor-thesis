@@ -48,7 +48,7 @@ def test_lock_detects_a_changed_methodology_hash():
 def test_scored_online_preflight_is_blocked_by_template_lock():
     with pytest.raises(ValueError, match="scored inference requires"):
         preflight_experiment(
-            ROOT / "experiments" / "configs" / "rq1_model_comparison.yaml",
+            ROOT / "experiments" / "configs" / "primary_matrix.yaml",
             online=True,
             environ={},
         )

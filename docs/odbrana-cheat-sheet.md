@@ -5,7 +5,8 @@
 „Rad poredi tri lokalna LLM-a kao reviewere Python studentskog koda. RQ1 meri
 razliku modela pod istim raw/zero-shot uslovom; RQ2 upareno poredi zero-shot i
 few-shot; RQ3 upareno poredi raw i statički obogaćen ulaz. Ne koristim pun
-faktorijal: redukcija konteksta je samo fokusirana stress ablation. Referenca je
+faktorijal: jedan 9-uslovni run deli tri baseline-a između svih RQ pogleda, a
+redukcija konteksta je samo fokusirana stress ablation. Referenca je
 LLM-assisted, zamrznuta i odvojena od evaluiranih izlaza. Primarno prijavljujem
 issue-level micro/macro precision, recall i F1; dodatno severity, localization i
 clean FPR. Svi pozivi imaju iste eksplicitne decoding uslove, counterbalanced
@@ -21,7 +22,9 @@ ljudsku odluku. Statistika je paired bootstrap + Wilcoxon + Holm + effect size.�
 | Scored benchmark | 200 programa |
 | Kalibracioni skup | 15 disjunktnih programa |
 | Model slotovi | 3 |
-| RQ1 / RQ2 / RQ3 ćelije | 3 / 6 / 6 |
+| Fizički primarni uslovi | 9 (3 baseline + 3 few + 3 static) |
+| RQ1 / RQ2 / RQ3 pogledi | 3 / 6 / 6, sa deljenim baseline-ima |
+| Few-shot demonstracije | 3 snippet-a: clean / correctness / runtime |
 | Context ablation | 2 ćelije, `model_1`, samo `context_stress` |
 | Stability subset | 20 uzoraka × 3 ponavljanja × 3 modela |
 | Bootstrap | 10.000 resamplova, 95% interval |
@@ -55,6 +58,9 @@ ljudsku odluku. Statistika je paired bootstrap + Wilcoxon + Holm + effect size.�
   i upareno isključuje, bez tihog skraćivanja.
 - **Zašto Azure?** Tek kao fallback posle identičnog hardware smoke-a i p90
   procene. Konačna matrica ostaje na jednom fiksnom SKU/runtime-u.
+- **Zašto baseline samo jednom?** Isti model/raw/zero poziv je ista condition
+  definicija; RQ pogledi dele opservaciju, dok stabilnost meri poseban repeated
+  subset.
 
 ## Tačna pitanja koja komisija može postaviti
 
@@ -114,6 +120,13 @@ ljudsku odluku. Statistika je paired bootstrap + Wilcoxon + Holm + effect size.�
 21. **„Kako dokazujete da odluke nisu menjane posle uvida u rezultate?”** —
     Finalizovani i commit-ovani experiment-lock je content-addressed; mismatch
     blokira preflight, a suštinska promena zahteva novu verziju i rerun.
+22. **„Zašto RQ2 i RQ3 nemaju sopstveni novi baseline run?”** — Zato što bi to
+    bio isti uslov, ne nova kontrola. Jedan counterbalanced 9-condition schedule
+    čuva zajednički baseline, a svaki kontrast koristi presek eligible uzoraka.
+23. **„Kako imate clean few-shot primer ako su svih 15 programa defektni?”** —
+    Clean oznaka važi za nezavisno provereni kompaktni isečak, ne za ceo program.
+    Parent/span/snippet hash se proveravaju, uz još jedan correctness i jedan
+    runtime snippet; ništa nije sintetički izmišljeno.
 
 Detaljna obrazloženja i kompromisi su u
 [dnevniku odluka](odluke-arhitektura-eksperiment.md).

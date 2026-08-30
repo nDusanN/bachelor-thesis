@@ -116,14 +116,25 @@ The utilities in `reviewer.evaluation.statistics` implement these rules.
 Three frozen local models are used through `model_1`, `model_2`, and `model_3`.
 Exact Ollama tags and exposed digests are frozen only after hardware/model
 preflight; committed configs deliberately contain environment placeholders
-rather than fabricated final tags.
+rather than fabricated final tags. Intended candidates are
+`qwen2.5-coder:7b` (anchor), `codellama:7b-instruct`, and `llama3.1:8b`.
 
-RQ1 has three raw/zero-shot model cells. RQ2 has six paired zero/few-shot cells.
-RQ3 has six paired raw/static-analysis cells. Context reduction uses only the
-anchor model on context-stress samples. No 24-cell full factorial is planned.
+One primary schedule acquires nine unique conditions: for each model, raw
+zero-shot once, raw few-shot once, and static-analysis zero-shot once. RQ1 reads
+the three shared raw-zero baselines; RQ2 pairs each baseline with raw few-shot;
+RQ3 pairs the same baseline with static zero-shot. The six baseline appearances
+in the RQ views are references to three records, not duplicate inference.
+Context reduction uses only the anchor model on context-stress samples.
 
-Few-shot examples are validated against the private 15-program calibration
-pool and rejected if their SHA-256 occurs in the 200-program benchmark.
+Few-shot input contains exactly three bounded compact snippets from distinct
+parents in the private 15-program calibration pool: independently verified
+clean, objective correctness, and objective runtime. Parent ID/hash, exact
+contiguous range or unique AST symbol, snippet text/hash, prediction schema and
+rendered size are validated. Full calibration programs, synthetic examples,
+unbalanced labels, and any benchmark provenance are rejected.
+The lock/run manifest records the rendered exemplar SHA-256, byte/character
+count and deterministic whitespace-token count; actual tokenizer-dependent
+prompt tokens are recorded by Ollama for every inference.
 
 ## Reproducibility controls
 
@@ -140,9 +151,11 @@ call. Freeze and record:
 
 The runner fails when a frozen model is missing instead of pulling a possibly
 changed model during an experiment. A common character budget and fixed Ollama
-context/output settings apply across model slots. Any overflow excludes the
-sample from every paired variant and is recorded explicitly; no hidden source
-truncation is permitted. Context reduction preserves original line coordinates.
+context/output settings apply across model slots. Direct overflow is recorded
+per acquired condition. Each planned contrast then uses the intersection of
+eligible sample IDs for its two sides, so the shared baseline can still serve
+another RQ view without creating unequal pairs. No hidden source truncation is
+permitted. Context reduction preserves original line coordinates.
 
 ## Limitations to report
 

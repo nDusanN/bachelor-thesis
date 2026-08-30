@@ -4,16 +4,16 @@ tables:
     inputs: [frozen_reference]
     columns: [scope, clean_status, length_band, complexity_band, sample_count, issue_count]
   - id: rq1_model_comparison
-    inputs: [rq1_model_comparison]
-    columns: [model, micro_precision, micro_recall, micro_f1, macro_precision, macro_recall, macro_f1, ci95]
+    inputs: [primary_matrix]
+    columns: [model, common_sample_count, micro_precision, micro_recall, micro_f1, macro_precision, macro_recall, macro_f1, ci95]
   - id: rq2_prompting
-    inputs: [rq2_zero_vs_few]
-    columns: [model, prompt, micro_f1, macro_f1, paired_difference_ci95, wilcoxon_p, holm_p, rank_biserial]
+    inputs: [primary_matrix]
+    columns: [model, prompt, common_sample_count, excluded_from_common_count, micro_f1, macro_f1, paired_difference_ci95, wilcoxon_p, holm_p, rank_biserial]
   - id: rq3_static_context
-    inputs: [rq3_raw_vs_static]
-    columns: [model, preprocess, micro_f1, macro_f1, paired_difference_ci95, wilcoxon_p, holm_p, rank_biserial]
+    inputs: [primary_matrix]
+    columns: [model, preprocess, common_sample_count, excluded_from_common_count, micro_f1, macro_f1, paired_difference_ci95, wilcoxon_p, holm_p, rank_biserial]
   - id: secondary_quality
-    inputs: [rq1_model_comparison, rq2_zero_vs_few, rq3_raw_vs_static]
+    inputs: [primary_matrix]
     columns: [variant, severity_accuracy, exact_localization_accuracy, clean_false_positive_rate]
   - id: operational
     inputs: [all_runs, failed_attempts]

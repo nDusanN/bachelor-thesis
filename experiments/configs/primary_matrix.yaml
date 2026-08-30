@@ -1,15 +1,21 @@
-schema_version: experiment-config-v1.1.0
-name: rq1_model_comparison
-research_question: RQ1
-description: Compare three local model slots under the fixed raw zero-shot baseline.
+schema_version: experiment-config-v1.2.0
+name: primary_matrix
+research_question: PRIMARY
+description: >
+  Canonical nine-condition acquisition schedule shared by RQ1, RQ2, and RQ3:
+  one raw zero-shot baseline, one raw few-shot treatment, and one static-analysis
+  zero-shot treatment per model slot.
 samples_path: data/dataset/raw/samples.jsonl
 references_path: data/dataset/adjudicated/reference-v1.jsonl
+score_predictions: true
 expected_sample_count: 200
 evaluation_scopes: [core]
-output_dir: experiments/results/rq1_model_comparison
+output_dir: experiments/results/primary_matrix
 experiment_lock_path: experiments/experiment-lock-v1.json
+analysis_views_path: experiments/views/primary-matrix-views-v1.yaml
 prompt_version: evaluation-review-v1.0.0
 evaluator_version: deterministic-matcher-v1.0.0
+calibration_pool_id: private-drive-calibration-15-v1
 model_slots:
   model_1: ${OLLAMA_MODEL_1}
   model_2: ${OLLAMA_MODEL_2}
@@ -38,5 +44,11 @@ execution:
   order_seed: 20260830
 variants:
   - {name: model_1_baseline, model_slot: model_1, preprocess: raw, prompt: zero_shot}
+  - {name: model_1_few, model_slot: model_1, preprocess: raw, prompt: few_shot}
+  - {name: model_1_static, model_slot: model_1, preprocess: static_analysis, prompt: zero_shot}
   - {name: model_2_baseline, model_slot: model_2, preprocess: raw, prompt: zero_shot}
+  - {name: model_2_few, model_slot: model_2, preprocess: raw, prompt: few_shot}
+  - {name: model_2_static, model_slot: model_2, preprocess: static_analysis, prompt: zero_shot}
   - {name: model_3_baseline, model_slot: model_3, preprocess: raw, prompt: zero_shot}
+  - {name: model_3_few, model_slot: model_3, preprocess: raw, prompt: few_shot}
+  - {name: model_3_static, model_slot: model_3, preprocess: static_analysis, prompt: zero_shot}

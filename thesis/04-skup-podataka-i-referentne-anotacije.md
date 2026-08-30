@@ -293,10 +293,11 @@ kontroliše na više nezavisnih nivoa:
    iskoristio.
 2. **Provera sažetaka.** I alat za izgradnju i nezavisni validator odbijaju
    deljeni `code_sha256` ili deljeni identifikator uzorka između podela.
-3. **Provera pri sastavljanju upita.** Graditelj few-shot upita ponovo računa
-   SHA-256 svakog primera, odbija primer koji nije iz kalibracionog skupa, odbija
-   primer čiji se sažetak pojavljuje u benčmarku, i odbija ponovljene primere
-   (poglavlje 6.4.4).
+3. **Provera pri sastavljanju upita.** Graditelj few-shot upita zahteva tačno tri
+   kompaktna isečka (clean, correctness, runtime), proverava parent ID/hash,
+   rekonstruiše kontinuirani opseg ili AST simbol iz kalibracionog izvora i
+   ponovo računa snippet SHA-256. Odbija benchmark poreklo, ponovljenog roditelja,
+   ceo program, nekompletan label i prekoračenje size limita (poglavlje 6.4.4).
 4. **Zamrznut manifest.** Manifest kalibracionog skupa mora tačno da odgovara
    očekivanoj vrednosti; svaka izmena obara pokretanje.
 5. **Jednosmeran tok informacija.** Modeli koji učestvuju u anotaciji nikada ne

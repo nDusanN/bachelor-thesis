@@ -10,10 +10,17 @@ from pathlib import Path
 from statistics import fmean, median, pstdev
 
 from .artifacts import RunArtifactStore
+from .config import (
+    ExperimentConfig,
+    ResearchQuestionView,
+    load_primary_analysis_views,
+    validate_primary_analysis_views,
+)
 from .dataset import load_samples
 from .evaluation import (
     PairAdjudication,
     evaluate_run,
+    holm_adjust,
     mean_pairwise_prediction_jaccard,
     planned_paired_comparisons,
 )
@@ -174,50 +181,6 @@ def _variant_summary(
             fmean(throughputs) if throughputs else None
         ),
     )
-
-
-def _planned_variant_pairs(manifest: RunManifest) -> list[tuple[str, str, str]]:
-    config = manifest.config
-    variants = config["variants"]
-    question = config["research_question"]
-    if question == "RQ1":
-        names = [variant["name"] for variant in variants]
-        return [
-            (f"{left}_vs_{right}", left, right)
-            for index, left in enumerate(names)
-            for right in names[index + 1 :]
-        ]
-    if question in {"RQ2", "RQ3"}:
-        dimension = "prompt" if question == "RQ2" else "preprocess"
-        baseline = "zero_shot" if question == "RQ2" else "raw"
-        treatment = "few_shot" if question == "RQ2" else "static_analysis"
-        pairs: list[tuple[str, str, str]] = []
-        for slot in ("model_1", "model_2", "model_3"):
-            by_dimension = {
-                variant[dimension]: variant["name"]
-                for variant in variants
-                if variant["model_slot"] == slot
-            }
-            pairs.append(
-                (
-                    f"{slot}_{treatment}_vs_{baseline}",
-                    by_dimension[treatment],
-                    by_dimension[baseline],
-                )
-            )
-        return pairs
-    if question == "ABLATION":
-        by_preprocess = {
-            variant["preprocess"]: variant["name"] for variant in variants
-        }
-        return [
-            (
-                "context_reduction_vs_raw",
-                by_preprocess["context_reduction"],
-                by_preprocess["raw"],
-            )
-        ]
-    return []
 
 
 def _resolve_artifact_path(value: str) -> Path:
@@ -458,6 +421,231 @@ def _repeatability_summary(
     return output
 
 
+def _filter_records(
+    records: list[RunRecord],
+    sample_ids: set[str],
+) -> list[RunRecord]:
+    return [record for record in records if record.task.sample_id in sample_ids]
+
+
+def _question_view(
+    name: str,
+    view: ResearchQuestionView,
+    *,
+    by_variant: dict[str, list[RunRecord]],
+    attempts_by_variant: dict[str, list[RunRecord]],
+    selected_sample_ids: set[str],
+    resamples: int,
+    seed: int,
+) -> dict[str, object]:
+    sample_ids_by_variant = {
+        variant: {record.task.sample_id for record in by_variant[variant]}
+        for variant in view.variants
+    }
+    if any(not sample_ids for sample_ids in sample_ids_by_variant.values()):
+        raise ValueError(f"{name} has a variant with no eligible samples")
+    view_common = set.intersection(*sample_ids_by_variant.values())
+    contrast_vectors: dict[str, tuple[list[float], list[float]]] = {}
+    contrast_metadata: dict[str, dict[str, object]] = {}
+
+    for contrast in view.contrasts:
+        common = (
+            view_common
+            if view.common_subset == "view"
+            else sample_ids_by_variant[contrast.first]
+            & sample_ids_by_variant[contrast.second]
+        )
+        if len(common) < 2:
+            raise ValueError(
+                f"{name}/{contrast.name} requires at least two common samples"
+            )
+        ordered_ids = sorted(common)
+        first_records = _filter_records(by_variant[contrast.first], common)
+        second_records = _filter_records(by_variant[contrast.second], common)
+        first_f1: dict[str, list[float]] = defaultdict(list)
+        second_f1: dict[str, list[float]] = defaultdict(list)
+        for record in first_records:
+            assert record.evaluation is not None
+            first_f1[record.task.sample_id].append(record.evaluation.f1)
+        for record in second_records:
+            assert record.evaluation is not None
+            second_f1[record.task.sample_id].append(record.evaluation.f1)
+        contrast_vectors[contrast.name] = (
+            [fmean(first_f1[sample_id]) for sample_id in ordered_ids],
+            [fmean(second_f1[sample_id]) for sample_id in ordered_ids],
+        )
+        contrast_metadata[contrast.name] = {
+            "name": contrast.name,
+            "first": contrast.first,
+            "second": contrast.second,
+            "common_sample_count": len(common),
+            "common_sample_ids": ordered_ids,
+            "excluded_from_common_sample_ids": sorted(
+                selected_sample_ids - common
+            ),
+            "first_summary": asdict(
+                _variant_summary(
+                    contrast.first,
+                    first_records,
+                    operational_attempts=_filter_records(
+                        attempts_by_variant[contrast.first],
+                        common,
+                    ),
+                )
+            ),
+            "second_summary": asdict(
+                _variant_summary(
+                    contrast.second,
+                    second_records,
+                    operational_attempts=_filter_records(
+                        attempts_by_variant[contrast.second],
+                        common,
+                    ),
+                )
+            ),
+        }
+
+    comparisons = planned_paired_comparisons(
+        contrast_vectors,
+        resamples=resamples,
+        seed=seed,
+    )
+    for comparison in comparisons:
+        contrast_metadata[comparison.name]["statistics"] = asdict(comparison)
+
+    summaries: list[dict[str, object]] = []
+    intervals: dict[str, object] = {}
+    if view.common_subset == "view":
+        if len(view_common) < 2:
+            raise ValueError(f"{name} requires at least two common samples")
+        for index, variant in enumerate(view.variants):
+            records = _filter_records(by_variant[variant], view_common)
+            summaries.append(
+                asdict(
+                    _variant_summary(
+                        variant,
+                        records,
+                        operational_attempts=_filter_records(
+                            attempts_by_variant[variant],
+                            view_common,
+                        ),
+                    )
+                )
+            )
+            intervals[variant] = _variant_bootstrap(
+                variant,
+                records,
+                resamples=resamples,
+                seed=seed + index,
+            )
+    return {
+        "research_question": name,
+        "common_subset_mode": view.common_subset,
+        "view_common_sample_count": (
+            len(view_common) if view.common_subset == "view" else None
+        ),
+        "view_common_sample_ids": (
+            sorted(view_common) if view.common_subset == "view" else None
+        ),
+        "variant_summaries": summaries,
+        "variant_bootstrap_intervals": intervals,
+        "contrasts": [
+            contrast_metadata[contrast.name] for contrast in view.contrasts
+        ],
+        "holm_family_size": len(view.contrasts),
+        "bootstrap_seed": seed,
+    }
+
+
+def _research_question_views(
+    manifest: RunManifest,
+    *,
+    by_variant: dict[str, list[RunRecord]],
+    attempts_by_variant: dict[str, list[RunRecord]],
+    resamples: int,
+    seed: int,
+) -> dict[str, object]:
+    question = manifest.config["research_question"]
+    selected_ids = {
+        sample.sample_id for sample in manifest.dataset.samples if sample.selected
+    }
+    if question == "PRIMARY":
+        views_value = manifest.config.get("analysis_views_path")
+        if not isinstance(views_value, str):
+            raise ValueError("PRIMARY manifest lacks analysis_views_path")
+        views = load_primary_analysis_views(_resolve_artifact_path(views_value))
+        manifest_config = ExperimentConfig.model_validate(manifest.config)
+        validate_primary_analysis_views(manifest_config, views)
+        known_variants = {
+            variant.name for variant in manifest_config.variants
+        }
+        missing_records = known_variants - set(by_variant)
+        if missing_records:
+            raise ValueError(
+                "PRIMARY run has no included records for variants: "
+                + ", ".join(sorted(missing_records))
+            )
+        output = {
+            name: _question_view(
+                name,
+                view,
+                by_variant=by_variant,
+                attempts_by_variant=attempts_by_variant,
+                selected_sample_ids=selected_ids,
+                resamples=resamples,
+                seed=seed + index * 100,
+            )
+            for index, (name, view) in enumerate(sorted(views.views.items()))
+        }
+        contrast_rows = [
+            contrast
+            for view_output in output.values()
+            for contrast in view_output["contrasts"]
+        ]
+        adjusted = holm_adjust(
+            [
+                contrast["statistics"]["wilcoxon"]["p_value"]
+                for contrast in contrast_rows
+            ]
+        )
+        for contrast, adjusted_p in zip(contrast_rows, adjusted):
+            contrast["statistics"]["holm_adjusted_p_value"] = adjusted_p
+        for view_output in output.values():
+            view_output["holm_family_size"] = len(contrast_rows)
+        return output
+    if question == "ABLATION":
+        by_preprocess = {
+            variant["preprocess"]: variant["name"]
+            for variant in manifest.config["variants"]
+        }
+        view = ResearchQuestionView(
+            common_subset="view",
+            variants=[
+                by_preprocess["raw"],
+                by_preprocess["context_reduction"],
+            ],
+            contrasts=[
+                {
+                    "name": "context_reduction_vs_raw",
+                    "first": by_preprocess["context_reduction"],
+                    "second": by_preprocess["raw"],
+                }
+            ],
+        )
+        return {
+            "ABLATION": _question_view(
+                "ABLATION",
+                view,
+                by_variant=by_variant,
+                attempts_by_variant=attempts_by_variant,
+                selected_sample_ids=selected_ids,
+                resamples=resamples,
+                seed=seed,
+            )
+        }
+    return {}
+
+
 def analyze_run(
     run_dir: str | Path,
     *,
@@ -522,15 +710,9 @@ def analyze_run(
 
     by_variant: dict[str, list[RunRecord]] = defaultdict(list)
     attempts_by_variant: dict[str, list[RunRecord]] = defaultdict(list)
-    f1_by_variant_sample: dict[str, dict[str, list[float]]] = defaultdict(
-        lambda: defaultdict(list)
-    )
     for record in included:
         by_variant[record.task.variant].append(record)
         assert record.evaluation is not None
-        f1_by_variant_sample[record.task.variant][record.task.sample_id].append(
-            record.evaluation.f1
-        )
         attempts_by_variant[record.task.variant].append(record)
     manifest_task_by_id = {task.task_id: task for task in manifest.schedule}
     for archived in archived_failures:
@@ -542,20 +724,10 @@ def analyze_run(
         if archived.task.kind == "measured":
             attempts_by_variant[archived.task.variant].append(archived)
 
-    contrasts: dict[str, tuple[list[float], list[float]]] = {}
-    for name, first, second in _planned_variant_pairs(manifest):
-        first_samples = f1_by_variant_sample[first]
-        second_samples = f1_by_variant_sample[second]
-        if set(first_samples) != set(second_samples):
-            raise ValueError(f"contrast {name} is not paired on identical sample IDs")
-        sample_ids = sorted(first_samples)
-        contrasts[name] = (
-            [fmean(first_samples[sample_id]) for sample_id in sample_ids],
-            [fmean(second_samples[sample_id]) for sample_id in sample_ids],
-        )
-
-    comparisons = planned_paired_comparisons(
-        contrasts,
+    question_views = _research_question_views(
+        manifest,
+        by_variant=by_variant,
+        attempts_by_variant=attempts_by_variant,
         resamples=resamples,
         seed=seed,
     )
@@ -588,7 +760,7 @@ def analyze_run(
             )
             for index, (variant, variant_records) in enumerate(variant_items)
         },
-        "planned_comparisons": [asdict(comparison) for comparison in comparisons],
+        "research_question_views": question_views,
         "repeatability": _repeatability_summary(by_variant),
         "bootstrap_resamples": resamples,
         "bootstrap_seed": seed,

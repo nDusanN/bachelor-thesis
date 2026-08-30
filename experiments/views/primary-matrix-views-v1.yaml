@@ -1,0 +1,24 @@
+schema_version: primary-analysis-views-v1.0.0
+source_experiment: primary_matrix
+views:
+  RQ1:
+    common_subset: view
+    variants: [model_1_baseline, model_2_baseline, model_3_baseline]
+    contrasts:
+      - {name: model_1_vs_model_2, first: model_1_baseline, second: model_2_baseline}
+      - {name: model_1_vs_model_3, first: model_1_baseline, second: model_3_baseline}
+      - {name: model_2_vs_model_3, first: model_2_baseline, second: model_3_baseline}
+  RQ2:
+    common_subset: contrast
+    variants: [model_1_baseline, model_1_few, model_2_baseline, model_2_few, model_3_baseline, model_3_few]
+    contrasts:
+      - {name: model_1_few_vs_baseline, first: model_1_few, second: model_1_baseline}
+      - {name: model_2_few_vs_baseline, first: model_2_few, second: model_2_baseline}
+      - {name: model_3_few_vs_baseline, first: model_3_few, second: model_3_baseline}
+  RQ3:
+    common_subset: contrast
+    variants: [model_1_baseline, model_1_static, model_2_baseline, model_2_static, model_3_baseline, model_3_static]
+    contrasts:
+      - {name: model_1_static_vs_baseline, first: model_1_static, second: model_1_baseline}
+      - {name: model_2_static_vs_baseline, first: model_2_static, second: model_2_baseline}
+      - {name: model_3_static_vs_baseline, first: model_3_static, second: model_3_baseline}

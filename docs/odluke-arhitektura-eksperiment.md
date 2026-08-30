@@ -9,22 +9,26 @@ preflight-a; privatni kod i referentne anotacije nisu deo repozitorijuma.
 **Problem.** Pun faktorijal `3 modela × 2 prompta × 3 obrade × ponavljanja`
 brzo bi povećao broj poziva bez direktnog doprinosa istraživačkim pitanjima.
 
-**Razmatrane alternative.** Pun faktorijal; samo jedan model za RQ2/RQ3; tri
-unapred planirana para poređenja uz mali poseban stress/ablation test.
+**Razmatrane alternative.** Pun faktorijal; tri odvojena RQ run-a sa fizički
+ponovljenim baseline-ima; samo jedan model za RQ2/RQ3; jedna deduplikovana
+matrica i zaključani RQ pogledi.
 
-**Izbor.** RQ1 ima 3 raw/zero-shot ćelije, RQ2 6 uparenih zero/few-shot ćelija,
-RQ3 6 uparenih raw/static ćelija. Redukcija konteksta ima samo 2 ćelije na
-`model_1` i `context_stress` uzorku.
+**Izbor.** Jedan counterbalanced run ima 9 jedinstvenih uslova:
+`3 modela × [raw-zero baseline, raw-few, static-zero]`. RQ1 čita tri baseline-a,
+RQ2 uparuje svaki baseline sa `raw-few`, a RQ3 isti baseline sa `static-zero`.
+Svaki kontrast koristi presek eligible `sample_id` vrednosti. Redukcija konteksta
+ostaje poseban dvocelijski `context_stress` test na `model_1`.
 
-**Zašto.** Svaka ćelija odgovara konkretnoj hipotezi, a sva tri modela ostaju u
-glavnim RQ poređenjima.
+**Zašto.** Isti raw-zero poziv je ista opservacija; njegovo ponavljanje u RQ2 i
+RQ3 ne stvara novi uslov, već 6 suvišnih ćelija i dodatni stohastički šum. Za
+133 core uzorka deduplikacija štedi približno 798 poziva.
 
 **Kompromis/pretnja.** Ne mogu se proceniti sve interakcije prompta i
 preprocesiranja. Zaključci moraju ostati ograničeni na planirane kontraste.
 
-**Kako objasniti usmeno.** „Nisam optimizovao broj tabela, već odnos informacija
-i troška: merim tačno efekte iz tri RQ, a redukciju konteksta tretiram kao
-fokusiranu proveru robusnosti, ne kao novi faktor.”
+**Kako objasniti usmeno.** „Baseline sam izmerio jednom i content-addressed
+rezultat koristim u sva tri unapred definisana pogleda. Uparivanje je i dalje
+po istom programu, samo bez plaćanja i šuma ponovljene identične inferencije.”
 
 ## ODL-02 — Fer uslovi za modele
 
@@ -52,7 +56,7 @@ svaki model dobija ista pravila, eksplicitne parametre i isti lokalni ulaz.”
 ## ODL-03 — Ponavljanja i stabilnost
 
 **Problem.** Čak i sa temperaturom nula lokalni runtime i implementacija mogu
-proizvesti varijacije, ali ponavljanje svih 15 glavnih ćelija je skupo.
+proizvesti varijacije, ali ponavljanje svih 9 glavnih ćelija je skupo.
 
 **Razmatrane alternative.** Bez ponavljanja; ponoviti ceo eksperiment; poseban
 deterministički operativni poduzorak.
@@ -286,3 +290,31 @@ pogođenih uslova; to usporava iteraciju nakon freeze-a, namerno.
 **Kako objasniti usmeno.** „Pre prvog rezultata sam zamrznuo ne samo parametre,
 nego i kod koji ih sprovodi i plan izveštavanja. Runner tehnički odbija rezultat
 ako bilo koji zaključani sadržaj ili runtime više nije isti.”
+
+## ODL-13 — Kompaktni i balansirani few-shot primeri
+
+**Problem.** Svih 15 kalibracionih programa je adjudicirano kao defektno.
+Korišćenje celih programa zato modelu demonstrira samo izlaze sa problemima i
+uvodi reporting-prior bias; dugi programi dodatno troše kontekst.
+
+**Razmatrane alternative.** Tri cela kalibraciona programa; sintetički clean
+primer; few-shot bez clean primera; tačni provereni isečci iz kalibracionih
+roditelja.
+
+**Izbor.** Zamrzavaju se tačno tri kompaktna isečka iz tri različita
+kalibraciona roditelja: nezavisno provereni clean (`issues: []`), jedan objektivan
+`correctness` i jedan objektivan `runtime` primer. Svaki zapis sadrži parent
+ID/hash, tačan kontinuirani opseg ili jednoznačan AST simbol, snippet tekst/hash,
+verifikaciju i schema-valid prediction. Loader rekonstruiše snippet iz roditelja,
+odbija benchmark poreklo, cele programe, nebalansirane uloge i rendered sadržaj
+preko 7.500 karaktera.
+
+**Zašto.** Model dobija i negativan i dva pozitivna demonstraciona ishoda bez
+izmišljanja primera ili curenja benchmark-a, uz kontrolisan context overhead.
+
+**Kompromis/pretnja.** Clean snippet ne znači da je ceo roditeljski program
+ispravan; tvrdnja se odnosi samo na izolovani, nezavisno provereni opseg.
+
+**Kako objasniti usmeno.** „Pošto nijedan ceo kalibracioni program nije clean,
+nisam fabricirao čist program. Zamrznuo sam provereni clean isečak i dva
+objektivna defektna isečka, a loader kriptografski dokazuje njihovo poreklo.”

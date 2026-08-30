@@ -7,14 +7,15 @@ početi online dok lock nije potpuno razrešen i zamrznut.
 
 ## Šta je već zaključano
 
-- [x] RQ1/RQ2/RQ3 matrica, 15 planiranih acquisitions i 9 različitih primarnih
-  condition definicija; ponovljeni baseline-i su eksplicitno obračunati.
+- [x] Jedna primarna matrica sa 9 jedinstvenih acquisitions; RQ1/RQ2/RQ3 su
+  zaključani pogledi koji dele tri raw-zero baseline-a bez ponovnog poziva.
 - [x] Poseban stability poduzorak, broj ponavljanja i seed.
 - [x] Warm-up, counterbalanced redosled i random seed.
 - [x] Context/output limit, zabrana tihog truncation-a i paired exclusion.
 - [x] Timeout, retry samo za transport i exact-manifest resume.
 - [x] Prediction/reference schema, taksonomija i severity.
-- [x] Zero-shot prompt i deterministički few-shot builder/calibration manifest.
+- [x] Zero-shot prompt i kompaktni few-shot format: tačno tri balansirana,
+  provenance-proverena calibration snippet-a uz fiksan size limit.
 - [x] Raw, pylint/static i context-reduction algoritmi, tačan pylint config i
   verzije direktnih dependencies.
 - [x] Matcher, micro/macro metrike, clean FPR, severity/localization.
@@ -36,6 +37,12 @@ tvrdnjom.
 
 Ovo nisu dozvoljene odluke „posle rezultata”: moraju biti razrešene, pregledane
 i commit-ovane **pre prvog scored inference poziva**.
+
+Few-shot zapis se popunjava po
+`schemas/few-shot-exemplar-v1.schema.json`, bez uvida u benchmark predikcije:
+tačno jedan clean snippet sa `issues: []`, jedan correctness i jedan runtime
+snippet, iz tri različita calibration roditelja. Loader mora uspešno dokazati
+parent/span/snippet hash i size balance pre finalizacije lock-a.
 
 ## Procedura
 
@@ -60,8 +67,8 @@ i commit-ovane **pre prvog scored inference poziva**.
    ```bash
    python scripts/experiment_lock.py verify \
      --path experiments/experiment-lock-v1.json
-   python cli.py preflight experiments/configs/rq1_model_comparison.yaml \
-     --output experiments/results/rq1-preflight.json
+   python cli.py preflight experiments/configs/primary_matrix.yaml \
+     --output experiments/results/primary-preflight.json
    ```
 
 8. Tek nakon oba uspešna koraka pokreni scored run. Online preflight odbija:
@@ -86,8 +93,8 @@ lock se ne finalizuje ponovo:
 
 ```bash
 python scripts/experiment_lock.py create-template \
-  --experiment-version thesis-experiment-v1.1.0 \
-  --path experiments/experiment-lock-v1.1.json
+  --experiment-version thesis-experiment-v1.2.0 \
+  --path experiments/experiment-lock-v1.2.json
 ```
 
 ## Kako objasniti komisiji

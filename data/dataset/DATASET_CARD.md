@@ -44,7 +44,10 @@ Scientific labels live in separate reference artifacts and are called an
 7. The author blindly reviews a stratified 30-sample subset.
 
 Few-shot exemplars may only be selected from the 15 calibration programs. They
-must never be copied from the scored benchmark.
+must never be copied from the scored benchmark. The frozen prompt uses exactly
+three compact, provenance-verified snippets from distinct calibration parents:
+one independently verified clean snippet, one correctness issue, and one
+runtime issue. A clean snippet does not assert that its whole parent is clean.
 
 ## Scope and sharing
 

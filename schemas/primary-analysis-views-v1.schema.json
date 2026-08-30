@@ -1,0 +1,100 @@
+{
+  "$defs": {
+    "AnalysisContrast": {
+      "additionalProperties": false,
+      "properties": {
+        "first": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "title": "First",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "second": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "title": "Second",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "first",
+        "second"
+      ],
+      "title": "AnalysisContrast",
+      "type": "object"
+    },
+    "ResearchQuestionView": {
+      "additionalProperties": false,
+      "properties": {
+        "common_subset": {
+          "enum": [
+            "view",
+            "contrast"
+          ],
+          "title": "Common Subset",
+          "type": "string"
+        },
+        "contrasts": {
+          "items": {
+            "$ref": "#/$defs/AnalysisContrast"
+          },
+          "minItems": 1,
+          "title": "Contrasts",
+          "type": "array"
+        },
+        "variants": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "title": "Variants",
+          "type": "array"
+        }
+      },
+      "required": [
+        "common_subset",
+        "variants",
+        "contrasts"
+      ],
+      "title": "ResearchQuestionView",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "primary-analysis-views-v1.0.0",
+      "enum": [
+        "primary-analysis-views-v1.0.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_experiment": {
+      "const": "primary_matrix",
+      "enum": [
+        "primary_matrix"
+      ],
+      "title": "Source Experiment",
+      "type": "string"
+    },
+    "views": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ResearchQuestionView"
+      },
+      "title": "Views",
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "source_experiment",
+    "views"
+  ],
+  "title": "PrimaryAnalysisViews",
+  "type": "object"
+}

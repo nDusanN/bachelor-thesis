@@ -68,7 +68,7 @@ Redosled je vođen zavisnostima: svaka faza otključava sledeću.
 |---:|---|---|
 | 7 | Zabeležiti mernu platformu i sažetke modela | tabela 7.1, Prilog A |
 | 8 | Fiksirati verziju `pylint`-a i zabeležiti je | uslov za IP3 |
-| 9 | Izabrati primere za few-shot iz kalibracije | uslov za IP2 |
+| 9 | Izabrati i zamrznuti 3 kompaktna few-shot snippet-a (clean/correctness/runtime) | uslov za IP2 |
 | 10 | Fiksirati operativni podskup i broj ponavljanja | tabela 7.14 |
 | 11 | Izvršiti IP1, IP2, IP3 i ablaciju | CSV i JSONL izlazi |
 | 12 | Razrešiti sve dvosmislene parove arbitražom | uslov za tabele 7.6–7.11 |

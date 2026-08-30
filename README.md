@@ -8,17 +8,20 @@ private annotations.
 
 ## Frozen research design
 
-| Question | Cells | Fixed controls |
+| Question | Analysis view | Fixed controls |
 |---|---:|---|
-| RQ1: model comparison | 3 | raw input, zero-shot |
-| RQ2: prompting | 6 | zero-shot vs calibration-only few-shot, paired by model |
-| RQ3: static context | 6 | raw vs AST/pylint-enhanced, paired by model |
+| RQ1: model comparison | 3 shared baselines | raw input, zero-shot |
+| RQ2: prompting | 3 baseline/few-shot pairs | same model and common eligible subset |
+| RQ3: static context | 3 baseline/static pairs | same model and common eligible subset |
 | Focused ablation | 2 | raw vs coordinate-preserving reduction on `model_1` only |
 
-The committed configs use `${OLLAMA_MODEL_1}`, `${OLLAMA_MODEL_2}`, and
-`${OLLAMA_MODEL_3}`. Exact tags are intentionally not invented before hardware
-preflight. The context-reduction study is a focused stress analysis, not another
-factor in a full factorial design.
+`primary_matrix.yaml` physically acquires only nine unique conditions:
+three models × `[raw-zero baseline, raw-few, static-zero]`. Each raw-zero
+baseline is run once and reused by all three RQ views; no duplicate baseline
+inference is scheduled. The committed configs use `${OLLAMA_MODEL_1}`,
+`${OLLAMA_MODEL_2}`, and `${OLLAMA_MODEL_3}`. Intended candidates are
+`qwen2.5-coder:7b` (anchor), `codellama:7b-instruct`, and `llama3.1:8b`, while
+exact installed tags/digests remain unresolved until preflight.
 
 Primary outcomes are issue-level micro/macro precision, recall, and F1.
 Secondary outcomes are exact severity agreement, exact localization, and
@@ -113,10 +116,14 @@ data/dataset/adjudicated/reference-v1.jsonl
 experiments/results/**
 ```
 
-Do not commit, publish, or send these artifacts to an external service. The
-reference artifact is an **LLM-assisted reference dataset**, not purely human
+Do not commit or publish these artifacts. Cloud processing is permitted only
+under the author-reported approval and ordinary controls in the Azure runbook.
+The reference artifact is an **LLM-assisted reference dataset**, not purely human
 ground truth. Prediction, reference-annotation, and product-view schemas remain
 separate; maintainability findings never enter primary issue scoring.
+The few-shot file contains exactly three bounded, provenance-verified snippets
+from distinct calibration parents: clean, correctness, and runtime. Full
+calibration programs and benchmark snippets are rejected.
 
 ## Methodology
 

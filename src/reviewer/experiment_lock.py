@@ -7,7 +7,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .artifacts import atomic_write_text
-from .config import ModelSlots, load_experiment_config
+from .config import (
+    ModelSlots,
+    load_experiment_config,
+    load_primary_analysis_views,
+    validate_primary_analysis_views,
+)
 from .dataset import load_diagnostic_samples, load_samples
 from .ollama_client import OllamaClient
 from .preflight import (
@@ -20,7 +25,10 @@ from .preflight import (
 from .schemas.lock import ExperimentLock, LockedArtifact, LockedModel
 from .schemas.reference import EvaluationScope
 from .schemas.run import ModelSnapshot, RuntimeSnapshot
-from .prompting.few_shot import few_shot_artifact_hashes
+from .prompting.few_shot import (
+    few_shot_artifact_hashes,
+    few_shot_artifact_summary,
+)
 
 
 DEFAULT_LOCK_PATH = REPOSITORY_ROOT / "experiments" / "experiment-lock-v1.json"
@@ -29,7 +37,9 @@ STATIC_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
     ("prediction_schema", "schemas/review-prediction-v1.schema.json", "model output contract"),
     ("reference_schema", "schemas/reference-annotation-v1.schema.json", "frozen reference contract"),
     ("experiment_config_schema", "schemas/experiment-config-v1.schema.json", "experiment configuration contract"),
+    ("analysis_views_schema", "schemas/primary-analysis-views-v1.schema.json", "RQ view and contrast contract"),
     ("experiment_lock_schema", "schemas/experiment-lock-v1.schema.json", "pre-results freeze contract"),
+    ("few_shot_exemplar_schema", "schemas/few-shot-exemplar-v1.schema.json", "compact exemplar provenance contract"),
     ("run_manifest_schema", "schemas/run-manifest-v1.schema.json", "immutable run provenance contract"),
     ("run_record_schema", "schemas/run-record-v1.schema.json", "raw and parsed output layout"),
     ("match_adjudication_schema", "schemas/match-adjudication-v1.schema.json", "ambiguous-match decision contract"),
@@ -37,6 +47,7 @@ STATIC_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
     ("experiment_lock_model", "src/reviewer/schemas/lock.py", "freeze validation implementation"),
     ("run_contract_model", "src/reviewer/schemas/run.py", "manifest and task validation implementation"),
     ("prediction_model", "src/reviewer/schemas/prediction.py", "prediction validation implementation"),
+    ("few_shot_exemplar_model", "src/reviewer/schemas/exemplar.py", "compact exemplar validation implementation"),
     ("reference_model", "src/reviewer/schemas/reference.py", "reference validation implementation"),
     ("zero_shot_system_prompt", "prompts/system_prompt.txt", "exact evaluated system prompt"),
     ("zero_shot_builder", "src/reviewer/prompting/zero_shot.py", "exact zero-shot user prompt"),
@@ -63,9 +74,8 @@ STATIC_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
     ("final_analysis", "src/reviewer/analysis.py", "final table computation"),
     ("execution_estimator", "src/reviewer/estimation.py", "p50 and p90 runtime/cost estimator"),
     ("analysis_spec", "experiments/analysis-spec-v1.yaml", "predeclared tables and figures"),
-    ("rq1_config", "experiments/configs/rq1_model_comparison.yaml", "RQ1 condition matrix"),
-    ("rq2_config", "experiments/configs/rq2_zero_vs_few.yaml", "RQ2 condition matrix"),
-    ("rq3_config", "experiments/configs/rq3_raw_vs_static.yaml", "RQ3 condition matrix"),
+    ("primary_config", "experiments/configs/primary_matrix.yaml", "deduplicated nine-condition acquisition matrix"),
+    ("primary_analysis_views", "experiments/views/primary-matrix-views-v1.yaml", "RQ1/RQ2/RQ3 shared-baseline views"),
     ("stability_config", "experiments/configs/stability_subset.yaml", "repeatability subset and repetitions"),
     ("ablation_config", "experiments/configs/ablation_context_reduction.yaml", "focused context-reduction ablation"),
     ("dependencies", "requirements.txt", "pinned direct tool and runtime versions"),
@@ -91,24 +101,52 @@ CHANGE_POLICY = (
 
 METHODOLOGY = {
     "condition_matrix": {
-        "RQ1": {"scheduled_cells": 3, "definition": "3 model slots x raw zero-shot"},
-        "RQ2": {"scheduled_cells": 6, "definition": "3 model slots x zero/few-shot"},
-        "RQ3": {"scheduled_cells": 6, "definition": "3 model slots x raw/static"},
+        "PRIMARY": {
+            "scheduled_unique_cells": 9,
+            "definition": (
+                "3 model slots x [raw-zero shared baseline, raw-few, "
+                "static-zero]"
+            ),
+        },
+        "RQ1": {"view_cells": 3, "definition": "shared raw-zero baselines"},
+        "RQ2": {"view_cells": 6, "definition": "shared baseline vs raw-few"},
+        "RQ3": {"view_cells": 6, "definition": "shared baseline vs static-zero"},
         "ABLATION": {
             "scheduled_cells": 2,
             "definition": "model_1 raw/context_reduction on context_stress only",
         },
         "baseline_overlap": {
             "distinct_primary_condition_definitions": 9,
-            "scheduled_primary_cells": 15,
-            "rq2_zero_cells_duplicate_rq1_definition": 3,
-            "rq3_raw_cells_duplicate_rq1_definition": 3,
+            "scheduled_primary_cells": 9,
+            "physically_reacquired_baselines": 0,
+            "avoided_duplicate_cells": 6,
             "policy": (
-                "Baselines are reacquired inside RQ2/RQ3 to preserve a "
-                "contemporaneous paired schedule; they are not counted as new "
-                "methodological conditions."
+                "Each raw-zero baseline is acquired once and reused by all "
+                "three RQ views; contrast analysis intersects eligible sample "
+                "IDs without scheduling duplicate inference."
             ),
         },
+    },
+    "intended_model_candidates": {
+        "model_1_anchor": "qwen2.5-coder:7b",
+        "model_2": "codellama:7b-instruct",
+        "model_3": "llama3.1:8b",
+        "status": (
+            "intended candidates only; exact installed tags, digests, "
+            "quantizations, and contexts remain unresolved until preflight"
+        ),
+    },
+    "few_shot_exemplars": {
+        "schema_version": "few-shot-exemplar-v1.0.0",
+        "count": 3,
+        "roles": ["clean", "correctness", "runtime"],
+        "source": "distinct parents in disjoint calibration pool only",
+        "selection": "exact contiguous line range or uniquely resolved AST symbol",
+        "max_snippet_chars": 1500,
+        "max_source_lines": 50,
+        "max_total_rendered_chars": 7500,
+        "whole_program_examples": "forbidden",
+        "selection_timing": "before benchmark predictions or results",
     },
     "repetitions": {
         "primary": 1,
@@ -199,7 +237,7 @@ def _artifact(name: str, path: str, purpose: str, *, unresolved: bool) -> Locked
 
 
 def create_lock_template(
-    experiment_version: str = "thesis-experiment-v1.0.0",
+    experiment_version: str = "thesis-experiment-v1.1.0",
 ) -> ExperimentLock:
     return ExperimentLock(
         schema_version="experiment-lock-v1.0.0",
@@ -365,8 +403,19 @@ def finalize_experiment_lock(
     if benchmark_ids & calibration_ids or benchmark_hashes & calibration_hashes:
         raise ValueError("benchmark and calibration pools are not disjoint")
     few_shot_artifact_hashes()
+    exemplar_summary = few_shot_artifact_summary()
     stability_config = load_experiment_config(
         REPOSITORY_ROOT / "experiments/configs/stability_subset.yaml"
+    )
+    primary_config = load_experiment_config(
+        REPOSITORY_ROOT / "experiments/configs/primary_matrix.yaml"
+    )
+    assert primary_config.analysis_views_path is not None
+    validate_primary_analysis_views(
+        primary_config,
+        load_primary_analysis_views(
+            REPOSITORY_ROOT / primary_config.analysis_views_path
+        ),
     )
     stability_samples = _selected_samples(stability_config, samples)
     context_sample_ids = [
@@ -423,6 +472,7 @@ def finalize_experiment_lock(
         "benchmark_sample_order": [sample.sample_id for sample in samples],
         "stability_sample_ids": [sample.sample_id for sample in stability_samples],
         "context_reduction_sample_ids": context_sample_ids,
+        "few_shot_exemplars": exemplar_summary,
     }
     frozen = ExperimentLock(
         schema_version=lock.schema_version,

@@ -234,27 +234,31 @@ jer je reč o pretpostavci od koje zavisi validnost cele ablacione studije.
 iz istog skupa nad kojim se meri. To bi rezultat učinilo bezvrednim, a greška bi
 bila nevidljiva u izlazu.
 
-**Rešenje.** Zabrana nije dokumentaciona nego izvršna, i proverava se pri svakom
-sastavljanju upita. Manifest kalibracionog skupa mora **tačno** da odgovara
-zamrznutoj vrednosti; sažetak svakog primera se ponovo izračunava iz sadržaja i
-proverava u odnosu na obe podele:
+**Rešenje.** Zabrana nije dokumentaciona nego izvršna. Manifest kalibracionog
+skupa mora **tačno** da odgovara zamrznutoj vrednosti, a format zahteva tri
+kompaktna snippet-a iz različitih roditelja: clean, correctness i runtime.
+Loader proverava obe podele, parent identitet, tačan opseg ili AST simbol,
+snippet sadržaj i hash:
 
 ```python
 if manifest != expected_manifest:
     raise ValueError("few-shot calibration pool manifest is not frozen")
 ...
-if len(calibration_hashes) != 15:
-    raise ValueError("the frozen calibration pool must contain 15 unique programs")
 if benchmark_hashes & calibration_hashes:
     raise ValueError("calibration and scored benchmark code hashes overlap")
 ...
-if digest not in calibration_hashes or digest in benchmark_hashes:
-    raise ValueError(f"{exemplars_path}:{line_number}: exemplar is not calibration-only")
+if {exemplar.role for exemplar in exemplars} != REQUIRED_ROLES:
+    raise ValueError("few-shot exemplars require clean, correctness, and runtime balance")
+if exemplar.snippet != expected_snippet:
+    raise ValueError("snippet is not exact parent source")
 ```
-*Isečak 6.5 — `src/reviewer/prompting/few_shot.py`, funkcija `_load_examples` (skraćeno).*
+*Isečak 6.5 — `src/reviewer/prompting/few_shot.py`, funkcija `_load_bundle` (skraćeno).*
 
-Dodatno se validira i sam sadržaj primera kroz `ReviewResult`, pa u upit ne može
-da uđe demonstracija koja krši ugovor koji se od modela traži.
+Dodatno se validira `ReviewResult`, nezavisna verifikacija, maksimalno 50 linija
+i 1.500 karaktera po snippet-u, kao i 7.500 karaktera ukupnog rendered bloka.
+Clean primer mora imati `issues: []`, a correctness/runtime po jedan problem
+odgovarajuće vrste unutar izabranog opsega. Tako se izbegava reporting-prior bias
+koji bi nastao jer su svih 15 celih kalibracionih programa defektni.
 
 **Zašto ovako.** Curenje podataka je greška koja **poboljšava** rezultat, pa je
 neće otkriti niko ko gleda samo brojeve. Jedina odbrana je da postupak padne
@@ -293,23 +297,19 @@ strategija upita unutar istog pitanja.
 specifična po istraživačkom pitanju:
 
 ```python
-if any(variant.temperature != 0.0 or variant.seed != 42 for variant in self.variants):
-    raise ValueError("frozen research variants require temperature=0 and seed=42")
 uses_few_shot = any(variant.prompt == "few_shot" for variant in self.variants)
 if uses_few_shot and self.calibration_pool_id is None:
     raise ValueError("few-shot variants require the frozen calibration_pool_id")
 ...
-if self.research_question == "RQ1":
-    if (len(self.variants) != 3
-            or {variant.model for variant in self.variants} != FROZEN_MODELS
-            or any(variant.preprocess != "raw" or variant.prompt != "zero_shot"
-                   for variant in self.variants)):
-        raise ValueError("RQ1 requires three models under the raw zero-shot baseline")
+if self.research_question == "PRIMARY":
+    if len(self.variants) != 9 or observed != expected:
+        raise ValueError("PRIMARY requires exactly nine unique model/condition cells")
 ```
 *Isečak 6.7 — `src/reviewer/config.py`, validator `validate_frozen_design` (skraćeno).*
 
 Konfiguracija dodatno odbija uzorke opsega `excluded`, zahteva jedinstvena imena
-varijanti i različite putanje za CSV i JSONL izlaz.
+varijanti, jedan `analysis_views_path` i jedinstven output direktorijum sa
+manifestom i atomskim task zapisima.
 
 Isti princip primenjen je i na konsolidaciju anotacija: alat proverava sažetke
 izvora i potpunu pokrivenost faza, primenjuje izmene kritičara i izričite odluke
@@ -331,6 +331,9 @@ validnost merenja**.
 | `tests/test_consolidation.py` | asimetrična pravila konsolidacije, zatvoren otkaz bez arbitraže, provera porekla i verzija upita |
 | `tests/test_statistics.py` | determinizam butstrepa uz seme, veličina efekta, očuvanje redosleda kod Holmove korekcije, ponovljivost |
 | `tests/test_preprocessing_and_config.py` | očuvanje koordinata pri redukciji, zamrznut dizajn konfiguracija, aktuelnost izvezenih šema |
+| `tests/test_few_shot_exemplars.py` | parent/span/snippet poreklo, clean/correctness/runtime balans i size limit kompaktnih demonstracija |
+| `tests/test_runner_hardening.py` | atomski resume, counterbalanced redosled, fail-closed izlaz i hardware diagnostic režim |
+| `tests/test_experiment_lock.py` | hash površina metode i zabrana scored run-a sa unresolved lock-om |
 | `tests/test_methodology_freeze.py` | zamrznute verzije uputstva i upita, očuvano poreklo pilota, agregatnost izveštaja o kalibraciji |
 | `apps/vscode-extension/test/reviewAdapter.test.ts` | granice proizvodnog adaptera: neispravan izlaz modela, linije van opsega, izvedeni verdikt i težina, omotač odgovora i provera adrese, umetanje HTML-a |
 

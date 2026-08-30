@@ -68,17 +68,20 @@ korekciju.
 
 Umesto toga, svako pitanje menja **tačno jedan faktor**, dok su ostali zamrznuti:
 
-| Pitanje | Šta se menja | Šta je zamrznuto | Broj ćelija |
+| Pitanje | Šta se menja | Šta je zamrznuto | Broj ćelija u pogledu |
 |---|---|---|---:|
 | IP1 | model | sirov ulaz, upit bez primera | 3 |
 | IP2 | strategija upita | sva tri modela, sirov ulaz | 6 |
 | IP3 | priprema ulaza | sva tri modela, upit bez primera | 6 |
 | A1 | redukcija konteksta | sidrišni model, upit bez primera, uzorci `context_stress` | 2 |
 
-Konfiguracije su verzionisane u repozitorijumu:
-`experiments/configs/rq1_model_comparison.yaml`,
-`rq2_zero_vs_few.yaml`, `rq3_raw_vs_static.yaml` i
-`ablation_context_reduction.yaml`.
+IP1–IP3 nisu tri fizički odvojena run-a. Jedna verzionisana konfiguracija
+`experiments/configs/primary_matrix.yaml` izvršava samo devet jedinstvenih
+uslova: po modelu jedan zajednički `raw/zero_shot` baseline, jedan
+`raw/few_shot` i jedan `static_analysis/zero_shot`. IP1 čita tri baseline-a;
+IP2 i IP3 ponovo koriste iste baseline zapise i uparuju ih sa svojim tretmanom
+na preseku eligible uzoraka. Time se šest identičnih baseline ćelija ne izvršava
+ponovo. A1 ostaje u `ablation_context_reduction.yaml`.
 
 Opseg ocenjivanja je zamrznut po pitanju: IP1–IP3 koriste isključivo uzorke
 opsega `core`, a ablacija isključivo `context_stress`. Uzorci opsega `excluded`
@@ -165,6 +168,10 @@ se smeju prijaviti samo defekti nezavisni od specifikacije.
 parova ulaz–izlaz ispred zadatka [6]{brown2020}. Primeri smeju da potiču
 **isključivo** iz disjunktnog kalibracionog skupa; ovo se ne sprovodi
 dogovorom nego proverom sažetaka pri svakom sastavljanju upita (poglavlje 6.4.4).
+Pošto je svih 15 celih kalibracionih programa označeno kao defektno, prompt ne
+koristi cele programe: zamrzava tačno tri kompaktna, nezavisno proverena isečka
+iz tri roditelja — clean, correctness i runtime. Clean oznaka važi samo za
+izolovani opseg, ne za ceo roditeljski program.
 
 Model ni u jednoj strategiji ne proizvodi verdikt niti ocenu programa; proizvodi
 samo listu defekata i listu sekundarnih nalaza.

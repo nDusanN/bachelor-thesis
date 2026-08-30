@@ -19,12 +19,21 @@ from functools import lru_cache
 from pathlib import Path
 
 from .artifacts import canonical_json
-from .config import ExperimentConfig, RunVariant, load_experiment_config
+from .config import (
+    ExperimentConfig,
+    RunVariant,
+    load_experiment_config,
+    load_primary_analysis_views,
+    validate_primary_analysis_views,
+)
 from .dataset import ReviewSample, load_diagnostic_samples, load_samples
 from .ollama_client import OllamaClient
 from .preprocessing import PREPROCESSOR_VERSIONS, PreprocessResult, preprocess_code
 from .preprocessing.static_analysis import PYLINT_CONFIG_PATH
-from .prompting.few_shot import few_shot_artifact_hashes
+from .prompting.few_shot import (
+    few_shot_artifact_hashes,
+    few_shot_artifact_summary,
+)
 from .reviewer import PreparedReview, prepare_review
 from .schemas.reference import EvaluationScope
 from .schemas.run import (
@@ -472,22 +481,36 @@ def _schedule_entry(
     )
 
 
-def _paired_exclusions(
+def _context_exclusions(
     config: ExperimentConfig,
     samples: list[ReviewSample],
     prepared: dict[tuple[str, str], PreparedReview],
-) -> dict[str, str]:
-    exclusions: dict[str, str] = {}
+) -> dict[tuple[str, str], str]:
+    exclusions: dict[tuple[str, str], str] = {}
     for sample in samples:
-        failures = [
-            f"{variant.name}: {prepared[(variant.name, sample.sample_id)].exclusion_reason}"
+        failures = {
+            variant.name: prepared[
+                (variant.name, sample.sample_id)
+            ].exclusion_reason
             for variant in config.variants
             if prepared[(variant.name, sample.sample_id)].excluded
-        ]
+        }
         if failures:
-            exclusions[sample.sample_id] = (
-                "paired context exclusion applied to every variant; " + "; ".join(failures)
-            )
+            if config.research_question == "PRIMARY":
+                for variant_name, reason in failures.items():
+                    exclusions[(variant_name, sample.sample_id)] = (
+                        f"direct context exclusion: {reason}"
+                    )
+            else:
+                reason = (
+                    "paired context exclusion applied to every variant; "
+                    + "; ".join(
+                        f"{variant_name}: {failure}"
+                        for variant_name, failure in failures.items()
+                    )
+                )
+                for variant in config.variants:
+                    exclusions[(variant.name, sample.sample_id)] = reason
     return exclusions
 
 
@@ -496,7 +519,7 @@ def build_schedule(
     samples: list[ReviewSample],
     requests: dict[tuple[str, str], RequestSnapshot],
     model_tags: dict[str, str],
-    exclusions: dict[str, str],
+    exclusions: dict[tuple[str, str], str],
 ) -> list[ScheduleEntry]:
     jobs: list[tuple[RunVariant, ReviewSample, int]] = []
     variants = list(config.variants)
@@ -539,7 +562,11 @@ def build_schedule(
     schedule: list[ScheduleEntry] = []
     index = 1
     for variant in config.variants:
-        candidates = [sample for sample in samples if sample.sample_id not in exclusions]
+        candidates = [
+            sample
+            for sample in samples
+            if (variant.name, sample.sample_id) not in exclusions
+        ]
         if config.execution.warmup_runs and not candidates:
             raise PreflightError(f"variant {variant.name} has no context-eligible warmup sample")
         for warmup_index in range(1, config.execution.warmup_runs + 1):
@@ -568,7 +595,9 @@ def build_schedule(
                 sample=sample,
                 repetition=repetition,
                 request=requests[(variant.name, sample.sample_id)],
-                exclusion_reason=exclusions.get(sample.sample_id),
+                exclusion_reason=exclusions.get(
+                    (variant.name, sample.sample_id)
+                ),
                 score_prediction=config.score_predictions,
             )
         )
@@ -596,7 +625,7 @@ class PreflightResult:
     config_source_sha256: str
     normalized_config_sha256: str
     schedule_sha256: str
-    context_exclusions: dict[str, str]
+    context_exclusions: dict[tuple[str, str], str]
     experiment_lock_version: str | None
     experiment_lock_status: str | None
     experiment_lock_sha256: str | None
@@ -627,7 +656,9 @@ class PreflightResult:
                 "total_samples": self.dataset.total_sample_count,
                 "selected_samples": self.dataset.selected_sample_count,
                 "scope_counts": self.dataset.scope_counts,
-                "context_excluded_samples": len(self.context_exclusions),
+                "context_excluded_samples": len(
+                    {sample_id for _variant, sample_id in self.context_exclusions}
+                ),
                 "samples_path": self.dataset.samples_path,
                 "samples_artifact_sha256": self.dataset.samples_artifact_sha256,
                 "references_path": self.dataset.references_path,
@@ -657,7 +688,16 @@ class PreflightResult:
                 "order_seed": self.config.execution.order_seed,
                 "schedule_sha256": self.schedule_sha256,
             },
-            "context_exclusions": self.context_exclusions,
+            "context_exclusions": [
+                {
+                    "variant": variant,
+                    "sample_id": sample_id,
+                    "reason": reason,
+                }
+                for (variant, sample_id), reason in sorted(
+                    self.context_exclusions.items()
+                )
+            ],
         }
 
 
@@ -671,6 +711,14 @@ def preflight_experiment(
 ) -> PreflightResult:
     path = _resolve_repository_path(config_path)
     config = load_experiment_config(path)
+    if config.research_question == "PRIMARY":
+        assert config.analysis_views_path is not None
+        validate_primary_analysis_views(
+            config,
+            load_primary_analysis_views(
+                _resolve_repository_path(config.analysis_views_path)
+            ),
+        )
     experiment_lock = None
     experiment_lock_sha = None
     experiment_lock_unresolved: tuple[str, ...] = ()
@@ -750,7 +798,7 @@ def preflight_experiment(
             request_lookup[(variant.name, sample.sample_id)] = _request_snapshot(
                 sample, variant, review
             )
-    exclusions = _paired_exclusions(config, selected_samples, prepared)
+    exclusions = _context_exclusions(config, selected_samples, prepared)
 
     model_tags, missing = config.model_slots.resolve(
         config.used_model_slots,
@@ -888,6 +936,11 @@ def preflight_experiment(
         system_prompt_sha256=sha256_file(SYSTEM_PROMPT_PATH),
         auxiliary_prompt_artifact_sha256=(
             few_shot_artifact_hashes()
+            if any(variant.prompt == "few_shot" for variant in config.variants)
+            else {}
+        ),
+        few_shot_exemplar_summary=(
+            few_shot_artifact_summary()
             if any(variant.prompt == "few_shot" for variant in config.variants)
             else {}
         ),
