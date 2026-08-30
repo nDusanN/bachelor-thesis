@@ -7,12 +7,16 @@ as reviewers of Python student programs from ETF's Algorithms and Data
 Structures 1 course. Student source code is not redistributable merely because
 identifiers were removed.
 
-## Version 0.2.0
+## Version 0.2.1
 
 | Split | Size | Use | Git status |
 |---|---:|---|---|
 | Scored benchmark | 200 | Final experiments only | ignored/private |
 | Calibration | 15 | Sol-Opus-Gemini pilot and few-shot examples | ignored/private |
+
+Version 0.2.1 changes no sample, no label, and no schema. It records that the
+planned blind author audit was omitted, and it names the promoted final
+reference artifact.
 
 The first 68 benchmark samples are recovered from the legacy draft. The other
 132 benchmark samples are selected deterministically and approximately evenly
@@ -29,7 +33,28 @@ All raw records are syntactically valid and initially contain:
 
 That raw placeholder is retained for compatibility with the corpus builder.
 Scientific labels live in separate reference artifacts and are called an
-**LLM-assisted reference dataset**, not purely human ground truth.
+**LLM-assisted, tri-model-adjudicated reference dataset**, never human ground
+truth.
+
+## Reference status
+
+`human_audit_status: not_performed`. `reference_kind: LLM-assisted,
+tri-model-adjudicated`. No independent human issue-level validation of the
+reference set exists: the packaged 30-sample blind author audit was omitted
+because of time constraints, all 30 response forms remain unfilled, and the
+`human_audit` field is `null` on all 200 frozen records. No human-agreement,
+correction, or clean/defective agreement figure exists or may be reported, and
+no model pass may stand in for the omitted audit.
+
+| Private artifact | Content |
+|---|---|
+| `data/dataset/adjudicated/reference-v1.jsonl` | Promoted final 200-sample reference, byte-identical to the validated pre-audit build |
+| `data/dataset/adjudicated/reference-v1-summary.json` | No-code summary: audit status, reference kind, counts, stage provenance, rejected history |
+| `data/dataset/human_audit/audit-status-v1.1.json` | Written record that the blind audit was planned and not performed |
+
+Frozen composition: 200 samples, 133 `core` and 67 `context_stress`; 889
+accepted primary issues and 21 rejected candidates retained in history; 193
+samples contain defects and 7 are `verified_clean`; zero unresolved candidates.
 
 ## Annotation protocol
 
@@ -41,13 +66,17 @@ Scientific labels live in separate reference artifacts and are called an
    model outputs.
 5. Opus verifies each proposal and searches for omissions.
 6. Resolve and record every disagreement before scoring.
-7. The author blindly reviews a stratified 30-sample subset.
+7. Step 7 of protocol v1.1.0 was a blind author review of a stratified
+   30-sample subset. It was **not performed**; the reference set is frozen
+   without it and is reported as such.
 
 Few-shot exemplars may only be selected from the 15 calibration programs. They
 must never be copied from the scored benchmark. The frozen prompt uses exactly
 three compact, provenance-verified snippets from distinct calibration parents:
-one independently verified clean snippet, one correctness issue, and one
-runtime issue. A clean snippet does not assert that its whole parent is clean.
+one clean snippet, one correctness issue, and one runtime issue. "Verified"
+here means the frozen tri-model calibration pass plus a scripted re-execution,
+not human verification. A clean snippet does not assert that its whole parent
+is clean.
 
 ## Scope and sharing
 

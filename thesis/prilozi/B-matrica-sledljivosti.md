@@ -79,7 +79,7 @@ ta granica ikada promeni, red se ažurira.
 | Podela 200 + 15 | 4.2 | vodič, odeljak V.1 |
 | Mašinski potpomognuta referenca | 4.11 | vodič, V.2 |
 | Tri uloge u anotaciji | 4.6 | vodič, V.3 |
-| Slepa provera 30 programa | 4.8 | vodič, V.4 |
+| Izostanak slepe provere 30 programa | 4.8 | vodič, V.4 |
 | Razdvajanje primarnog i održivosti | 4.4, 4.5 | vodič, V.5 |
 | Pravilo internog ugovora | 4.3 | vodič, V.6 |
 | Tri istraživačka pitanja, bez punog faktorijala | 5.1, 5.3 | vodič, V.7 |

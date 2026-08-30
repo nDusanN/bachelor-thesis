@@ -1,9 +1,14 @@
 # Checklista za zamrzavanje eksperimenta pre prvog scored izlaza
 
 `experiments/experiment-lock-v1.json` je mašinski proverljiv paket odluka.
-Trenutno je namerno `status=template`: privatni benchmark/reference artefakti i
-tri konačna modela još nisu prisutni. Nijedan RQ/stability/ablation run ne može
-početi online dok lock nije potpuno razrešen i zamrznut.
+Trenutno je namerno `status=template`, ali su **svi ulazni artefakti već
+razrešeni**: benchmark, finalna referenca, kalibracioni skup, few-shot
+exemplari, njihovi rendered metapodaci i izvedeni `core`/stability/context
+podskupovi upisani su kao tačni SHA-256 i liste identifikatora. Nerazrešeni
+ostaju samo tri modela (tag, digest, quantization, context) i konačni runtime,
+jer se oni prvi put vide tek na Azure preflight-u. Nijedan
+RQ/stability/ablation run ne može početi online dok lock nije potpuno razrešen
+i zamrznut.
 
 ## Šta je već zaključano
 
@@ -27,27 +32,47 @@ početi online dok lock nije potpuno razrešen i zamrznut.
 Svaka stavka je predstavljena konkretnim SHA-256 u lock-u, ne samo tekstualnom
 tvrdnjom.
 
+- [x] Tačan SHA-256 i redosled `data/dataset/raw/samples.jsonl`.
+- [x] Tačan SHA-256 finalnog `data/dataset/adjudicated/reference-v1.jsonl`.
+- [x] Hash calibration pool-a i fiksnih few-shot exemplara, plus rendered
+  SHA-256, broj karaktera/bajtova i deterministički token count.
+- [x] Izvedeni podskupovi: `benchmark_sample_order` (200), `core_sample_ids`
+  (133), `stability_sample_ids` (20), `context_reduction_sample_ids` (67) i
+  `calibration_sample_ids` (15).
+
+Ulazi se razrešavaju bez ijednog scored poziva:
+
+```bash
+python scripts/experiment_lock.py resolve-inputs \
+  --path experiments/experiment-lock-v1.json
+python scripts/experiment_lock.py verify --allow-unresolved \
+  --path experiments/experiment-lock-v1.json
+```
+
 ## Šta ostaje eksplicitno nerazrešeno
 
-- [ ] Tačan SHA-256 i redosled `samples.jsonl`.
-- [ ] Tačan SHA-256 finalnog `reference-v1.jsonl`.
-- [ ] Hash calibration pool-a i fiksnih few-shot exemplara.
-- [ ] Tri Ollama taga, digest-a, quantization nivoa i advertised context window-a.
-- [ ] Konačni hardware/software runtime (jedan lokalni host ili jedan Azure SKU).
+- [ ] Tri Ollama taga, digest-a, quantization nivoa i advertised context window-a
+  (12 polja).
+- [ ] Konačni hardware/software runtime (`lock.environment.runtime`; jedan
+  lokalni host ili jedan Azure SKU).
 
-Ovo nisu dozvoljene odluke „posle rezultata”: moraju biti razrešene, pregledane
-i commit-ovane **pre prvog scored inference poziva**.
+Ukupno 13 placeholder-a. Ovo nisu dozvoljene odluke „posle rezultata”: moraju
+biti razrešene, pregledane i commit-ovane **pre prvog scored inference poziva**.
 
-Few-shot zapis se popunjava po
-`schemas/few-shot-exemplar-v1.schema.json`, bez uvida u benchmark predikcije:
-tačno jedan clean snippet sa `issues: []`, jedan correctness i jedan runtime
-snippet, iz tri različita calibration roditelja. Loader mora uspešno dokazati
-parent/span/snippet hash i size balance pre finalizacije lock-a.
+Few-shot zapis je popunjen po
+`schemas/few-shot-exemplar-v1.schema.json`, bez ijednog uvida u benchmark
+predikcije ili rezultate: tačno jedan clean snippet sa `issues: []`, jedan
+correctness i jedan runtime snippet, iz tri različita calibration roditelja.
+Oznaka „provereno” znači zamrznuti kalibracioni prolaz sa tri modela plus
+skriptovano ponovno izvršavanje — ne ljudsku proveru. Loader dokazuje
+parent/span/snippet hash i size balance pri svakom sastavljanju upita i pre
+finalizacije lock-a.
 
 ## Procedura
 
-1. Proveri da finalni privatni artefakti postoje na zaključanim putanjama i da
-   preflight potvrđuje 200/15 disjunktnih programa.
+1. Proveri da finalni privatni artefakti postoje na zaključanim putanjama, da
+   preflight potvrđuje 200/15 disjunktnih programa i da `resolve-inputs` prolazi
+   bez izmene već upisanih hash-eva.
 2. Zamrzni model slotove u `.env`; proveri digest/quantization kroz neocenjeni
    calibration-only matched hardware smoke i izaberi jednu finalnu okolinu.
 3. Na finalnoj okolini instaliraj tačno `requirements.txt`, Ollama/driver/OS koji

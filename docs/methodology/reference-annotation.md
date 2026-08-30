@@ -6,20 +6,31 @@ Version identifiers:
 
 - reference structural schema: `reference-annotation-v1.0.0`
 - annotation guideline: `annotation-guidelines-v1.1.0`
+- reference construction protocol: `reference-protocol-v1.2.0`
 - Sol proposal prompt: `reference-proposal-v1.1.0`
 - Opus critic prompt: `reference-critic-v1.1.0`
 - Gemini adjudicator prompt: `reference-adjudicator-v1.1.0`
 
-The artifact is an **LLM-assisted reference dataset**. Calling it purely human
-ground truth would misrepresent its provenance. Raw proposal, critic, and
-adjudication files are retained privately and linked from each frozen sample by
-model identifier, timestamp, prompt/schema version, and SHA-256.
+The artifact is an **LLM-assisted, tri-model-adjudicated reference dataset**.
+Calling it human ground truth would misrepresent its provenance. Raw proposal,
+critic, and adjudication files are retained privately and linked from each
+frozen sample by model identifier, timestamp, prompt/schema version, and
+SHA-256.
 
-The structural schema remains v1.0.0 because the post-pilot freeze changes no
-field or JSON layout. Guideline and prompt semantics are versioned separately.
-Stage schemas accept the historical v1.0.0 pilot prompt identifiers so
-consolidated calibration provenance remains truthful; all new annotation work
-uses v1.1.0.
+**`human_audit_status: not_performed`.** The blind author audit described in
+protocol v1.1.0 was planned, packaged, and then omitted because of time
+constraints before submission. It was never executed, so **no independent
+human issue-level validation of this reference set exists**, and no human
+agreement, correction, or clean/defective agreement figure exists or may be
+reported. The `human_audit` field is `null` on all 200 frozen records. Protocol
+v1.2.0 records exactly that omission; it changes no field, no JSON layout, and
+no semantic label.
+
+The structural schema remains v1.0.0 because neither the post-pilot freeze nor
+the v1.2.0 protocol revision changes a field or JSON layout. Guideline and
+prompt semantics are versioned separately and stay at v1.1.0. Stage schemas
+accept the historical v1.0.0 pilot prompt identifiers so consolidated
+calibration provenance remains truthful; all new annotation work uses v1.1.0.
 
 ## Data separation and leakage controls
 
@@ -183,20 +194,43 @@ Only after the calibration freeze:
 6. Freeze each `ReferenceAnnotation`; rejected candidates remain in its history
    but are excluded by the evaluator.
 
-## Blind author audit
+## Blind author audit: planned in v1.1.0, not performed
 
-The author independently reviews 30 programs with code/specification only,
-before seeing reference labels or evaluated-model outputs:
+Protocol v1.1.0 required the author to independently review 30 programs with
+code/specification only, before seeing reference labels or evaluated-model
+outputs: 15 selected by a recorded random seed, 7 highest-disagreement samples,
+4 verified-clean candidates, and 4 longest/context-stress samples.
 
-- 15 selected by a recorded random seed;
-- 7 highest-disagreement samples;
-- 4 verified-clean candidates;
-- 4 longest/context-stress samples.
+**That audit was not performed.** The 30-item package was generated and then
+left unused because of time constraints before the submission deadline. All 30
+response forms remain at their `unreviewed` template default; none was filled
+in, in whole or in part. The package is retained privately and unpublished as
+evidence of a planned but omitted procedure, and its manifest carries
+`status: not_performed` alongside a written record in
+`data/dataset/human_audit/audit-status-v1.1.json`.
 
-Deduplicate selections and backfill within the same stratum. Report issue-level
-agreement, correction rate, clean/defective agreement, and all changes caused
-by the audit. The audit strengthens the reference set but does not turn the
-entire dataset into human ground truth.
+Consequences that this protocol enforces:
+
+- no issue-level agreement, correction rate, or clean/defective agreement may
+  be reported, because none was measured;
+- no model pass, rerun, or automated review may be substituted for it or
+  described as human validation;
+- the reference set is reported as an LLM-assisted, tri-model-adjudicated
+  artifact, and its construct validity rests on the three-model
+  proposal/critique/adjudication protocol and its recorded provenance alone;
+- reinstating the audit requires executing it as designed and issuing a new
+  protocol version, not editing this one.
+
+## Final reference artifact
+
+The frozen 200-sample artifact is promoted to the private, ignored path
+`data/dataset/adjudicated/reference-v1.jsonl` only when a rebuild from the
+frozen stage inputs reproduces it byte for byte and every schema and invariant
+check passes. The accompanying no-code summary
+`data/dataset/adjudicated/reference-v1-summary.json` records
+`human_audit_status: not_performed`,
+`reference_kind: LLM-assisted, tri-model-adjudicated`, the per-stage model
+provenance, and the retained rejected-candidate history.
 
 ## Private artifact layout
 

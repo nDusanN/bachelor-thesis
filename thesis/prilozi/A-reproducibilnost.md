@@ -79,6 +79,7 @@ neispunjenom.
 | 43 | `ambiguous_candidate_pairs = 0` u svim redovima konačnih tabela | ☐ |
 | 43a | Redovi sa `match_final = false` posebno prijavljeni (neuspela izvršavanja) | ☐ |
 | 44 | Stratifikovan podskup arbitražnih odluka nezavisno proveren | ☐ |
+| 44a | Slepa provera autora nad 30 programa | ✗ nije izvršena; `human_audit_status: not_performed` (poglavlje 4.8) |
 | 45 | Datum i trajanje svakog izvršavanja zabeleženi | ☐ |
 
 ## A.7 Analiza

@@ -21,23 +21,27 @@ pitanja istim redom:
 
 *Da li se meri ono što se tvrdi da se meri?*
 
-### Referenca nije ljudska referentna istina
+### Referenca nije ljudska referentna istina i nema ljudsku proveru
 
-Najozbiljnija pretnja konstruktu. Predloge, kritiku i arbitražu proizvode jezički
-modeli (poglavlje 4.6), a autor nezavisno proverava 15 % programa (poglavlje
-4.8). Ako predlagač i kritičar dele sistematsku slepu tačku, ona ostaje u
-referenci i model koji tu istu klasu defekata takođe propušta biće **nagrađen**
-za propust.
+Najozbiljnija pretnja konstruktu, i posle izostanka slepe provere ozbiljnija
+nego što je bila planirana. Predloge, kritiku i arbitražu proizvode jezički
+modeli (poglavlje 4.6). Planirana slepa provera autora nad 30 programa **nije
+izvršena** (poglavlje 4.8), pa je udeo ljudski proverenih programa **0 %**. Ako
+predlagač i kritičar dele sistematsku slepu tačku, ona ostaje u referenci i
+model koji tu istu klasu defekata takođe propušta biće **nagrađen** za propust.
 
 *Ublažavanje:* dve različite porodice modela u ulogama predlagača i kritičara;
 obavezan nezavisan popis kritičara pre nego što vidi predloge; treći model samo
-za sporne slučajeve; zatvorena taksonomija sa obaveznim dokazom; slepa provera
-autora sa stratumima koji ciljaju upravo rizične slučajeve (najveće neslaganje,
-kandidati bez defekata, najduži programi).
+za sporne slučajeve; zatvorena taksonomija sa obaveznim dokazom vezanim za kod;
+potpuno zabeleženo poreklo, uključujući 21 odbačenog kandidata. Sve to su mere
+**unutrašnje doslednosti protokola**; nijedna od njih nije spoljna provera u
+odnosu na jezičke modele.
 
-*Preostali rizik:* nije uklonjen. Rezultati se moraju čitati kao slaganje sa
-ovom referencom, ne kao apsolutna tačnost. Ovo se navodi uz svaku tabelu u
-poglavlju 7.
+*Preostali rizik:* nije uklonjen i, za razliku od prvobitnog plana, **nije ni
+izmeren**. Bez slepe provere ne postoji gornja granica ni procena stope
+ispravki, pa se veličina ove pretnje može opisati samo kvalitativno. Rezultati
+se moraju čitati kao slaganje sa ovom referencom pod ovim protokolom, nikada kao
+apsolutna tačnost. Ovo se navodi uz svaku tabelu u poglavlju 7.
 
 ### Metrika meri lokaciju i kategoriju, ne razumevanje
 
@@ -173,7 +177,7 @@ brojevi potrebni za proveru izvedenih statistika.
 
 | # | Pretnja | Tip | Mera | Preostali rizik |
 |---:|---|---|---|---|
-| 1 | Referenca je mašinski potpomognuta | konstrukt | tri uloge, dve porodice, slepa provera 30 uzoraka | značajan; izričito naveden |
+| 1 | Referenca je mašinski potpomognuta i bez ljudske provere | konstrukt | tri uloge, dve porodice, obavezan dokaz, potpuno poreklo; slepa provera 30 uzoraka **nije izvršena** | značajan i **nemeren**; izričito naveden |
 | 2 | Uparivanje po kategoriji i liniji | konstrukt | normalizacija sinonima, arbitraža dvosmislenih | umeren; smer opreza |
 | 3 | F1 nije korisnost | konstrukt | odvojeni P/O, stopa lažnih prijava | mali |
 | 4 | Curenje podataka | interna | disjunktne podele, provera sažetaka pri svakom upitu | mali |

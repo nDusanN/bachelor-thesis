@@ -17,8 +17,9 @@
 Poglavlje se ne popunjava dok nisu ispunjeni svi uslovi:
 
 1. Anotacija svih 200 programa je završena i zamrznuta.
-2. Slepa provera autora nad 30 programa je završena i njen efekat na referencu je
-   evidentiran (poglavlje 4.8).
+2. Planirana slepa provera autora nad 30 programa **nije izvršena** i neće se
+   izvršiti (poglavlje 4.8). Ovaj uslov je time trajno zatvoren kao izostavljen,
+   a ne kao ispunjen; tabela 7.4 se ne popunjava.
 3. Sva izvršavanja su gotova i posle arbitraže za svaki red važi
    `ambiguous_candidate_pairs = 0`.
 4. Zabeležene su verzije i sažeci modela (tabela 7.1).
@@ -106,18 +107,21 @@ izveštava broj nerazrešenih parova (tabela 7.12).
 
 ## 7.3 Kvalitet referentnih anotacija
 
-**Tabela 7.4.** Ishod slepe provere autora nad 30 programa.
+**Tabela 7.4.** Status nezavisne ljudske provere reference.
 
 | Mera | Vrednost |
-|---|---:|
-| Provereno programa | 30 |
-| Slaganje na nivou pojedinačnog defekta | `[REZULTAT]` |
-| Defekata koje je autor dodao | `[REZULTAT]` |
-| Defekata koje je autor odbacio | `[REZULTAT]` |
-| Izmena težine | `[REZULTAT]` |
-| Izmena opsega linija | `[REZULTAT]` |
-| Slaganje o statusu „bez defekata” | `[REZULTAT]` |
-| Ukupna stopa ispravki | `[REZULTAT]` |
+|---|---|
+| Planirana slepa provera autora | 30 programa |
+| Izvršeno | **nije izvršeno** (`human_audit_status: not_performed`) |
+| Razlog | vremensko ograničenje pred predaju rada |
+| Popunjenih obrazaca | 0 od 30 |
+| Slaganje na nivou pojedinačnog defekta | nije mereno |
+| Stopa ispravki | nije merena |
+| Slaganje o statusu „bez defekata” | nije mereno |
+| Zamena drugim postupkom | nema; nijedan model nije korišćen kao zamena |
+
+*Tabela 7.4 se ne popunjava brojevima ni u finalnoj verziji rada. Ona postoji da
+bi izostanak provere bio eksplicitan, a ne prećutan.*
 
 **Tabela 7.5.** Ishodi faza anotacije nad 200 programa (agregatno).
 
@@ -131,11 +135,14 @@ izveštava broj nerazrešenih parova (tabela 7.12).
 | Slučajeva prosleđenih arbitraži | `[REZULTAT]` |
 | Prihvaćenih / odbačenih (arbitar) | `[REZULTAT]` |
 
-> **Tumačenje.** Tabela 7.4 je jedini kvantitativni dokaz o pouzdanosti
-> reference i mora se citirati svaki put kada se rezultati modela tumače kao
-> „tačnost”. Visoka stopa ispravki obavezuje na oprez u poglavlju 8; niska stopa
-> ne dokazuje odsustvo sistematske slepe tačke, jer autor i modeli za anotaciju
-> mogu deliti isti propust (poglavlje 8.2).
+> **Tumačenje.** Pošto tabela 7.4 nema brojeve, **ne postoji nijedan
+> kvantitativni dokaz o pouzdanosti reference u odnosu na ljudsku procenu**.
+> Jedina raspoloživa evidencija je tabela 7.5: slaganje i neslaganje tri
+> odvojena modela u fazama predloga, kritike i arbitraže. To je dokaz o
+> unutrašnjoj doslednosti protokola, a ne o poklapanju sa ljudskim recenzentom.
+> Zato se rezultati modela iz poglavlja 7.4–7.6 nikada ne smeju tumačiti kao
+> „tačnost”, nego isključivo kao slaganje sa ovom referencom pod ovim
+> protokolom (poglavlja 4.11 i 8.2).
 
 ## 7.4 IP1: poređenje modela
 

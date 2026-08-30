@@ -70,9 +70,14 @@ the defense cheat sheet are documented in Serbian Latin in
 python -m pip install -r requirements.txt
 python scripts/export_schemas.py --check
 python scripts/experiment_lock.py verify --allow-unresolved
-python -m pytest -q
+python -m pytest -q tests
 python -m compileall -q src cli.py scripts tests
 ```
+
+`verify --allow-unresolved` accepts exactly thirteen remaining placeholders:
+three model slots × tag/digest/quantization/advertised context, plus
+`lock.environment.runtime`. Every dataset input is already resolved by
+`python scripts/experiment_lock.py resolve-inputs`.
 
 Offline validation of the public three-sample fixture does not require Ollama:
 
@@ -112,18 +117,24 @@ data/dataset/raw/samples.jsonl
 data/dataset/calibration/samples.jsonl
 data/dataset/calibration/few_shot_examples.jsonl
 data/dataset/annotations/*
-data/dataset/adjudicated/reference-v1.jsonl
+data/dataset/adjudicated/*
+data/dataset/human_audit/**
 experiments/results/**
 ```
 
 Do not commit or publish these artifacts. Cloud processing is permitted only
 under the author-reported approval and ordinary controls in the Azure runbook.
-The reference artifact is an **LLM-assisted reference dataset**, not purely human
-ground truth. Prediction, reference-annotation, and product-view schemas remain
-separate; maintainability findings never enter primary issue scoring.
+The reference artifact is an **LLM-assisted, tri-model-adjudicated reference
+dataset**, never human ground truth: the planned 30-item blind author audit was
+not performed, so `human_audit_status` is `not_performed` and no independent
+human issue-level validation exists. Prediction, reference-annotation, and
+product-view schemas remain separate; maintainability findings never enter
+primary issue scoring.
 The few-shot file contains exactly three bounded, provenance-verified snippets
-from distinct calibration parents: clean, correctness, and runtime. Full
-calibration programs and benchmark snippets are rejected.
+from distinct calibration parents: clean, correctness, and runtime. "Verified"
+means the frozen tri-model calibration pass plus a scripted re-execution, not
+human verification. Full calibration programs and benchmark snippets are
+rejected.
 
 ## Methodology
 

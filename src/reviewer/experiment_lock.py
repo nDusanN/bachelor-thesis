@@ -6,6 +6,8 @@ import os
 from datetime import UTC, datetime
 from pathlib import Path
 
+from pydantic import JsonValue
+
 from .artifacts import atomic_write_text
 from .config import (
     ModelSlots,
@@ -361,21 +363,12 @@ def validate_frozen_environment(
         raise ValueError("current Ollama models differ from experiment lock")
 
 
-def finalize_experiment_lock(
-    path: str | Path,
-    *,
-    client: OllamaClient | None = None,
-    environ: dict[str, str] | None = None,
-) -> ExperimentLock:
-    lock_path = Path(path)
-    lock = load_experiment_lock(lock_path)
-    if lock.status != "template":
-        raise ValueError(
-            "a frozen lock cannot be finalized again; create a new experiment version"
-        )
-    verify_experiment_lock(lock, require_frozen=False)
-    if git_snapshot().dirty:
-        raise ValueError("commit all tracked work before finalizing the experiment lock")
+def resolve_locked_inputs() -> dict[str, JsonValue]:
+    """Validate every private input and derive the frozen evaluation subsets.
+
+    The returned mapping replaces ``methodology.resolved_subsets``. It contains
+    only dataset-derived identity, never a model tag, digest, or runtime fact.
+    """
 
     benchmark_path = REPOSITORY_ROOT / "data/dataset/raw/samples.jsonl"
     calibration_path = REPOSITORY_ROOT / "data/dataset/calibration/samples.jsonl"
@@ -404,6 +397,8 @@ def finalize_experiment_lock(
         raise ValueError("benchmark and calibration pools are not disjoint")
     few_shot_artifact_hashes()
     exemplar_summary = few_shot_artifact_summary()
+    if set(exemplar_summary["parent_sample_ids"]) & benchmark_ids:
+        raise ValueError("few-shot exemplar parents overlap the scored benchmark")
     stability_config = load_experiment_config(
         REPOSITORY_ROOT / "experiments/configs/stability_subset.yaml"
     )
@@ -418,13 +413,90 @@ def finalize_experiment_lock(
         ),
     )
     stability_samples = _selected_samples(stability_config, samples)
+    core_sample_ids = [
+        sample.sample_id
+        for sample in samples
+        if sample.reference.eligibility.scope == EvaluationScope.CORE
+    ]
     context_sample_ids = [
         sample.sample_id
         for sample in samples
         if sample.reference.eligibility.scope == EvaluationScope.CONTEXT_STRESS
     ]
+    if not core_sample_ids:
+        raise ValueError("headline metrics require core samples")
     if not context_sample_ids:
         raise ValueError("context-reduction ablation requires context_stress samples")
+    return {
+        "benchmark_sample_order": [sample.sample_id for sample in samples],
+        "core_sample_ids": core_sample_ids,
+        "stability_sample_ids": [sample.sample_id for sample in stability_samples],
+        "context_reduction_sample_ids": context_sample_ids,
+        "calibration_sample_ids": sorted(calibration_ids),
+        "few_shot_exemplars": exemplar_summary,
+    }
+
+
+def resolve_lock_inputs(path: str | Path = DEFAULT_LOCK_PATH) -> ExperimentLock:
+    """Resolve dataset inputs while leaving model and runtime identity open.
+
+    This is the pre-preflight step: the benchmark, final reference, calibration
+    pool, few-shot exemplars, their rendered metadata, and the derived core,
+    stability, and context-ablation subsets become verifiable hashes, but the
+    lock stays ``template`` because exact model tags, digests, quantizations,
+    contexts, and the final runtime are only observable during Azure preflight.
+    """
+
+    lock_path = Path(path)
+    lock = load_experiment_lock(lock_path)
+    if lock.status != "template":
+        raise ValueError(
+            "a frozen lock cannot be re-resolved; create a new experiment version"
+        )
+    verify_experiment_lock(lock, require_frozen=False)
+    methodology = dict(lock.methodology)
+    methodology["resolved_subsets"] = resolve_locked_inputs()
+    resolved = ExperimentLock(
+        schema_version=lock.schema_version,
+        experiment_version=lock.experiment_version,
+        status="template",
+        frozen_at=None,
+        change_policy=lock.change_policy,
+        static_artifacts=lock.static_artifacts,
+        private_artifacts=[
+            _artifact(
+                artifact.name,
+                artifact.path,
+                artifact.purpose,
+                unresolved=False,
+            )
+            for artifact in lock.private_artifacts
+        ],
+        models=lock.models,
+        environment=lock.environment,
+        methodology=methodology,
+    )
+    atomic_write_text(lock_path, resolved.model_dump_json(indent=2) + "\n")
+    return resolved
+
+
+def finalize_experiment_lock(
+    path: str | Path,
+    *,
+    client: OllamaClient | None = None,
+    environ: dict[str, str] | None = None,
+) -> ExperimentLock:
+    lock_path = Path(path)
+    lock = load_experiment_lock(lock_path)
+    if lock.status != "template":
+        raise ValueError(
+            "a frozen lock cannot be finalized again; create a new experiment version"
+        )
+    verify_experiment_lock(lock, require_frozen=False)
+    if git_snapshot().dirty:
+        raise ValueError("commit all tracked work before finalizing the experiment lock")
+
+    resolved_subsets = resolve_locked_inputs()
 
     environment = os.environ if environ is None else environ
     slots, missing = ModelSlots().resolve(
@@ -468,12 +540,7 @@ def finalize_experiment_lock(
     if len({model.digest for model in models}) != 3:
         raise ValueError("all three locked model digests must be distinct")
     methodology = dict(lock.methodology)
-    methodology["resolved_subsets"] = {
-        "benchmark_sample_order": [sample.sample_id for sample in samples],
-        "stability_sample_ids": [sample.sample_id for sample in stability_samples],
-        "context_reduction_sample_ids": context_sample_ids,
-        "few_shot_exemplars": exemplar_summary,
-    }
+    methodology["resolved_subsets"] = resolved_subsets
     frozen = ExperimentLock(
         schema_version=lock.schema_version,
         experiment_version=lock.experiment_version,

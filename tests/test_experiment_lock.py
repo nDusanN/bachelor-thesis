@@ -22,8 +22,28 @@ def test_committed_lock_template_verifies_static_methodology():
     lock = load_experiment_lock(LOCK_PATH)
     unresolved = verify_experiment_lock(lock, require_frozen=False)
     assert lock.status == "template"
-    assert "lock.private_artifacts[1].sha256" in unresolved
-    assert any(path.endswith(".digest") for path in unresolved)
+    assert set(unresolved) == {
+        "lock.environment.runtime",
+        *(
+            f"lock.models[{index}].{field}"
+            for index in range(3)
+            for field in (
+                "tag",
+                "digest",
+                "quantization",
+                "advertised_context_length",
+            )
+        ),
+    }
+    assert not any(path.startswith("lock.private_artifacts[") for path in unresolved)
+    assert "lock.methodology.resolved_subsets" not in unresolved
+    subsets = lock.methodology["resolved_subsets"]
+    assert len(subsets["benchmark_sample_order"]) == 200
+    assert len(subsets["calibration_sample_ids"]) == 15
+    assert subsets["core_sample_ids"]
+    assert subsets["stability_sample_ids"]
+    assert subsets["context_reduction_sample_ids"]
+    assert subsets["few_shot_exemplars"]["exemplar_count"] == 3
     with pytest.raises(ValueError, match="scored inference requires"):
         verify_experiment_lock(lock, require_frozen=True)
 

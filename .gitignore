@@ -22,3 +22,9 @@ archive/legacy/*
 data/dataset/annotations/*.jsonl
 data/dataset/annotations/*.json
 data/dataset/adjudicated/*.jsonl
+data/dataset/adjudicated/*.json
+
+# The blind-author-audit package embeds student source code and stays private
+# even though the audit was never performed; it is kept only as evidence of a
+# planned and omitted procedure.
+data/dataset/human_audit/

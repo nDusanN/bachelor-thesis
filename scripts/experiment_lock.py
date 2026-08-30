@@ -16,6 +16,7 @@ from src.reviewer.experiment_lock import (
     create_lock_template,
     finalize_experiment_lock,
     load_experiment_lock,
+    resolve_lock_inputs,
     verify_experiment_lock,
 )
 
@@ -24,7 +25,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "operation",
-        choices=("create-template", "verify", "finalize"),
+        choices=("create-template", "resolve-inputs", "verify", "finalize"),
     )
     parser.add_argument("--path", type=Path, default=DEFAULT_LOCK_PATH)
     parser.add_argument("--allow-unresolved", action="store_true")
@@ -42,6 +43,8 @@ def main() -> None:
             lock.model_dump_json(indent=2) + "\n",
             exclusive=not args.overwrite,
         )
+    elif args.operation == "resolve-inputs":
+        lock = resolve_lock_inputs(args.path)
     elif args.operation == "finalize":
         lock = finalize_experiment_lock(args.path)
     else:

@@ -127,8 +127,10 @@ in the RQ views are references to three records, not duplicate inference.
 Context reduction uses only the anchor model on context-stress samples.
 
 Few-shot input contains exactly three bounded compact snippets from distinct
-parents in the private 15-program calibration pool: independently verified
-clean, objective correctness, and objective runtime. Parent ID/hash, exact
+parents in the private 15-program calibration pool: clean, objective
+correctness, and objective runtime. Their `verification` block records the
+frozen tri-model calibration pass plus a scripted re-execution; it is never a
+human verification claim. Parent ID/hash, exact
 contiguous range or unique AST symbol, snippet text/hash, prediction schema and
 rendered size are validated. Full calibration programs, synthetic examples,
 unbalanced labels, and any benchmark provenance are rejected.
@@ -159,8 +161,11 @@ permitted. Context reduction preserves original line coordinates.
 
 ## Limitations to report
 
-- The reference dataset is primarily LLM-assisted; only a stratified subset is
-  independently audited by the author.
+- The reference dataset is LLM-assisted and tri-model-adjudicated. The planned
+  30-sample blind author audit was **not performed** because of time
+  constraints, so no part of it is independently validated by a human at issue
+  level and no human-agreement figure exists (`human_audit_status:
+  not_performed`).
 - One ETF course/assignment family limits external validity.
 - Missing or partial specifications constrain which correctness claims are
   defensible.

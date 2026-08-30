@@ -3,10 +3,11 @@
 ## 10.1 Šta je urađeno
 
 > **Status.** Ovo poglavlje je napisano u obliku u kom će stajati u gotovom radu.
-> U trenutku pisanja izgrađena je i zamrznuta **platforma i metodologija**;
-> anotacija 200 programa, slepa provera i sva merenja tek predstoje (Prilog E).
-> Formulacije u prošlom vremenu odnose se isključivo na ono što je stvarno
-> izgrađeno.
+> U trenutku pisanja izgrađena je i zamrznuta **platforma i metodologija**, a
+> anotacija 200 programa je završena; sva merenja tek predstoje (Prilog E).
+> Planirana slepa provera autora nad 30 programa **nije izvršena** i neće se
+> izvršiti (poglavlje 4.8). Formulacije u prošlom vremenu odnose se isključivo
+> na ono što je stvarno izgrađeno.
 
 Rad postavlja kontrolisano poređenje tri lokalno pokrenuta jezička modela u ulozi
 recenzenta studentskog Python koda i gradi platformu koja to poređenje čini
@@ -21,7 +22,10 @@ Izgrađeno je i zamrznuto:
 2. **Zamrznut protokol anotacije** sa tri odvojene uloge, obaveznom arbitražom
    spornih slučajeva i potpuno zabeleženim poreklom svake odluke (poglavlje 4.6),
    kalibrisan pilotom nad svih 15 kalibracionih programa i zamrznut jednom
-   jedinom dozvoljenom revizijom uputstva (poglavlje 4.7).
+   jedinom dozvoljenom revizijom uputstva (poglavlje 4.7). Protokol je dovršen
+   **bez** planirane slepe provere autora: ona nije izvršena zbog vremenskog
+   ograničenja, pa referentni skup nema nezavisnu ljudsku proveru i tako se i
+   izveštava (poglavlje 4.8).
 3. **Deterministički evaluator** koji dvosmislene slučajeve izdvaja umesto da ih
    tiho razreši, i koji konačnu tabelu rezultata uslovljava time da nerazrešenih
    slučajeva nema (poglavlja 5.7 i 6.4.2).
@@ -101,7 +105,11 @@ uopšte smisleni (poglavlje 8).
    pomaže studentu da ispravi program, i da li menja obrazac grešaka u narednim
    zadacima. To zahteva odobrenje i zaseban dizajn sa ljudskim ispitanicima i
    izlazi iz okvira ovog rada.
-10. **Ljudska referenca kao gornja granica.** Nezavisna anotacija podskupa od
+10. **Ljudska provera reference.** Prvi i najvažniji sledeći korak jeste
+    izvršavanje već pripremljene slepe provere nad 30 programa, koja u ovom radu
+    nije izvršena. Paket, seme i stratumi su zamrznuti i spremni, pa je
+    postupak neposredno izvodljiv.
+11. **Ljudska referenca kao gornja granica.** Nezavisna anotacija podskupa od
     strane više nastavnika, koja bi dala slaganje među ljudima i time realnu
     gornju granicu za automatsko poređenje.
 
@@ -112,7 +120,7 @@ je kratak i dobro dokumentovan zadatak. Otišao je na izgradnju postupka u kome
 rezultat ne može tiho da se ulepša: na disjunktne podele koje se proveravaju pri
 svakom upitu, na uparivanje koje odbija da pogađa, na zamrznut plan koji pada
 umesto da se prilagodi, i na eksplicitno priznanje da referenca nije ljudska
-istina.
+istina i da planirana ljudska provera nije izvršena.
 
 `[REZULTAT: jedna ili dve završne rečenice sa glavnim nalazom, tek nakon
 eksperimenata.]`

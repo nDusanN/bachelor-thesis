@@ -277,8 +277,10 @@ sadržaja; content-addressed lock koji aktivno blokira scored preflight.
 
 **Izbor.** `experiment-lock-v1` hashira sve metodološke artefakte i unapred
 navodi matricu, overlap baseline-a, subset/repetition, metrike, statistiku,
-tabele i figure. Privatni artefakti/modeli/runtime su eksplicitni placeholder-i
-dok ne postoje. Finalizacija ih razrešava, a scored preflight zahteva frozen
+tabele i figure. Razrešavanje ide u dva koraka: `resolve-inputs` upisuje hash-eve
+privatnih ulaza i izvedene podskupove čim ti artefakti postoje, bez ijednog
+poziva modela, a `finalize` na mernoj mašini dodaje identitet modela i runtime.
+Do finalizacije ostaje tačno 13 placeholder-a. Scored preflight zahteva frozen
 lock, čisto radno stablo i identične hash/version vrednosti.
 
 **Zašto.** Git istorija daje trag, a mašinska provera sprečava slučajnu ili
@@ -302,8 +304,9 @@ primer; few-shot bez clean primera; tačni provereni isečci iz kalibracionih
 roditelja.
 
 **Izbor.** Zamrzavaju se tačno tri kompaktna isečka iz tri različita
-kalibraciona roditelja: nezavisno provereni clean (`issues: []`), jedan objektivan
-`correctness` i jedan objektivan `runtime` primer. Svaki zapis sadrži parent
+kalibraciona roditelja: clean (`issues: []`), jedan objektivan `correctness` i
+jedan objektivan `runtime` primer. Provera je kalibraciona i višemodelska uz
+skriptovano ponovno izvršavanje, a ne ljudska. Svaki zapis sadrži parent
 ID/hash, tačan kontinuirani opseg ili jednoznačan AST simbol, snippet tekst/hash,
 verifikaciju i schema-valid prediction. Loader rekonstruiše snippet iz roditelja,
 odbija benchmark poreklo, cele programe, nebalansirane uloge i rendered sadržaj
@@ -313,7 +316,8 @@ preko 7.500 karaktera.
 izmišljanja primera ili curenja benchmark-a, uz kontrolisan context overhead.
 
 **Kompromis/pretnja.** Clean snippet ne znači da je ceo roditeljski program
-ispravan; tvrdnja se odnosi samo na izolovani, nezavisno provereni opseg.
+ispravan; tvrdnja se odnosi samo na izolovani opseg, proveren kalibracionim
+višemodelskim prolazom i izvršavanjem, ne ljudskom proverom.
 
 **Kako objasniti usmeno.** „Pošto nijedan ceo kalibracioni program nije clean,
 nisam fabricirao čist program. Zamrznuo sam provereni clean isečak i dva

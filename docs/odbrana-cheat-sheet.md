@@ -25,6 +25,7 @@ ljudsku odluku. Statistika je paired bootstrap + Wilcoxon + Holm + effect size.�
 | Fizički primarni uslovi | 9 (3 baseline + 3 few + 3 static) |
 | RQ1 / RQ2 / RQ3 pogledi | 3 / 6 / 6, sa deljenim baseline-ima |
 | Few-shot demonstracije | 3 snippet-a: clean / correctness / runtime |
+| Ljudski audit reference | 0 od 30 (`not_performed`) |
 | Context ablation | 2 ćelije, `model_1`, samo `context_stress` |
 | Stability subset | 20 uzoraka × 3 ponavljanja × 3 modela |
 | Bootstrap | 10.000 resamplova, 95% interval |
@@ -34,8 +35,10 @@ ljudsku odluku. Statistika je paired bootstrap + Wilcoxon + Holm + effect size.�
 
 - **Zašto lokalno?** Privatnost studentskog koda, kontrola runtime-a i
   reproduktivno merenje bez promene udaljenog API modela.
-- **Zašto nije ground truth?** Referenca je LLM-assisted reference dataset sa
-  nezavisnim critic/adjudication koracima i slepim ljudskim auditom; naziv ne
+- **Zašto nije ground truth?** Referenca je LLM-assisted, tri-model-adjudicated
+  reference dataset sa nezavisnim critic/adjudication koracima. Planirani slepi
+  ljudski audit nad 30 programa **nije izvršen** (`human_audit_status:
+  not_performed`), pa nema nijedne ljudske provere na nivou nalaza; naziv ne
   preuveličava epistemološku sigurnost.
 - **Zašto temperature 0 nije dovoljna?** Runtime može i dalje varirati; zato
   postoji poseban stability subset i beleži se repeatability.
@@ -124,7 +127,8 @@ ljudsku odluku. Statistika je paired bootstrap + Wilcoxon + Holm + effect size.�
     bio isti uslov, ne nova kontrola. Jedan counterbalanced 9-condition schedule
     čuva zajednički baseline, a svaki kontrast koristi presek eligible uzoraka.
 23. **„Kako imate clean few-shot primer ako su svih 15 programa defektni?”** —
-    Clean oznaka važi za nezavisno provereni kompaktni isečak, ne za ceo program.
+    Clean oznaka važi za kompaktni isečak proveren kalibracionim višemodelskim
+    prolazom i izvršavanjem (ne ljudski), a ne za ceo program.
     Parent/span/snippet hash se proveravaju, uz još jedan correctness i jedan
     runtime snippet; ništa nije sintetički izmišljeno.
 

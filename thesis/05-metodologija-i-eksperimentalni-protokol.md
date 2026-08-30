@@ -169,8 +169,10 @@ parova ulaz–izlaz ispred zadatka [6]{brown2020}. Primeri smeju da potiču
 **isključivo** iz disjunktnog kalibracionog skupa; ovo se ne sprovodi
 dogovorom nego proverom sažetaka pri svakom sastavljanju upita (poglavlje 6.4.4).
 Pošto je svih 15 celih kalibracionih programa označeno kao defektno, prompt ne
-koristi cele programe: zamrzava tačno tri kompaktna, nezavisno proverena isečka
-iz tri roditelja — clean, correctness i runtime. Clean oznaka važi samo za
+koristi cele programe: zamrzava tačno tri kompaktna isečka iz tri roditelja —
+clean, correctness i runtime. Provera isečaka je **kalibraciona i
+višemodelska** (zamrznuti prolaz predlagač–kritičar–arbitar) uz skriptovano
+ponovno izvršavanje; nije reč o ljudskoj proveri. Clean oznaka važi samo za
 izolovani opseg, ne za ceo roditeljski program.
 
 Model ni u jednoj strategiji ne proizvodi verdikt niti ocenu programa; proizvodi

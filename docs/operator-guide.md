@@ -88,10 +88,21 @@ data/dataset/calibration/few_shot_examples.jsonl
 
 Before any scored inference, complete the Serbian
 [experiment-freeze checklist](checklista-zamrzavanja-eksperimenta.md).
-`experiments/experiment-lock-v1.json` currently contains explicit unresolved
-private/model/runtime placeholders. Offline preflight verifies every already
-locked tracked hash; online scored preflight refuses until the lock is finalized,
-committed, clean, and identical to the chosen machine.
+`experiments/experiment-lock-v1.json` already resolves every dataset input —
+benchmark, final reference, calibration pool, few-shot exemplars, their rendered
+metadata, and the derived core/stability/context subsets — with
+`resolve-inputs`, which touches no model and runs no inference:
+
+```bash
+python scripts/experiment_lock.py resolve-inputs
+python scripts/experiment_lock.py verify --allow-unresolved
+```
+
+Exactly thirteen placeholders remain: three model slots × tag/digest/
+quantization/advertised context, plus `lock.environment.runtime`. They are
+resolved by `finalize` on the measurement machine. Offline preflight verifies
+every already locked hash; online scored preflight refuses until the lock is
+finalized, committed, clean, and identical to the chosen machine.
 
 Validate the one deduplicated primary acquisition config without Ollama:
 
@@ -104,8 +115,9 @@ python cli.py run experiments/configs/ablation_context_reduction.yaml --dry-run
 Preflight fails if a sample/reference is missing, a hash or schema differs, code
 is duplicated or invalid, scopes are empty, or calibration overlaps the scored
 benchmark. Few-shot validation requires exactly three bounded compact snippets
-from distinct calibration parents: one independently verified clean snippet,
-one correctness issue, and one runtime issue. Parent ID/hash, exact line range
+from distinct calibration parents: one clean snippet, one correctness issue,
+and one runtime issue. "Verified" means the frozen tri-model calibration pass
+plus a scripted re-execution, never human verification. Parent ID/hash, exact line range
 or AST symbol, snippet text/hash, labels, and total rendered size all fail
 closed on mismatch. Context overflow is explicit; each RQ contrast is analyzed
 only on the intersection of sample IDs eligible for both conditions, while the

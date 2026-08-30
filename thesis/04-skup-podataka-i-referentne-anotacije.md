@@ -222,8 +222,9 @@ Agregatni ishod pilota:
 | Odbačeno (arbitar) | 0 |
 
 Konsolidovani popis sadrži 39 prihvaćenih kandidata i nijednog odbačenog.
-Nezavisna slepa provera svih 15 programa nije otkrila sistemski obrazac
-propuštanja niti lažnog prijavljivanja.
+Nezavisna slepa provera svih 15 kalibracionih programa, koju je izvršio **model
+arbitar (Gemini), a ne čovek**, nije otkrila sistemski obrazac propuštanja niti
+lažnog prijavljivanja.
 
 Pilot je otkrio tri uske dvosmislenosti, koje su razrešene **jednom jedinom
 dozvoljenom** revizijom uputstva:
@@ -260,13 +261,12 @@ svih modela su obavezni.
 `[TODO: zabeležiti tačne identifikatore i datume izvršavanja sva tri modela pre
 početka anotacije referentnog skupa.]`
 
-## 4.8 Slepa provera autora nad 30 programa
+## 4.8 Planirana slepa provera 30 programa i razlog izostanka
 
-Da bi se izmerila pouzdanost mašinski potpomognute reference, autor nezavisno
-pregleda 30 programa, koristeći isključivo kod i specifikaciju kada postoji, i to
-**pre** nego što vidi referentne oznake ili izlaz bilo kog ocenjivanog modela.
-
-Stratifikacija uzorka je unapred definisana:
+Protokol `reference-protocol-v1.1.0` predviđao je da autor nezavisno pregleda 30
+programa, koristeći isključivo kod i specifikaciju kada postoji, i to **pre**
+nego što vidi referentne oznake ili izlaz bilo kog ocenjivanog modela.
+Stratifikacija uzorka bila je unapred definisana:
 
 | Stratum | Broj |
 |---|---:|
@@ -275,13 +275,34 @@ Stratifikacija uzorka je unapred definisana:
 | kandidati sa statusom `verified_clean` | 4 |
 | najduži programi i programi iz opsega `context_stress` | 4 |
 
-Preklapanja se uklanjaju, a upražnjena mesta popunjavaju unutar istog stratuma.
-Izveštava se slaganje na nivou pojedinačnog defekta, stopa ispravki, slaganje o
-tome da li je program bez defekata, i sve izmene reference nastale kao posledica
-provere.
+**Ta provera nije izvršena.** Paket od 30 stavki je determinističkim postupkom
+napravljen i zamrznut, ali je zbog vremenskog ograničenja pred predaju rada
+ostao neiskorišćen i neće biti izvršen. Svih 30 obrazaca za odgovor ostaje na
+šablonskoj vrednosti `unreviewed`; nijedan nije popunjen ni delimično. Paket se
+čuva privatno isključivo kao evidencija planirane, a neizvršene procedure, a
+njegov manifest nosi oznaku `status: not_performed` uz pisani zapis u
+`data/dataset/human_audit/audit-status-v1.1.json`.
 
-Provera **jača** referentni skup, ali ga ne pretvara u ljudsku referentnu istinu:
-proverava se 30 od 200 programa, odnosno 15 %.
+Posledice se navode bez ublažavanja:
+
+1. **Ne postoji nijedna nezavisna ljudska provera reference na nivou
+   pojedinačnog nalaza.** Polje `human_audit` je `null` u sva 200 zamrznuta
+   zapisa reference.
+2. Ne postoji i ne sme se izveštavati nijedna brojka o slaganju sa čovekom,
+   stopi ispravki, niti o slaganju oko toga da li je program bez defekata.
+3. Nijedan dodatni prolaz jezičkog modela nije korišćen kao zamena za tu
+   proveru niti se sme tako predstaviti.
+4. Konstruktna validnost referentnog skupa počiva **isključivo** na protokolu
+   sa tri modela (predlagač, nezavisni kritičar, arbitar) i na zabeleženom
+   poreklu svake odluke.
+5. Naknadno uvođenje provere zahteva njeno stvarno izvršenje i novu verziju
+   protokola, a ne izmenu ove.
+
+Verzija protokola konstrukcije reference se zbog toga podiže na
+`reference-protocol-v1.2.0`. Ta revizija menja samo zapis o statusu provere;
+strukturna šema (`reference-annotation-v1.0.0`), uputstvo
+(`annotation-guidelines-v1.1.0`), sva tri upita i sve semantičke oznake ostaju
+nepromenjeni.
 
 ## 4.9 Kontrola curenja podataka
 
@@ -332,30 +353,34 @@ predstavlja kao svoj doprinos. Metodološka težina rada je u valjanosti
 anotacije, kontroli curenja podataka, reproducibilnosti i evaluaciji (poglavlja
 4.6–4.9 i 5).
 
-## 4.11 Zašto ovo nije čista ljudska referentna istina
+## 4.11 Zašto ovo nije ljudska referentna istina
 
 Ovo je najvažnija metodološka ograda rada i navodi se doslovno i na svakom mestu
 gde bi mogla da se pogrešno protumači.
 
-Referentni skup se naziva **mašinski potpomognutim referentnim skupom** (engl.
-*LLM-assisted reference dataset*). Nazvati ga ljudskom referentnom istinom bilo
-bi netačno, jer:
+Referentni skup se naziva **mašinski potpomognutim referentnim skupom
+arbitriranim sa tri modela** (engl. *LLM-assisted, tri-model-adjudicated
+reference dataset*). Nazvati ga ljudskom referentnom istinom bilo bi netačno,
+jer:
 
 - predloge defekata generiše jezički model, a ne nastavnik;
 - kritiku i traženje propuštenog takođe obavlja jezički model;
 - arbitražu spornih slučajeva obavlja treći jezički model;
-- autor nezavisno proverava 15 % programa, ne sve.
+- **nijedan program nije nezavisno proverio čovek** — planirana slepa provera
+  30 programa nije izvršena (poglavlje 4.8), pa je udeo ljudski proverenih
+  programa 0 %.
 
 Šta ovakva konstrukcija ipak obezbeđuje: zatvorenu taksonomiju umesto slobodne
 procene; obavezan dokaz vezan za kod i verifikaciju za svaki prihvaćen defekt;
 dva nezavisna prolaza, od kojih drugi cilja upravo propuštene defekte; obaveznu
-arbitražu svakog spora; potpuno zabeleženo poreklo; i stratifikovanu nezavisnu
-proveru.
+arbitražu svakog spora; i potpuno zabeleženo poreklo svake odluke, uključujući
+21 odbačenog kandidata koji ostaje u istoriji zapisa.
 
 Šta ne obezbeđuje: nezavisnost od svojstava korišćenih modela za anotaciju. Ako
 predlagač i kritičar dele sistematsku slepu tačku, ona može ostati u referenci.
-Ova pretnja se meri slepom proverom autora (poglavlje 4.8), a razmatra se u
-poglavlju 8.2.
+Ta pretnja je trebalo da se **izmeri** slepom proverom autora; pošto provera
+nije izvršena, pretnja ostaje **nemerena** i o njoj se može govoriti samo
+kvalitativno (poglavlja 4.8 i 8.2).
 
 Praktična posledica za čitanje rezultata: brojevi u poglavlju 7 mere slaganje
 ocenjivanog lokalnog modela sa **ovom** referencom pod **ovim** protokolom, a ne

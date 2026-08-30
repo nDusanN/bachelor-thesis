@@ -1,6 +1,7 @@
 # Prilog E — Status pisanja i preostali posao
 
-Stanje na dan **30. avgusta 2026.** Brojevi se odnose na **poglavlja 00–11**,
+Stanje na dan **30. avgusta 2026.**, posle zamrzavanja referentnog skupa i
+odluke da se slepa provera ne izvodi. Brojevi se odnose na **poglavlja 00–11**,
 odnosno na tekst koji ide u rad; `README.md`, vodič i prilozi su radni dokumenti
 i njihovi markeri se ne broje. Brojevi se dobijaju komandom iz
 `thesis/README.md` i menjaju se sa svakom izmenom teksta.
@@ -9,14 +10,17 @@ i njihovi markeri se ne broje. Brojevi se dobijaju komandom iz
 
 | Marker | Broj | Značenje |
 |---|---:|---|
-| `[REZULTAT: …]` | 191 | čeka izvršene eksperimente |
+| `[REZULTAT: …]` | 184 | čeka izvršene eksperimente |
 | `[TODO: …]` | 17 | čeka odluku ili rad autora |
 | `[HW: …]` | 19 | čeka mernu platformu |
 | `[SLIKA: …]` | 15 | čeka slike i snimke |
 | `[PROVERITI: …]` | 7 | provera pred predaju |
-| **Ukupno** | **249** | |
+| **Ukupno** | **242** | |
 
-Od 191 `[REZULTAT]` markera, **gotovo svi su u poglavlju 7**. To je namerno:
+Sedam `[REZULTAT]` markera je uklonjeno iz tabele 7.4: ta tabela više ne čeka
+brojeve nego trajno beleži da slepa provera nije izvršena (poglavlje 4.8).
+
+Od 184 `[REZULTAT]` markera, **gotovo svi su u poglavlju 7**. To je namerno:
 rezultati su koncentrisani na jednom mestu i popunjavaju se iz CSV izlaza, a ne
 rasuti po tekstu.
 
@@ -24,20 +28,20 @@ rasuti po tekstu.
 
 | Poglavlje | Reči | Markera | Stanje | Preostaje |
 |---|---:|---:|---|---|
-| 00 — naslovna i sažetak | 1166 | 13 | okvir | podaci o kandidatu i mentoru, nalazi u sažetku |
-| 01 — uvod | 869 | 0 | **završeno** | jezička redaktura |
+| 00 — naslovna i sažetak | 1232 | 13 | okvir | podaci o kandidatu i mentoru, nalazi u sažetku |
+| 01 — uvod | 904 | 0 | **završeno** | jezička redaktura |
 | 02 — problem i teorija | 1169 | 1 | **završeno** | jedna provera podatka iz literature |
 | 03 — srodni radovi | 852 | 2 | **završeno** | provera novije literature pred predaju |
-| 04 — skup podataka | 2273 | 2 | **završeno** | identifikatori modela, podaci o odobrenju |
-| 05 — metodologija | 2483 | 7 | **završeno** | verzije softvera, operativni podskup |
-| 06 — implementacija | 2793 | 3 | **završeno** | dijagram, dopuna posle ugradnje adaptera |
-| 07 — rezultati | 2325 | 195 | prazna struktura | sva merenja |
-| 08 — diskusija | 1328 | 3 | okvir napisan | tumačenje nalaza (8.1) |
-| 09 — korišćenje i studija slučaja | 1285 | 14 | većinom napisano | izlazi modela, snimci, ugradnja adaptera |
-| 10 — zaključak | 856 | 6 | okvir napisan | odgovori na pitanja |
+| 04 — skup podataka | 2490 | 2 | **završeno** | identifikator arbitra, podaci o odobrenju |
+| 05 — metodologija | 2594 | 7 | **završeno** | verzije softvera, operativni podskup |
+| 06 — implementacija | 2833 | 3 | **završeno** | dijagram, dopuna posle ugradnje adaptera |
+| 07 — rezultati | 2403 | 188 | prazna struktura | sva merenja; tabela 7.4 ostaje bez brojeva |
+| 08 — diskusija | 1408 | 3 | okvir napisan | tumačenje nalaza (8.1) |
+| 09 — korišćenje i studija slučaja | 1297 | 14 | većinom napisano | izlazi modela, snimci, ugradnja adaptera |
+| 10 — zaključak | 944 | 6 | okvir napisan | odgovori na pitanja |
 | 11 — literatura | 943 | 3 | **završeno**, 15 referenci | 5 provera pred predaju |
 
-Ukupno napisano: oko **18 300 reči** teksta poglavlja, plus oko **11 200 reči**
+Ukupno napisano: oko **19 100 reči** teksta poglavlja, plus oko **11 700 reči**
 priloga i vodiča kroz odluke i odbranu.
 
 `[PROVERITI: koliko strana to čini u zvaničnom šablonu; broj strana zavisi od
@@ -49,18 +53,21 @@ Redosled je vođen zavisnostima: svaka faza otključava sledeću.
 
 ### Faza 1 — anotacija (blokira sve ostalo)
 
-| # | Zadatak | Blokira |
+| # | Zadatak | Stanje |
 |---:|---|---|
-| 1 | Zabeležiti tačne identifikatore modela za sve tri uloge | ceo prolaz anotacije |
-| 2 | Sol predlaže defekte za svih 200 programa | 3 |
-| 3 | Opus nezavisno proverava i traži propuštene | 4 |
-| 4 | Arbitraža svih spornih slučajeva | 5 |
-| 5 | Konsolidacija u zamrznutu referencu | tabele 7.2, 7.3, i sva merenja |
-| 6 | Slepa provera autora nad 30 programa | tabela 7.4 |
+| 1 | Zabeležiti tačne identifikatore modela za sve tri uloge | završeno, osim tačnog identifikatora arbitra (`gemini-model-not-recorded`) |
+| 2 | Sol predlaže defekte za svih 200 programa | završeno |
+| 3 | Opus nezavisno proverava i traži propuštene | završeno |
+| 4 | Arbitraža svih spornih slučajeva | završeno, 0 nerazrešenih |
+| 5 | Konsolidacija u zamrznutu referencu | završeno, `reference-v1.jsonl` |
+| 6 | Slepa provera autora nad 30 programa | **nije izvršeno i neće se izvršiti** |
 
-> **Napomena.** Slepa provera (6) mora da se izvrši **pre** nego što autor vidi
-> izlaze ocenjivanih modela. Ako se taj redosled prekrši, provera gubi smisao i
-> ne sme se izveštavati kao slepa.
+> **Napomena.** Zadatak 6 je izostavljen zbog vremenskog ograničenja. Paket od
+> 30 stavki je napravljen i zamrznut, ali nijedan obrazac nije popunjen, pa
+> tabela 7.4 ostaje bez brojeva i izveštava se kao `not_performed`. Nijedan
+> prolaz jezičkog modela nije upotrebljen kao zamena. Ako bi se provera ikada
+> izvela, mora da se izvrši **pre** uvida u izlaze ocenjivanih modela; inače
+> gubi smisao i ne sme se izveštavati kao slepa.
 
 ### Faza 2 — merenje
 
@@ -117,15 +124,17 @@ Redosled je vođen zavisnostima: svaka faza otključava sledeću.
 ## E.4 Kritičan put
 
 ```text
-identifikatori modela → anotacija 200 → konsolidacija → slepa provera 30
+identifikatori modela → anotacija 200 → konsolidacija → [slepa provera 30: izostavljena]
         → merenje → arbitraža dvosmislenih → tabele → diskusija → zaključak
 ```
 
 Sve ostalo (proizvod, slike, redaktura, prenos u šablon) može teći paralelno.
 
-**Jedina nepovratna greška u ovom lancu** je izvršavanje slepe provere posle
-uvida u izlaze modela. Ta greška se ne može popraviti naknadno, jer se sidrenje
-ne poništava.
+Slepa provera je izbačena iz kritičnog puta jer nije izvršena; njeno mesto u
+lancu ostaje zabeleženo da se izostanak ne bi izgubio iz vida. Da je izvedena
+posle uvida u izlaze modela, to bi bila **nepovratna** greška, jer se sidrenje
+ne poništava; zato se sada može izvesti samo u okviru novog protokola i novog
+merenja.
 
 ## E.5 Šta je već završeno
 
@@ -144,6 +153,9 @@ ne poništava.
 | Lista snimaka i produkciona uputstva | završeno |
 | Vodič kroz odluke i pripremu odbrane (15 odeljaka, 12 obrazloženih odluka) | završeno |
 | Proizvodna granica: ugovor prikaza, Python adapter, integracioni adapter i njegovi testovi | završeno |
+| Anotacija 200 programa i konsolidacija u `reference-v1.jsonl` | završeno i zamrznuto |
+| Kompaktni few-shot primeri (clean/correctness/runtime) iz kalibracije | izabrani i zamrznuti |
+| Slepa provera autora nad 30 programa | **izostavljena**; `human_audit_status: not_performed` |
 
 ## E.6 Rizici po rok
 

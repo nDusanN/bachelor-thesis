@@ -41,9 +41,11 @@ Naslov mora da pokrije obe komponente rada — istraživačku i produktnu.
 ## Sažetak (srpski)
 
 > **Status.** Sažetak je napisan u obliku u kom će stajati u gotovom radu, ali
-> opisuje **postavku**, a ne izvršeno merenje. Anotacija 200 programa, slepa
-> provera i eksperimenti u trenutku pisanja nisu izvršeni (Prilog E). Sažetak se
-> finalizuje tek kada rezultati postoje.
+> opisuje **postavku**, a ne izvršeno merenje. Anotacija 200 programa je
+> završena; planirana slepa provera autora nad 30 programa **nije izvršena**
+> zbog vremenskog ograničenja i neće se izvršiti, a eksperimenti u trenutku
+> pisanja nisu izvršeni (Prilog E). Sažetak se finalizuje tek kada rezultati
+> postoje.
 
 Pregled koda je jedna od najefikasnijih, ali i najskupljih praksi obezbeđenja
 kvaliteta softvera, jer troši vreme iskusnih inženjera i, u nastavnom kontekstu,
@@ -59,8 +61,10 @@ mogu da pronađu objektivno branjive defekte u studentskim Python programima. Ra
 ima dva dela. Prvi je kontrolisana empirijska studija: konstruisan je privatni
 referentni skup od 200 sintaksno ispravnih studentskih programa i odvojen,
 disjunktan kalibracioni skup od 15 programa; nad njima se primenjuje zamrznut
-protokol anotacije zasnovan na predlogu, nezavisnoj kritici i arbitraži, uz
-nezavisnu slepu proveru 30 programa od strane autora. Porede se tri lokalna
+protokol anotacije zasnovan na predlogu, nezavisnoj kritici i arbitraži tri
+odvojena modela. Planirana slepa provera 30 programa od strane autora nije
+izvršena, pa referentni skup nema nezavisnu ljudsku proveru na nivou
+pojedinačnog nalaza. Porede se tri lokalna
 modela pod zamrznutim uslovima, uticaj upita bez primera naspram upita sa
 nekoliko primera, i uticaj obogaćivanja ulaza rezultatima statičke analize.
 Drugi deo je proizvodni: integracioni sloj koji postojeći radni prototip
@@ -72,8 +76,9 @@ ugovor podataka strogo odvojen od naučnog dela.
 eksperimenata; ne pisati unapred.]`
 
 Rad pokazuje `[REZULTAT: glavni zaključak]`. Ograničenja rada su jasno
-navedena: referentni skup je pretežno mašinski potpomognut, potiče iz jednog
-kursa, a ocenjena su samo tri mala lokalna modela.
+navedena: referentni skup je mašinski potpomognut i arbitriran sa tri modela,
+bez ijedne nezavisne ljudske provere na nivou nalaza, potiče iz jednog kursa, a
+ocenjena su samo tri mala lokalna modela.
 
 **Ključne reči:** pregled koda, veliki jezički modeli, lokalna inferencija,
 Ollama, statička analiza, Python, evaluacija, referentni skup, studentski kod,
@@ -99,8 +104,10 @@ language models can identify objectively defensible defects in student Python
 programs. The work has two parts. The first is a controlled empirical study: a
 private benchmark of 200 syntactically valid student programs and a separate,
 disjoint calibration pool of 15 programs, annotated under a frozen protocol based
-on proposal, independent criticism and adjudication, with an independent blind
-review of 30 programs by the author. Three local models are compared under frozen
+on proposal, independent criticism and adjudication by three separate models.
+The planned independent blind review of 30 programs by the author was not
+carried out, so the reference set has no independent human validation at issue
+level. Three local models are compared under frozen
 conditions, together with the effect of zero-shot versus few-shot prompting and
 of augmenting the input with static-analysis output. The second part is a
 product integration layer that aligns an existing working editor-extension
@@ -148,10 +155,10 @@ Sadržaj se u finalnom dokumentu generiše automatski. Planirana struktura:
    4.5 Sekundarni nalazi održivosti
    4.6 Protokol anotacije: predlagač, kritičar, arbitar
    4.7 Kalibraciona faza i zamrzavanje
-   4.8 Slepa provera autora nad 30 programa
+   4.8 Planirana slepa provera 30 programa i razlog izostanka
    4.9 Kontrola curenja podataka
    4.10 Poreklo podataka i režim korišćenja
-   4.11 Zašto ovo nije čista ljudska referentna istina
+   4.11 Zašto ovo nije ljudska referentna istina
 5. Metodologija i eksperimentalni protokol
    5.1 Istraživačka pitanja
    5.2 Hipoteze
