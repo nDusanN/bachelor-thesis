@@ -145,3 +145,15 @@ written to ignored JSONL so the later semantic adjudication stage is auditable.
 
 The calibration pilot must finish and freeze the guidelines/prompts before any
 of the 200 benchmark programs are annotated.
+
+## Thesis source
+
+The tracked Markdown source of the thesis lives in [`thesis/`](thesis/README.md)
+and is written in Serbian (Latin script). It is a working draft: stable sections
+are written, while every pending measurement, hardware fact, figure and author
+decision is an explicit placeholder. No experimental result is invented.
+
+`thesis/vodic-kroz-odluke-i-odbranu.md` documents the rationale behind each major
+methodological and product decision and is used to prepare the oral defence; it
+is not part of the submitted text.
+

@@ -1,0 +1,419 @@
+# 6. Implementacija i arhitektura sistema
+
+## 6.1 Pregled arhitekture
+
+Sistem je Python paket `reviewer` sa CLI omotačem, projektovan tako da naučni
+tok podataka i proizvodni tok podataka dele isti model, ali **ne dele ugovor
+podataka**.
+
+```text
+                 privatni uzorak                zamrznuta referenca
+                        │                              │
+                        ▼                              │
+      ┌──────────────────────────────┐                 │
+      │  priprema ulaza              │                 │
+      │  raw / static / reduction    │                 │
+      └──────────────┬───────────────┘                 │
+                     ▼                                 │
+      ┌──────────────────────────────┐                 │
+      │  sastavljanje upita          │                 │
+      │  zero_shot / few_shot        │                 │
+      └──────────────┬───────────────┘                 │
+                     ▼                                 │
+      ┌──────────────────────────────┐                 │
+      │  Ollama, lokalno             │                 │
+      │  izlaz ograničen šemom       │                 │
+      └──────────────┬───────────────┘                 │
+                     ▼                                 │
+      ┌──────────────────────────────┐                 │
+      │  validacija predviđanja      │                 │
+      │  JSON  →  šema               │                 │
+      └───────┬──────────────┬───────┘                 │
+              │              │                         │
+   naučna grana│              │proizvodna grana         │
+              ▼              ▼                         ▼
+   ┌────────────────────┐  ┌──────────────┐   ┌──────────────────┐
+   │ deterministički    │◄─┼──────────────┼───┤  referenca       │
+   │ evaluator          │  │  adapter     │   └──────────────────┘
+   └───────┬─────┬──────┘  │  prikaza     │
+           │     │         └──────┬───────┘
+           ▼     ▼                ▼
+   konačna   dvosmisleni    dijagnostike i
+   uparivanja   parovi        verdikt (UI)
+                  │
+                  ▼
+        zabeležena arbitraža
+```
+
+Dve osobine dijagrama su namerne i nose metodološku težinu.
+
+**Referenca ulazi samo u naučnu granu.** Adapter prikaza nikada ne vidi
+referentnu anotaciju, pa proizvod ne može slučajno da prikaže „tačan odgovor”
+niti da se metrika izračuna iz nečega što je proizvod već znao.
+
+**Dvosmisleni parovi izlaze iz automatskog toka.** Oni ne završavaju ni kao tačno
+pozitivni ni kao lažno pozitivni, već kao zaseban artefakt koji zahteva
+zabeleženu odluku.
+
+## 6.2 Granice komponenata
+
+| Komponenta | Datoteka | Odgovornost | Šta izričito **ne** radi |
+|---|---|---|---|
+| CLI | `cli.py` | dve komande: pregled jedne datoteke i pokretanje eksperimenta | ne sadrži logiku merenja |
+| Konfiguracija | `src/reviewer/config.py` | validacija zamrznutog plana eksperimenta | ne popravlja nedosledan plan |
+| Učitavanje podataka | `src/reviewer/dataset.py` | spajanje uzoraka i referenci, filtriranje po opsegu | ne menja i ne normalizuje izvorni kod |
+| Priprema ulaza | `src/reviewer/preprocessing/` | tri varijante pripreme | ne menja numeraciju linija |
+| Sastavljanje upita | `src/reviewer/prompting/` | dve strategije upita | ne bira primere van kalibracionog skupa |
+| Klijent modela | `src/reviewer/ollama_client.py` | HTTP poziv lokalnoj izvršnoj sredini, merenje | ne preuzima modele |
+| Orkestrator | `src/reviewer/reviewer.py` | jedan pregled: priprema → upit → poziv → validacija | ne računa metrike |
+| Evaluator | `src/reviewer/evaluation/metrics.py` | uparivanje i metrike po uzorku | ne razrešava dvosmislenost |
+| Statistika | `src/reviewer/evaluation/statistics.py` | intervali, testovi, korekcija, veličina efekta | ne bira poređenja |
+| Operativne mere | `src/reviewer/evaluation/operational.py` | validnost, latencija, ponovljivost | ne ulazi u primarne metrike |
+| Pokretač eksperimenta | `src/reviewer/experiment.py` | petlja varijanta × uzorak × ponavljanje, upis CSV i JSONL | ne interpretira rezultate |
+| Konsolidacija anotacija | `src/reviewer/annotation/consolidation.py` | spajanje faza anotacije u zamrznutu referencu | ne prihvata sporan slučaj bez arbitraže |
+| Adapter prikaza | `src/reviewer/schemas/product.py` | izvođenje dijagnostika i verdikta | ne dodiruje referencu i ne utiče na metrike |
+
+Pomoćne skripte odvojene su od biblioteke: `scripts/dataset/build_raw_dataset.py`
+gradi podele, `scripts/dataset/validate_jsonl.py` ih nezavisno proverava,
+`scripts/dataset/consolidate_annotations.py` pokreće konsolidaciju, a
+`scripts/export_schemas.py` generiše JSON Schema artefakte iz modela i u režimu
+`--check` obara build ako su zastareli.
+
+## 6.3 Ugovori podataka
+
+Tri ugovora iz poglavlja 2.5 implementirana su kao `pydantic` modeli sa
+zabranjenim dodatnim poljima, i izvezena kao JSON Schema datoteke u `schemas/`.
+
+| Šema | Model | Verzija |
+|---|---|---|
+| `review-prediction-v1.schema.json` | `ReviewResult` | `review-prediction-v1.0.0` |
+| `reference-annotation-v1.schema.json` | `ReferenceAnnotation` | `reference-annotation-v1.0.0` |
+| `vscode-review-view-v1.schema.json` | `VSCodeReviewViewModel` | `vscode-review-view-v1.0.0` |
+| `teacher-proposal-v1.schema.json` | `TeacherProposal` | faza anotacije |
+| `critic-review-v1.schema.json` | `CriticReview` | faza anotacije |
+| `adjudication-review-v1.schema.json` | `AdjudicationReview` | faza anotacije |
+| `experiment-config-v1.schema.json` | `ExperimentConfig` | `experiment-config-v1.0.0` |
+
+Asimetrija između predviđanja i reference je namerna. Predviđanje je **kompaktno**
+jer se od malog lokalnog modela ne može tražiti da popuni bogat zapis sa
+verifikacijom i poreklom; referenca je **bogata** jer mora da izdrži proveru.
+Evaluator premošćuje tu razliku uparivanjem po kategoriji i lokaciji, a ne po
+tekstu (poglavlje 5.7).
+
+## 6.4 Izabrani implementacioni izazovi
+
+Ovo poglavlje ne opisuje ceo kod, nego šest mesta na kojima je jednostavno rešenje
+bilo pogrešno.
+
+### 6.4.1 Strukturirani izlaz i tri nivoa validnosti
+
+**Problem.** Model treba da vrati JSON, a modeli reda 7–8 milijardi parametara
+često dodaju objašnjenje ispred ili iza objekta, ili proizvedu strukturu koja
+liči na traženu, ali nije.
+
+**Rešenje.** Primenjena su dva nezavisna sloja. Prvi je ograničavanje generisanja
+na nivou izvršne sredine: JSON Schema izvedena iz `pydantic` modela prosleđuje se
+Ollami kao `format`.
+
+```python
+payload = {
+    "model": model,
+    "messages": [
+        {"role": "system", "content": system},
+        {"role": "user", "content": user},
+    ],
+    "format": json_schema or "json",
+    "stream": False,
+    "options": {"temperature": temperature, "seed": seed},
+}
+```
+*Isečak 6.1 — `src/reviewer/ollama_client.py`, metoda `OllamaClient.chat_json`.*
+
+Drugi sloj je validacija na strani klijenta, koja **razdvaja dve vrste otkaza**.
+Orkestrator ne vraća prosto „neuspeh”, nego zapis koji zasebno beleži da li je
+izlaz bio sintaksno ispravan JSON i da li je zadovoljio šemu:
+
+```python
+try:
+    data = json.loads(resp.content)
+except json.JSONDecodeError as error:
+    return ReviewRun(..., json_valid=False, schema_valid=False, error=str(error))
+
+try:
+    result = ReviewResult.model_validate(data)
+except ValidationError as error:
+    return ReviewRun(..., json_valid=True, schema_valid=False, error=str(error))
+```
+*Isečak 6.2 — `src/reviewer/reviewer.py`, funkcija `run_review` (skraćeno).*
+
+**Zašto je razdvajanje bitno.** To su različiti kvarovi sa različitim
+posledicama: neispravan JSON znači da izlaz nije ni mašinski čitljiv, dok
+ispravan JSON koji ne prolazi šemu znači da je model razumeo format ali ne i
+ugovor. Prvi kvar je fatalan za proizvod; drugi je popravljiv strožim upitom.
+Mešanje ta dva u jednu meru sakrilo bi taj nalaz.
+
+**Posledica za merenje.** Neuspešno izvršavanje se ne izostavlja iz rezultata.
+Beleži se kao izvršavanje sa nula predviđanja, čime svi referentni defekti tog
+uzorka postaju lažno negativni. Odbacivanje neuspeha bilo bi pristrasno u korist
+modela koji češće otkazuju.
+
+### 6.4.2 Dvosmislenost u uparivanju koja ne sme tiho da nestane
+
+**Problem.** Kada model prijavi dva defekta u istoj funkciji, a referenca sadrži
+tri, greedy uparivanje po najboljem preklapanju uvek proizvede neki broj — ali
+taj broj meri redosled obilaska, a ne detekciju.
+
+**Rešenje.** Kandidat se formira samo uz poklapanje kategorije i uz preklapanje
+linija ili poklapanje simbola. Zatim se iterativno prihvataju **isključivo**
+parovi koji su jedinstveni sa obe strane:
+
+```python
+while remaining:
+    pred_counts = Counter(pair.prediction_id for pair in remaining)
+    ref_counts = Counter(pair.reference_issue_id for pair in remaining)
+    unique = [
+        pair
+        for pair in remaining
+        if pred_counts[pair.prediction_id] == 1
+        and ref_counts[pair.reference_issue_id] == 1
+    ]
+    if not unique:
+        break
+    ...
+```
+*Isečak 6.3 — `src/reviewer/evaluation/metrics.py`, funkcija `_unique_strong_matches`.*
+
+Kada više nema jednoznačnih parova, petlja se prekida. Preostale povezane
+komponente ostaju **dvosmisleni parovi**, a rezultat uparivanja nosi zastavicu
+koja govori da tabela nije konačna dok se oni ne razreše (`MatchResult.is_final`,
+`requires_adjudication`). Broj nerazrešenih parova je kolona u izlaznom CSV-u.
+
+Simbol na strani predviđanja se **ne uzima od modela**, nego se izvodi iz
+apstraktnog sintaksnog stabla izvornog koda na osnovu prijavljenih linija; model
+tako ne može da dobije poen za pogađanje imena funkcije.
+
+**Zašto ovako.** Alternativa — model-sudija koji odlučuje da li dva opisa
+označavaju isti defekt — prebacila bi ključnu meru u neproverljiv postupak.
+Ovako je svaka nejednoznačnost vidljiva, prebrojiva i mora da bude razrešena
+zabeleženom odlukom pre nego što se rezultat sme prikazati.
+
+### 6.4.3 Redukcija konteksta uz očuvanje koordinata
+
+**Problem.** Ako se iz koda uklone linije radi skraćivanja ulaza, sve linije
+ispod pomeraju se naviše. Model bi tada prijavljivao ispravne defekte na
+pogrešnim koordinatama, a evaluator bi ih brojao kao promašaje — merio bi se
+pomak numeracije, ne detekcija.
+
+**Rešenje.** Zadržane linije se ne prenumerišu. Skupljaju se originalni brojevi
+zadržanih linija, a formatiranje ispisuje `(broj, sadržaj)` parove:
+
+```python
+retained_lines.update(range(_node_start(node), node.end_lineno + 1))
+...
+source_lines = code.splitlines()
+selected = [
+    (line_number, source_lines[line_number - 1])
+    for line_number in sorted(retained_lines)
+]
+return format_numbered_lines(selected)
+```
+*Isečak 6.4 — `src/reviewer/preprocessing/context_reduction.py`.*
+
+Dekoratori se uključuju u opseg čvora, jer bi u suprotnom prvi red definicije
+bio odsečen. Ako se kod ne parsira, priprema se tiho vraća na `raw`, pa ablacija
+nikada ne pada zbog ulaza.
+
+Ovo svojstvo je pokriveno testom
+`tests/test_preprocessing_and_config.py::test_context_reduction_preserves_original_coordinates`,
+jer je reč o pretpostavci od koje zavisi validnost cele ablacione studije.
+
+### 6.4.4 Sastavljanje upita sa primerima otporno na curenje
+
+**Problem.** Najlakši način da se dobiju dobri few-shot primeri jeste da se uzmu
+iz istog skupa nad kojim se meri. To bi rezultat učinilo bezvrednim, a greška bi
+bila nevidljiva u izlazu.
+
+**Rešenje.** Zabrana nije dokumentaciona nego izvršna, i proverava se pri svakom
+sastavljanju upita. Manifest kalibracionog skupa mora **tačno** da odgovara
+zamrznutoj vrednosti; sažetak svakog primera se ponovo izračunava iz sadržaja i
+proverava u odnosu na obe podele:
+
+```python
+if manifest != expected_manifest:
+    raise ValueError("few-shot calibration pool manifest is not frozen")
+...
+if len(calibration_hashes) != 15:
+    raise ValueError("the frozen calibration pool must contain 15 unique programs")
+if benchmark_hashes & calibration_hashes:
+    raise ValueError("calibration and scored benchmark code hashes overlap")
+...
+if digest not in calibration_hashes or digest in benchmark_hashes:
+    raise ValueError(f"{exemplars_path}:{line_number}: exemplar is not calibration-only")
+```
+*Isečak 6.5 — `src/reviewer/prompting/few_shot.py`, funkcija `_load_examples` (skraćeno).*
+
+Dodatno se validira i sam sadržaj primera kroz `ReviewResult`, pa u upit ne može
+da uđe demonstracija koja krši ugovor koji se od modela traži.
+
+**Zašto ovako.** Curenje podataka je greška koja **poboljšava** rezultat, pa je
+neće otkriti niko ko gleda samo brojeve. Jedina odbrana je da postupak padne
+zatvoreno pre nego što merenje uopšte počne.
+
+### 6.4.5 Zamrzavanje modela bez tihog preuzimanja
+
+**Problem.** Uobičajeno ponašanje alata jeste da nedostajući model preuzme
+automatski. Tokom višesatnog merenja to znači da se u eksperiment može uvesti
+druga verzija modela, bez traga u rezultatima.
+
+**Rešenje.** Sistem proverava listu lokalno instaliranih modela i **odbija** da
+nastavi ako traženi model nije već prisutan; ujedno vraća sažetak, koji se upisuje
+u svaki red rezultata:
+
+```python
+if matched is None:
+    raise OllamaError(
+        f"Required frozen model {model!r} is not installed; install it before the run"
+    )
+digest = matched.get("digest")
+return digest if isinstance(digest, str) else None
+```
+*Isečak 6.6 — `src/reviewer/ollama_client.py`, metoda `OllamaClient.ensure_model`.*
+
+Provera se izvršava jednom po varijanti, pre petlje po uzorcima, pa se neispravno
+podešeno merenje prekida odmah, a ne posle nekoliko sati.
+
+### 6.4.6 Konfiguracija i konsolidacija koje padaju zatvoreno
+
+**Problem.** Zamrznut dizajn iz poglavlja 5.3 lako se naruši običnom izmenom
+YAML datoteke — dodavanjem četvrtog modela, promenom temperature ili mešanjem
+strategija upita unutar istog pitanja.
+
+**Rešenje.** Plan eksperimenta se validira pre izvršavanja, a pravila su
+specifična po istraživačkom pitanju:
+
+```python
+if any(variant.temperature != 0.0 or variant.seed != 42 for variant in self.variants):
+    raise ValueError("frozen research variants require temperature=0 and seed=42")
+uses_few_shot = any(variant.prompt == "few_shot" for variant in self.variants)
+if uses_few_shot and self.calibration_pool_id is None:
+    raise ValueError("few-shot variants require the frozen calibration_pool_id")
+...
+if self.research_question == "RQ1":
+    if (len(self.variants) != 3
+            or {variant.model for variant in self.variants} != FROZEN_MODELS
+            or any(variant.preprocess != "raw" or variant.prompt != "zero_shot"
+                   for variant in self.variants)):
+        raise ValueError("RQ1 requires three models under the raw zero-shot baseline")
+```
+*Isečak 6.7 — `src/reviewer/config.py`, validator `validate_frozen_design` (skraćeno).*
+
+Konfiguracija dodatno odbija uzorke opsega `excluded`, zahteva jedinstvena imena
+varijanti i različite putanje za CSV i JSONL izlaz.
+
+Isti princip primenjen je i na konsolidaciju anotacija: alat proverava sažetke
+izvora i potpunu pokrivenost faza, primenjuje izmene kritičara i izričite odluke
+arbitra, zadržava odbačene kandidate u istoriji i **odbija da sam prihvati**
+slučaj u kome je kritičar tražio izmenu ili odbacivanje bez odluke arbitra.
+Nepoznat identifikator u ulazu arbitraže takođe je greška, a ne poruka
+upozorenja.
+
+## 6.5 Testiranje implementacije
+
+Testovi ne pokrivaju kod ravnomerno; pokrivaju **pretpostavke od kojih zavisi
+validnost merenja**.
+
+| Datoteka | Šta štiti |
+|---|---|
+| `tests/test_schema.py` | ugovori podataka: kompaktnost predviđanja, izvedeni verdikt, odbijanje defekta zavisnog od specifikacije bez specifikacije, odbijanje neverifikovanog prihvaćenog defekta, jedinstvenost identifikatora |
+| `tests/test_evaluation.py` | uparivanje: neslaganje kategorije nije poklapanje, poklapanje samo po simbolu ostaje dvosmisleno, više-na-više zahteva arbitražu, stopa lažnih prijava na ispravnim programima |
+| `tests/test_dataset.py` | disjunktnost podela, odbijanje preklapanja sažetaka, stratifikacija kalibracionog izbora, ignorisanje privatnih putanja |
+| `tests/test_consolidation.py` | asimetrična pravila konsolidacije, zatvoren otkaz bez arbitraže, provera porekla i verzija upita |
+| `tests/test_statistics.py` | determinizam butstrepa uz seme, veličina efekta, očuvanje redosleda kod Holmove korekcije, ponovljivost |
+| `tests/test_preprocessing_and_config.py` | očuvanje koordinata pri redukciji, zamrznut dizajn konfiguracija, aktuelnost izvezenih šema |
+| `tests/test_methodology_freeze.py` | zamrznute verzije uputstva i upita, očuvano poreklo pilota, agregatnost izveštaja o kalibraciji |
+
+Pokretanje:
+
+```bash
+python -m pip install -r requirements.txt
+python scripts/export_schemas.py --check
+python -m pytest -q
+```
+
+`[REZULTAT: broj testova i ishod poslednjeg pokretanja pre predaje.]`
+
+Ovi testovi ne dokazuju da su rezultati tačni. Oni sprečavaju klasu tihih grešaka
+koje bi rezultat učinile netačnim bez vidljivog kvara — pomereni brojevi linija,
+procureli primeri, neusklađena šema, tiho razrešena dvosmislenost.
+
+## 6.6 Dizajn proizvoda i integracija u razvojno okruženje
+
+Produktna komponenta odgovara na pitanje koje merenje ne pokriva: kako isti
+lokalni model izgleda kao alat koji se koristi tokom pisanja koda.
+
+### Ugovor prikaza
+
+Prikaz se izvodi iz **validiranog** predviđanja, determinističkim adapterom.
+Preslikavanje težine u nivo dijagnostike je fiksno, opsezi linija se prevode iz
+numeracije od 1 u numeraciju od 0 koju koristi uređivač, a verdikt se izvodi iz
+prisustva dijagnostika:
+
+```python
+final_verdict=(
+    "primary_issues_found" if diagnostics else "no_primary_issues"
+)
+```
+*Isečak 6.8 — `src/reviewer/schemas/product.py`, funkcija `to_vscode_view_model`.*
+
+| Težina defekta | Nivo dijagnostike u uređivaču |
+|---|---|
+| `critical`, `high` | `error` |
+| `medium` | `warning` |
+| `low` | `information` |
+
+Sekundarni nalazi održivosti prenose se u zaseban odeljak prikaza, a okidači
+defekata u listu napomena o graničnim slučajevima. Time korisnik vidi i ono što
+naučna metrika namerno ignoriše, bez da to utiče na metriku.
+
+### Zašto je verdikt izveden, a ne generisan
+
+Da model sam proizvodi verdikt, verdikt bi bio četvrti, nekontrolisani izlaz koji
+bi mogao da protivreči sopstvenoj listi defekata i koji bi se nužno pojavio i u
+naučnom toku. Izvođenjem verdikta u proizvodnom sloju postiže se da je on uvek
+konzistentan sa listom i da **ne postoji** u podacima nad kojima se meri.
+
+### Stanje implementacije
+
+U trenutku pisanja ovog nacrta implementirani su i verzionisani:
+
+- ugovor prikaza `vscode-review-view-v1.0.0` (`schemas/vscode-review-view-v1.schema.json`);
+- deterministički adapter `to_vscode_view_model` (`src/reviewer/schemas/product.py`);
+- test izvedenog verdikta i napomena
+  (`tests/test_schema.py::test_product_verdict_and_edge_notes_are_derived`);
+- CLI putanja koja izvršava pregled jedne datoteke lokalnim modelom (`cli.py`).
+
+**Klijentsko proširenje razvojnog okruženja u ovom trenutku nije implementirano.**
+Postojeći artefakti definišu njegov ulazni ugovor, ali sam dodatak — aktivacija,
+pozivanje pozadinskog procesa, prikaz dijagnostika i akcije nad njima — tek treba
+napisati, oslanjajući se na zvanični programski interfejs za proširenja
+[15]{vscode_api}.
+
+`[TODO: implementirati proširenje; zatim ovaj odeljak dopuniti opisom aktivacionih
+događaja, načina pozivanja lokalnog servisa i ponašanja pri otkazu modela.]`
+
+Planirana podela odgovornosti, koja proizlazi iz postojećih ugovora:
+
+| Sloj | Odgovornost | Status |
+|---|---|---|
+| Uređivač (klijent) | prikaz dijagnostika, navigacija, prikaz predloga ispravke | `[TODO: nije implementirano]` |
+| Adapter prikaza | prevođenje validiranog predviđanja u model prikaza | implementirano |
+| Pozadinski sloj | priprema ulaza, upit, poziv modela, validacija | implementirano |
+| Ollama | lokalno izvršavanje modela | spoljna komponenta |
+
+Granica je namerno postavljena tako da klijent **ne sadrži nikakvu logiku
+pregleda**: on prima već validiran model prikaza. Posledica je da se pozadinski
+sloj može testirati bez uređivača, i da promena modela ne zahteva izmenu
+klijenta.
+
+`[SLIKA: dijagram komponenata proizvoda sa granicom klijent–pozadinski sloj —
+slika 6.1.]`

@@ -2,7 +2,8 @@ schema_version: experiment-config-v1.0.0
 name: rq2_zero_vs_few
 research_question: RQ2
 description: >
-  Does the frozen synthetic few-shot calibration pool improve primary issue
+  Does the frozen private, disjoint few-shot calibration pool improve primary
+  issue
   detection relative to zero-shot prompting?
 samples_path: data/dataset/raw/samples.jsonl
 references_path: data/dataset/adjudicated/reference-v1.jsonl

@@ -37,8 +37,10 @@ The calibration pool serves three purposes only:
 No calibration program is scored. No scored program becomes a few-shot
 example. Annotation agents do not receive outputs from any evaluated local
 model. Evaluated-model configuration, prompts, and matcher are frozen before
-the scored run. There is no OpenRouter annotation pipeline and no external API
-receives student source.
+the scored run. There is no OpenRouter annotation pipeline. Use of the corpus
+for this research, including processing on remote infrastructure, is explicitly
+authorized; that authorization does not cover redistribution, and the dataset is
+not published.
 
 ## Calibration and freeze
 
