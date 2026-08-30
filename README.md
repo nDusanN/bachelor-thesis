@@ -39,11 +39,13 @@ purely human ground truth.
 
 ## VS Code demo adapter
 
-[`apps/vscode-extension`](apps/vscode-extension/README.md) contains a small,
-framework-neutral integration adapter for the existing external VS Code
-prototype. It aligns that prototype with the generated compact prediction
-schema, strict parsing, derived diagnostics/verdict, endpoint checks, and safe
-summary escaping without duplicating the extension or research backend.
+The working VS Code prototype is maintained externally at
+[`nDusanN/ai-code-review-extension`](https://github.com/nDusanN/ai-code-review-extension).
+This repository contains only a minimal, framework-neutral adapter and contract
+under [`apps/vscode-extension`](apps/vscode-extension/README.md), not a complete
+duplicate extension client. The adapter aligns the external prototype with the
+generated compact prediction schema, strict parsing, derived
+diagnostics/verdict, endpoint checks, and safe summary escaping.
 
 The adapter is a product/demo boundary only. It does not import Python at
 runtime, read private datasets or annotations, modify frozen methodology, or
@@ -156,4 +158,3 @@ decision is an explicit placeholder. No experimental result is invented.
 `thesis/vodic-kroz-odluke-i-odbranu.md` documents the rationale behind each major
 methodological and product decision and is used to prepare the oral defence; it
 is not part of the submitted text.
-
