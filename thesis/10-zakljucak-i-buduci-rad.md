@@ -31,9 +31,11 @@ Izgrađeno je i zamrznuto:
 5. **Statistički postupak** sa uparenim poređenjima, butstrep intervalima,
    neparametarskim testovima, korekcijom za višestruko testiranje i veličinom
    efekta (poglavlje 5.10).
-6. **Ugovor i adapter proizvoda**, koji iz validiranog predviđanja izvode
-   dijagnostike i verdikt, potpuno odvojeno od naučnog toka. Klijentsko
-   proširenje razvojnog okruženja **nije implementirano** (poglavlje 6.6).
+6. **Ugovor i adapteri proizvoda**, koji iz validiranog predviđanja izvode
+   dijagnostike i verdikt, potpuno odvojeno od naučnog toka, i integracioni sloj
+   u `apps/vscode-extension/` koji postojeći spoljni prototip proširenja
+   usklađuje sa istim ugovorima. Ovaj repozitorijum namerno **ne sadrži** drugi,
+   duplirani klijent uređivača (poglavlje 6.6).
 
 ## 10.2 Odgovori na istraživačka pitanja
 
@@ -69,9 +71,9 @@ uopšte smisleni (poglavlje 8).
 
 ### Kratkoročno, direktno nadovezivanje
 
-1. **Dovršiti proširenje razvojnog okruženja.** Ugovor prikaza i adapter postoje;
-   nedostaje klijent (poglavlje 6.6). Ovo je najmanji korak sa najvidljivijim
-   efektom.
+1. **Ugraditi integracioni adapter u prototip.** Ugovor prikaza, integracioni
+   adapter i uputstvo postoje (poglavlje 6.6); nedostaje spajanje sa spoljnim
+   prototipom i snimci prikaza. Ovo je najmanji korak sa najvidljivijim efektom.
 2. **Slepa arbitraža.** Razrešavanje dvosmislenih parova bez podatka o tome koja
    varijanta je proizvela predviđanje, čime bi se uklonila pretnja iz poglavlja
    8.3.

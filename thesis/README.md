@@ -152,12 +152,13 @@ uvek zahteva ručno usklađivanje sa stilovima šablona; šablon je merodavan.
 
 ```bash
 # nema preostalih rezervisanih mesta
-grep -rnE "\[(TODO|REZULTAT|SLIKA|HW|PROVERITI):" thesis/ ; echo "---"
+grep -rnE "\[(TODO|REZULTAT|SLIKA|HW|PROVERITI):" thesis/[0-9]*.md ; echo "---"
 # nema radnih ključeva izvora
 grep -rn "\]{[a-z0-9]*}" thesis/ ; echo "---"
 # postojeće provere repozitorijuma
 python scripts/export_schemas.py --check
 python -m pytest -q
+(cd apps/vscode-extension && npm run check)
 ```
 
 ## Šta ovaj direktorijum ne sme da sadrži

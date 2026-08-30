@@ -16,6 +16,7 @@ navodi i šta još nedostaje.
 | 6 | Tehnologije | 5.4 | napisano | verzije softvera (`[HW]`) |
 | 7 | Modeli | 5.4 | napisano | sažeci i kvantizacija modela |
 | 8 | Implementacija sistema | 6.1–6.3 | napisano | — |
+| 8a | Proizvodna granica prema uređivaču | 6.6 | napisano | ugradnja adaptera u spoljni prototip |
 | 9 | Arhitektura | 6.1, 6.2 | napisano | slika 6.1 (dijagram proizvoda) |
 | 10 | Izabrani implementacioni izazovi | 6.4 | napisano, 6 izazova | — |
 | 11 | Isečci koda | 6.4, 6.6 | 8 isečaka iz stvarnih datoteka | — |
@@ -63,10 +64,13 @@ dokazuje. Nema tvrdnji o kodu koji ne postoji.
 | Zamrznute verzije uputstva i upita | 4.7 | `prompts/reference/*_v1_1.txt` | `tests/test_methodology_freeze.py` |
 | Izvezene šeme su aktuelne | 6.3 | `scripts/export_schemas.py`, `schemas/` | `tests/test_preprocessing_and_config.py` |
 | Ugovor prikaza za uređivač | 6.6 | `schemas/vscode-review-view-v1.schema.json` | `tests/test_schema.py` |
-| **Klijentsko proširenje uređivača** | 6.6 | **ne postoji** | — |
+| Integracioni adapter za spoljni prototip | 6.6 | `apps/vscode-extension/src/reviewAdapter.ts` | `apps/vscode-extension/test/reviewAdapter.test.ts` |
+| **Duplirani klijent uređivača (VSIX)** | 6.6 | **ne postoji, i namerno** | — |
 
-Poslednji red je namerno u tabeli. Rad tvrdi da proširenje **nije** implementirano
-(poglavlje 6.6) i ta tvrdnja je tačna; ako se proširenje napiše, red se ažurira.
+Poslednji red je namerno u tabeli. Radni prototip proširenja postoji **izvan**
+ovog repozitorijuma (`nDusanN/ai-code-review-extension`); ovde se čuva samo
+minimalan integracioni sloj, a ne druga kopija klijenta (poglavlje 6.6). Ako se
+ta granica ikada promeni, red se ažurira.
 
 ## B.4 Metodološke odluke → mesto obrazloženja
 

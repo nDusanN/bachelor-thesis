@@ -27,7 +27,7 @@ pitanje „odakle vam ovo” može odgovoriti bez traženja.
 | 12 | `efron1993` | monografija | Butstrep procena intervala poverenja. | 5.10, 8.5 | P |
 | 13 | `wilcoxon1945` | časopis, recenzirano | Upareni neparametarski test rangova sa znakom. | 5.10, 8.5 | P |
 | 14 | `holm1979` | časopis, recenzirano | Silazna korekcija za višestruko testiranje uz kontrolu porodične greške. | 5.10, 8.5 | P |
-| 15 | `vscode_api` | zvanična dokumentacija | Programski interfejs za proširenja uređivača, osnova planiranog klijenta. | 6.6 | D |
+| 15 | `vscode_api` | zvanična dokumentacija | Programski interfejs za proširenja uređivača, na koji se oslanja spoljni prototip u koji se ugrađuje integracioni adapter. | 6.6 | D |
 
 ## C.2 Tvrdnje koje **nemaju** literaturni izvor
 

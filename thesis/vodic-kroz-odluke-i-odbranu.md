@@ -598,6 +598,7 @@ uređivača, a verdikt bi zavisio od toga šta je model rekao u slobodnom tekstu
 | Model sam proizvodi verdikt | verdikt bi mogao da protivreči sopstvenoj listi defekata i ušao bi u merene podatke |
 | Isti ugovor za merenje i za prikaz | prikaz bi zagadio naučni ugovor, ili bi merenje ograničilo prikaz |
 | Prikaz sirovog izlaza modela | korisnik bi video nevalidiran sadržaj |
+| Napisati drugi, sopstveni klijent uređivača | radni prototip već postoji spolja; kopija bi značila održavanje dve verzije istog koda |
 
 **Zašto ovako.** Postoje tri odvojena ugovora: kompaktno predviđanje modela,
 bogata referentna anotacija i model prikaza za uređivač. Klijent prima **već
@@ -606,19 +607,28 @@ validiran** model prikaza i ne sadrži nikakvu logiku pregleda. Verdikt je
 konzistentan sa njom i ne postoji u podacima nad kojima se meri. Referenca nikada
 ne ulazi u proizvodnu granu.
 
+Sam klijent nije pisan iznova. Radni prototip proširenja postoji izvan ovog
+repozitorijuma (`nDusanN/ai-code-review-extension`), a ovde se čuva samo
+minimalan integracioni adapter (`apps/vscode-extension/`) koji taj prototip
+usklađuje sa javnim ugovorima. Adapter je neutralan u odnosu na radni okvir: ne
+uvozi interfejs uređivača, pa se proverava običnim testovima
+(`npm run check`), i koristi istu generisanu šemu predviđanja, pa ugovor ne može
+tiho da se razidje između dva jezika.
+
 **Kompromisi i pretnje.** Više ugovora znači više koda i potrebu da se šeme drže
 usklađene; zato se JSON Schema artefakti generišu iz modela i provera aktuelnosti
-obara build. U trenutku pisanja klijent **nije implementiran** — postoje ugovor
-prikaza, adapter, test i CLI putanja. Rad to izričito navodi umesto da opisuje
-nepostojeći dodatak.
+obara build. Granica prema prototipu znači i da deo demonstracije zavisi od
+spoljnog repozitorijuma; ugrađivanje adaptera u prototip i snimci prikaza su
+preostali koraci.
 
 **Odgovor od 30 sekundi.**
 > Klijent u uređivaču ne sadrži nikakvu logiku pregleda — dobija već validiran
-> model prikaza. Zbog toga se ceo pozadinski sloj testira bez uređivača, a
-> promena modela ne dira klijent. Verdikt ne dolazi od modela nego se izvodi iz
-> liste defekata, pa ne može da joj protivreči i ne postoji u podacima nad kojima
-> merim. Trenutno su implementirani ugovor prikaza i adapter; samo proširenje
-> uređivača još nije napisano i tako i piše u radu.
+> rezultat. Zbog toga se ceo pozadinski sloj testira bez uređivača, a promena
+> modela ne dira klijent. Verdikt ne dolazi od modela nego se izvodi iz liste
+> defekata, pa ne može da joj protivreči i ne postoji u podacima nad kojima
+> merim. Sam prototip proširenja postoji kao zaseban projekat; u ovom
+> repozitorijumu držim samo minimalan integracioni adapter, jer druga kopija
+> klijenta ne bi bila doprinos nego dupli posao.
 
 **Verovatna potpitanja.**
 
@@ -627,9 +637,12 @@ nepostojeći dodatak.
 - *Zašto tri odvojene šeme?* Zato što su tri različita zadatka: od malog modela
   ne mogu tražiti bogat zapis sa verifikacijom, a od reference ne mogu tražiti
   kompaktnost.
-- *Proširenje nije gotovo — je li rad nepotpun?* Istraživački deo je potpun i
-  nezavisan. Proizvodni deo ima definisan i testiran ugovor; nedostaje klijent i
-  to je jasno rečeno, a ne prikriveno.
+- *Zašto proširenje nije u ovom repozitorijumu?* Zato što već postoji kao radni
+  prototip u zasebnom projektu. Ovde je samo integraciona granica, koja se može
+  testirati nezavisno; duplirati klijent značilo bi održavati dve verzije.
+- *Kako znate da se ugovor ne razilazi između Pythona i TypeScripta?* Adapter
+  uvozi istu generisanu JSON šemu, a `python scripts/export_schemas.py --check`
+  obara build ako izvezena šema zaostane za modelom.
 
 ---
 
@@ -661,7 +674,7 @@ Bolje je ova ograničenja izgovoriti sam nego ih braniti pod pritiskom.
 | 2 | „Kako znate da nema curenja?” | Pokazati da je disjunktnost mašinska provera na tri mesta, a ne obećanje, i da postupak pada zatvoreno. |
 | 3 | „Zašto se rezultati ne mogu proveriti?” | Sam reći da skup podataka nije javan i da se ne redistribuira, i odmah navesti šta jeste javno: kod, šeme, upiti, konfiguracije, protokol, agregatni brojevi. |
 | 4 | „Ovo je samo poziv API-ja.” | Naglasiti da je težina rada u postupku merenja: uparivanje koje odbija da pogađa, zamrznut plan koji pada, kontrola curenja, statistika sa korekcijom. |
-| 5 | „Proširenje nije gotovo.” | Reći to prvi, uz jasno razgraničenje: ugovor i adapter postoje i testirani su, klijent ne postoji, i to tako piše u radu. |
+| 5 | „Proširenje nije u repozitorijumu.” | Reći to prvi, uz jasno razgraničenje: radni prototip postoji kao zaseban projekat, ovde je minimalan integracioni adapter sa sopstvenim testovima, a duplirani klijent bi bio dupli posao, ne doprinos. |
 | 6 | „Zašto tako mali modeli?” | Objasniti da je lokalno izvršavanje polazno ograničenje, a ne propust, i da iz njega sledi veličina. |
 | 7 | „Rezultati su slabi.” | `[REZULTAT: ako se to pokaže, odgovor je da je nalaz o granicama malih lokalnih modela jednako validan naučni nalaz kao i pozitivan, pod uslovom da je postupak korektan. Ne popravljati postupak posle viđenja rezultata.]` |
 | 8 | „Da li ste menjali metodologiju posle rezultata?” | Pokazati da su verzije zamrznute i zabeležene i da konfiguracija odbija plan koji im ne odgovara. |
@@ -684,7 +697,7 @@ Redosled koji prirodno vodi kroz odbranu, oko sedam minuta:
 5. **Šta merim i kako** — tri pitanja, jedan faktor po pitanju, uparena
    statistika sa korekcijom. (V.7, V.10)
 6. **Šta sam napravio** — pozadinski sloj, zatvoreni otkazi, ugovori podataka,
-   proizvodna grana. (V.12)
+   integraciona granica prema prototipu uređivača. (V.12)
 7. **Šta sam našao** — `[REZULTAT]`.
 8. **Šta ovo ne dokazuje** — granice zaključaka, izgovorene same. (V.13, V.14)
 

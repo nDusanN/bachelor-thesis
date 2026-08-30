@@ -63,9 +63,10 @@ protokol anotacije zasnovan na predlogu, nezavisnoj kritici i arbitraži, uz
 nezavisnu slepu proveru 30 programa od strane autora. Porede se tri lokalna
 modela pod zamrznutim uslovima, uticaj upita bez primera naspram upita sa
 nekoliko primera, i uticaj obogaćivanja ulaza rezultatima statičke analize.
-Drugi deo je proizvodni: ugovor prikaza i deterministički adapter koji validirani
-izlaz modela prevode u dijagnostike razvojnog okruženja, uz ugovor podataka
-strogo odvojen od naučnog dela.
+Drugi deo je proizvodni: integracioni sloj koji postojeći radni prototip
+proširenja razvojnog okruženja usklađuje sa istim javnim ugovorima — stroga
+validacija izlaza modela, deterministički izvedene dijagnostike i verdikt — uz
+ugovor podataka strogo odvojen od naučnog dela.
 
 `[REZULTAT: 3–5 rečenica sa glavnim nalazima — dodati tek nakon izvršenih
 eksperimenata; ne pisati unapred.]`
@@ -101,10 +102,11 @@ disjoint calibration pool of 15 programs, annotated under a frozen protocol base
 on proposal, independent criticism and adjudication, with an independent blind
 review of 30 programs by the author. Three local models are compared under frozen
 conditions, together with the effect of zero-shot versus few-shot prompting and
-of augmenting the input with static-analysis output. The second part is a product
-layer: a view-model contract and a deterministic adapter that turn validated
-model output into editor diagnostics, with a data contract strictly separated
-from the scientific pipeline.
+of augmenting the input with static-analysis output. The second part is a
+product integration layer that aligns an existing working editor-extension
+prototype with the same public contracts — strict validation of model output and
+deterministically derived diagnostics and verdict — with a data contract
+strictly separated from the scientific pipeline.
 
 `[REZULTAT: 3–5 sentences summarising the main findings — to be written only
 after the experiments have been executed.]`

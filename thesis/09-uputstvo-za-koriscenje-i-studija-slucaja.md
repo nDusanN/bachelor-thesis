@@ -135,18 +135,24 @@ bili dvosmisleni. Ne pisati unapred.]`
 
 ## 9.6 Prikaz u razvojnom okruženju
 
-`[TODO: ovaj odeljak se piše nakon implementacije proširenja (poglavlje 6.6);
-trenutno postoji samo ugovor prikaza i adapter, ne i klijent.]`
+Radni prototip proširenja postoji izvan ovog repozitorijuma
+(`nDusanN/ai-code-review-extension`). Ovaj repozitorijum sadrži integracioni
+adapter u `apps/vscode-extension/`, koji taj prototip usklađuje sa javnim
+ugovorima rada; korak-po-korak uputstvo za ugrađivanje je u
+`apps/vscode-extension/README.md`.
 
-Planirani tok rada korisnika:
+`[TODO: nakon ugrađivanja adaptera u prototip dopuniti ovaj odeljak stvarnim
+ponašanjem — aktivacijom komande, izgledom panela i porukama o greškama.]`
 
-1. Korisnik otvara Python datoteku i pokreće pregled.
-2. Proširenje šalje sadržaj lokalnom pozadinskom sloju.
-3. Pozadinski sloj priprema ulaz, poziva lokalni model i validira izlaz.
-4. Adapter prevodi validirano predviđanje u model prikaza.
-5. Uređivač prikazuje dijagnostike na tačnim linijama, sa težinom preslikanom u
-   nivo dijagnostike, i odvojeno prikazuje sekundarne nalaze i napomene o
-   graničnim slučajevima.
+Tok rada korisnika:
+
+1. Korisnik otvara Python datoteku, bira funkciju i pokreće komandu pregleda.
+2. Prototip preko adaptera sastavlja zahtev ka lokalnom modelu, sa opsegom
+   izabranih linija i generisanom šemom predviđanja.
+3. Odgovor se strogo validira; neispravan izlaz ne postaje delimičan rezultat.
+4. Adapter izvodi dijagnostike i verdikt iz validiranog predviđanja.
+5. Uređivač prikazuje primarne defekte kao dijagnostike na originalnim linijama,
+   a sekundarne nalaze održivosti odvojeno, u sažetku.
 
 Ponašanje pri otkazu mora da bude eksplicitno, jer je to najčešće stanje sa malim
 lokalnim modelima:
@@ -162,7 +168,7 @@ lokalnim modelima:
 Prikaz delimično validiranog izlaza se izričito zabranjuje: korisnik bi dobio
 dijagnostike koje ne odgovaraju nijednom ugovoru.
 
-`[SLIKA: proširenje sa dijagnostikama u uređivaču — slika 9.4.]`
+`[SLIKA: prototip sa ugrađenim adapterom i dijagnostikama u uređivaču — slika 9.4.]`
 
 ## 9.7 Scenario demonstracije za odbranu
 
@@ -178,7 +184,7 @@ neuspeh, jer se ograničenja alata najbolje pokazuju uživo.
 | 5 | Pokrenuti isti program sa `--preprocess static_analysis` | 45 s | razlika u ulazu za IP3, vidljiva u promptu |
 | 6 | Pokrenuti `--prompt few_shot` bez privatnog skupa | 30 s | kontrola curenja pada zatvoreno, po projektu |
 | 7 | Prikazati CSV iz ranijeg izvršavanja i kolonu dvosmislenih parova | 45 s | metodologija ne skriva nejednoznačnost |
-| 8 | Prikazati proširenje u uređivaču | 60 s | `[TODO: zavisi od implementacije]` |
+| 8 | Prikazati pregled u uređivaču preko prototipa sa ugrađenim adapterom | 60 s | proizvodna vrednost rada |
 
 `[TODO: uvežbati scenario i izmeriti stvarno trajanje na mernoj platformi; ako
 latencija modela prelazi predviđeno vreme, pripremiti snimljen izlaz kao rezervu.]`
@@ -190,6 +196,6 @@ latencija modela prelazi predviđeno vreme, pripremiti snimljen izlaz kao rezerv
 | Slika 9.1 | terminal: pregled jedne datoteke i JSON izlaz | `[SLIKA]` |
 | Slika 9.2 | terminal: napredak pokretača eksperimenta | `[SLIKA]` |
 | Slika 9.3 | uporedni izlazi tri modela na istom programu | `[SLIKA]` |
-| Slika 9.4 | proširenje sa dijagnostikama u uređivaču | `[SLIKA]` |
+| Slika 9.4 | prototip sa ugrađenim adapterom: dijagnostike u uređivaču | `[SLIKA]` |
 
 Detaljna produkciona uputstva za snimanje nalaze se u Prilogu D.

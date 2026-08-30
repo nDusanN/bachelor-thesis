@@ -157,4 +157,6 @@ decision is an explicit placeholder. No experimental result is invented.
 
 `thesis/vodic-kroz-odluke-i-odbranu.md` documents the rationale behind each major
 methodological and product decision and is used to prepare the oral defence; it
-is not part of the submitted text.
+is not part of the submitted text. Section 6.6 of the draft describes the product
+boundary and points at [`apps/vscode-extension`](apps/vscode-extension/README.md)
+as the integration adapter for the external prototype.

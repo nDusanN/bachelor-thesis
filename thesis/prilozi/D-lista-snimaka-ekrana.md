@@ -119,25 +119,26 @@ Interni radni dokument. Ne prenosi se u zvanični šablon.
 | Preduslov | sva tri modela instalirana |
 | Status | `[SLIKA]` |
 
-### Slika 9.4 — Proširenje sa dijagnostikama u uređivaču
+### Slika 9.4 — Prototip sa ugrađenim adapterom, dijagnostike u uređivaču
 
 | Stavka | Vrednost |
 |---|---|
 | Kadar | otvoren `binary_search_buggy.py`, podvučene linije 3 i 9, panel sa problemima |
 | Poenta | proizvodna vrednost rada |
-| Preduslov | **implementirano proširenje** (poglavlje 6.6) — trenutno ne postoji |
-| Status | `[SLIKA]`, blokirano |
+| Preduslov | spoljni prototip `nDusanN/ai-code-review-extension` sa ugrađenim adapterom iz `apps/vscode-extension/` (poglavlje 6.6) |
+| Oprez | u kadru ne sme biti putanje ka privatnoj arhivi ni imena mašine |
+| Status | `[SLIKA]` |
 
 ## D.3 Rezervni plan
 
-Ako proširenje ne bude gotovo na vreme, slika 9.4 se **ne izmišlja** i ne
+Ako integracija ne bude gotova na vreme, slika 9.4 se **ne izmišlja** i ne
 zamenjuje maketom prikazanom kao gotov proizvod. Dozvoljene su dve opcije:
 
-1. Izostaviti sliku i u poglavlju 6.6 i 9.6 jasno navesti da klijent nije
-   implementiran, uz prikaz ugovora prikaza i primera modela prikaza u JSON
-   obliku.
+1. Izostaviti sliku i u poglavljima 6.6 i 9.6 jasno navesti da adapter nije
+   ugrađen u prototip, uz prikaz ugovora prikaza i primera modela prikaza u JSON
+   obliku, i uz izlaz `npm run check` kao dokaz da je granica testirana.
 2. Prikazati **označenu maketu** sa eksplicitnim potpisom „predlog izgleda, nije
-   implementirano”.
+   ugrađeno”.
 
 Prva opcija je preporučena, jer je doslednija sa ostatkom rada.
 

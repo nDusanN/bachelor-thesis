@@ -10,11 +10,11 @@ i njihovi markeri se ne broje. Brojevi se dobijaju komandom iz
 | Marker | Broj | Značenje |
 |---|---:|---|
 | `[REZULTAT: …]` | 191 | čeka izvršene eksperimente |
-| `[TODO: …]` | 19 | čeka odluku ili rad autora |
+| `[TODO: …]` | 17 | čeka odluku ili rad autora |
 | `[HW: …]` | 19 | čeka mernu platformu |
 | `[SLIKA: …]` | 15 | čeka slike i snimke |
 | `[PROVERITI: …]` | 7 | provera pred predaju |
-| **Ukupno** | **251** | |
+| **Ukupno** | **249** | |
 
 Od 191 `[REZULTAT]` markera, **gotovo svi su u poglavlju 7**. To je namerno:
 rezultati su koncentrisani na jednom mestu i popunjavaju se iz CSV izlaza, a ne
@@ -24,20 +24,20 @@ rasuti po tekstu.
 
 | Poglavlje | Reči | Markera | Stanje | Preostaje |
 |---|---:|---:|---|---|
-| 00 — naslovna i sažetak | 1144 | 13 | okvir | podaci o kandidatu i mentoru, nalazi u sažetku |
+| 00 — naslovna i sažetak | 1166 | 13 | okvir | podaci o kandidatu i mentoru, nalazi u sažetku |
 | 01 — uvod | 869 | 0 | **završeno** | jezička redaktura |
 | 02 — problem i teorija | 1169 | 1 | **završeno** | jedna provera podatka iz literature |
 | 03 — srodni radovi | 852 | 2 | **završeno** | provera novije literature pred predaju |
 | 04 — skup podataka | 2273 | 2 | **završeno** | identifikatori modela, podaci o odobrenju |
 | 05 — metodologija | 2483 | 7 | **završeno** | verzije softvera, operativni podskup |
-| 06 — implementacija | 2467 | 4 | **završeno** | dijagram, odeljak o proširenju |
+| 06 — implementacija | 2793 | 3 | **završeno** | dijagram, dopuna posle ugradnje adaptera |
 | 07 — rezultati | 2325 | 195 | prazna struktura | sva merenja |
 | 08 — diskusija | 1328 | 3 | okvir napisan | tumačenje nalaza (8.1) |
-| 09 — korišćenje i studija slučaja | 1239 | 15 | većinom napisano | izlazi modela, snimci, proširenje |
-| 10 — zaključak | 830 | 6 | okvir napisan | odgovori na pitanja |
+| 09 — korišćenje i studija slučaja | 1285 | 14 | većinom napisano | izlazi modela, snimci, ugradnja adaptera |
+| 10 — zaključak | 856 | 6 | okvir napisan | odgovori na pitanja |
 | 11 — literatura | 943 | 3 | **završeno**, 15 referenci | 5 provera pred predaju |
 
-Ukupno napisano: oko **17 900 reči** teksta poglavlja, plus oko **10 900 reči**
+Ukupno napisano: oko **18 300 reči** teksta poglavlja, plus oko **11 200 reči**
 priloga i vodiča kroz odluke i odbranu.
 
 `[PROVERITI: koliko strana to čini u zvaničnom šablonu; broj strana zavisi od
@@ -90,14 +90,15 @@ Redosled je vođen zavisnostima: svaka faza otključava sledeću.
 
 | # | Zadatak | Poglavlje |
 |---:|---|---|
-| 21 | Implementirati proširenje uređivača | 6.6 |
-| 22 | Dopuniti opis aktivacije i ponašanja pri otkazu | 6.6, 9.6 |
+| 21 | Ugraditi integracioni adapter iz `apps/vscode-extension/` u spoljni prototip | 6.6 |
+| 22 | Dopuniti opis aktivacije i stvarnog ponašanja pri otkazu | 6.6, 9.6 |
 | 23 | Snimiti sliku 9.4 ili primeniti rezervni plan | Prilog D.3 |
 | 24 | Napraviti dijagram komponenata (slika 6.1) | 6.6 |
 
-> Ako faza 4 ne bude gotova, rad ostaje potpun kao istraživačka studija. U tom
-> slučaju se primenjuje rezervni plan iz Priloga D.3 i **ne prikazuje se maketa
-> kao gotov proizvod**.
+> Integracioni adapter, njegovi testovi i uputstvo za ugrađivanje već postoje.
+> Ako faza 4 ipak ne bude gotova, rad ostaje potpun kao istraživačka studija sa
+> testiranom proizvodnom granicom; u tom slučaju se primenjuje rezervni plan iz
+> Priloga D.3 i **ne prikazuje se maketa kao gotov proizvod**.
 
 ### Faza 5 — predaja
 
@@ -142,6 +143,7 @@ ne poništava.
 | Matrice sledljivosti (zahtevi, pitanja, tvrdnje, izvori) | završeno |
 | Lista snimaka i produkciona uputstva | završeno |
 | Vodič kroz odluke i pripremu odbrane (15 odeljaka, 12 obrazloženih odluka) | završeno |
+| Proizvodna granica: ugovor prikaza, Python adapter, integracioni adapter i njegovi testovi | završeno |
 
 ## E.6 Rizici po rok
 
@@ -150,6 +152,6 @@ ne poništava.
 | Anotacija 200 programa traje duže od plana | visoka | pomera ceo kritičan put | započeti odmah; faza 4 teče paralelno |
 | Merenje na lokalnom hardveru traje predugo | srednja | kasne tabele | izmeriti latenciju na 10 uzoraka i ekstrapolirati pre punog pokretanja |
 | Veliki broj dvosmislenih parova | srednja | ručna arbitraža postaje usko grlo | pratiti broj po ćeliji već pri probnom pokretanju |
-| Proširenje uređivača ne bude gotovo | srednja | nema slike 9.4 | rezervni plan iz Priloga D.3 |
+| Integracija adaptera u prototip ne bude gotova | niska | nema slike 9.4 | rezervni plan iz Priloga D.3; adapter je već testiran |
 | Otkriva se greška u metodologiji posle merenja | niska | ponavljanje merenja | zamrznute verzije omogućavaju tačno ponavljanje |
 | Rezultati su slabi | srednja | — | negativan nalaz je validan nalaz; postupak se ne menja posle uvida u rezultate |
