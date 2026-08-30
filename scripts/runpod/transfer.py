@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import hashlib
 import json
 import os
@@ -32,31 +34,7 @@ EXCLUDED_TRACKED_PREFIXES = (
     "data/dataset/human_audit/",
     "experiments/results/",
 )
-SSH_OPTIONS_WITH_VALUE = frozenset(
-    {
-        "-B",
-        "-b",
-        "-c",
-        "-D",
-        "-E",
-        "-e",
-        "-F",
-        "-I",
-        "-i",
-        "-J",
-        "-L",
-        "-l",
-        "-m",
-        "-O",
-        "-o",
-        "-p",
-        "-Q",
-        "-R",
-        "-S",
-        "-W",
-        "-w",
-    }
-)
+HOST_KEY_TYPES = ("ssh-", "ecdsa-sha2-")
 
 
 @dataclass(frozen=True)
@@ -64,38 +42,264 @@ class SshCommand:
     tokens: tuple[str, ...]
     destination: str
     remote_shell: str
+    host: str
+    port: int
+    identity_file: Path
+    known_hosts_file: Path | None = None
 
 
 def parse_ssh_command(value: str) -> SshCommand:
     tokens = shlex.split(value)
     if not tokens or Path(tokens[0]).name != "ssh":
         raise ValueError("SSH command must start with ssh")
-    destination_index: int | None = None
-    consume_next = False
-    for index, token in enumerate(tokens[1:], start=1):
-        if consume_next:
-            consume_next = False
-            continue
-        if token in SSH_OPTIONS_WITH_VALUE:
-            consume_next = True
+    destination: str | None = None
+    identity_file: Path | None = None
+    port: int | None = None
+    index = 1
+    while index < len(tokens):
+        token = tokens[index]
+        if token in {"-i", "-p"}:
+            if index + 1 >= len(tokens):
+                raise ValueError(f"SSH option {token} lacks a value")
+            option_value = tokens[index + 1]
+            if token == "-i":
+                if identity_file is not None:
+                    raise ValueError("SSH command contains duplicate -i")
+                identity_file = Path(option_value)
+                if not identity_file.is_absolute():
+                    raise ValueError("SSH identity file must be absolute")
+            else:
+                if port is not None or not option_value.isdigit():
+                    raise ValueError("SSH command has an invalid or duplicate port")
+                port = int(option_value)
+                if not 1 <= port <= 65535:
+                    raise ValueError("SSH port is out of range")
+            index += 2
             continue
         if token.startswith("-"):
-            continue
-        if destination_index is None:
-            destination_index = index
-            continue
-        raise ValueError("SSH command must not contain a remote command")
-    if consume_next or destination_index is None:
-        raise ValueError("SSH command is missing an option value or destination")
-    destination = tokens[destination_index]
-    if not re.fullmatch(r"(?:[A-Za-z0-9._-]+@)?[A-Za-z0-9._:-]+", destination):
-        raise ValueError("SSH destination contains unsupported characters")
-    shell_tokens = [*tokens[:destination_index], *tokens[destination_index + 1 :]]
-    return SshCommand(
-        tokens=tuple(tokens),
-        destination=destination,
-        remote_shell=shlex.join(shell_tokens),
+            raise ValueError(f"unsupported SSH option: {token}")
+        if destination is not None:
+            raise ValueError("SSH command must not contain a remote command")
+        destination = token
+        index += 1
+    if destination is None or identity_file is None or port is None:
+        raise ValueError("SSH command requires -i, -p, and one destination")
+    destination_match = re.fullmatch(
+        r"(?P<user>[A-Za-z0-9._-]+)@(?P<host>[A-Za-z0-9._:-]+)",
+        destination,
     )
+    if destination_match is None or destination_match.group("user") != "root":
+        raise ValueError("SSH destination must be root at a validated host")
+    host = destination_match.group("host")
+    if host.startswith("-") or ".." in host:
+        raise ValueError("SSH host contains unsupported characters")
+    canonical = (
+        "ssh",
+        "-i",
+        str(identity_file),
+        "-p",
+        str(port),
+        destination,
+    )
+    return SshCommand(
+        tokens=canonical,
+        destination=destination,
+        remote_shell=shlex.join(canonical[:-1]),
+        host=host,
+        port=port,
+        identity_file=identity_file,
+    )
+
+
+def _valid_host_keys(value: str, host: str, port: int) -> str:
+    expected_endpoint = f"[{host}]:{port}"
+    lines: list[str] = []
+    for raw_line in value.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        fields = line.split()
+        if len(fields) < 3 or fields[0] != expected_endpoint:
+            raise ValueError("ssh-keyscan returned a key for another endpoint")
+        if not fields[1].startswith(HOST_KEY_TYPES):
+            raise ValueError("ssh-keyscan returned an unsupported key type")
+        try:
+            base64.b64decode(fields[2], validate=True)
+        except (ValueError, binascii.Error) as error:
+            raise ValueError("ssh-keyscan returned malformed key data") from error
+        lines.append(" ".join(fields[:3]))
+    if not lines:
+        raise ValueError("ssh-keyscan returned no host keys")
+    return "\n".join(sorted(set(lines))) + "\n"
+
+
+def _atomic_private_text(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    os.chmod(path.parent, 0o700)
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+        dir=path.parent,
+    )
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _local_known_hosts_path(
+    pod_id: str,
+    state_root: Path | None,
+) -> Path:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", pod_id):
+        raise ValueError("pod ID contains unsupported characters")
+    root = (
+        state_root
+        or Path(
+            os.environ.get(
+                "RUNPOD_LOCAL_SSH_STATE",
+                str(Path.home() / ".runpod" / "ssh"),
+            )
+        )
+    ).expanduser()
+    if not root.is_absolute():
+        raise ValueError("local SSH state root must be absolute")
+    return root / "known_hosts" / pod_id / "known_hosts"
+
+
+def _strict_ssh_command(ssh: SshCommand, known_hosts: Path) -> SshCommand:
+    strict_tokens = (
+        "ssh",
+        "-i",
+        str(ssh.identity_file),
+        "-p",
+        str(ssh.port),
+        "-o",
+        f"UserKnownHostsFile={known_hosts}",
+        "-o",
+        "StrictHostKeyChecking=yes",
+        ssh.destination,
+    )
+    return SshCommand(
+        tokens=strict_tokens,
+        destination=ssh.destination,
+        remote_shell=shlex.join(strict_tokens[:-1]),
+        host=ssh.host,
+        port=ssh.port,
+        identity_file=ssh.identity_file,
+        known_hosts_file=known_hosts,
+    )
+
+
+def preview_pinned_ssh(
+    ssh: SshCommand,
+    pod_id: str,
+    *,
+    state_root: Path | None = None,
+) -> SshCommand:
+    return _strict_ssh_command(
+        ssh,
+        _local_known_hosts_path(pod_id, state_root),
+    )
+
+
+def pin_ssh_host(
+    ssh: SshCommand,
+    pod_id: str,
+    *,
+    allow_endpoint_change: bool,
+    state_root: Path | None = None,
+) -> SshCommand:
+    """TOFU-pin one runpodctl endpoint without touching global known_hosts."""
+
+    if ssh.known_hosts_file is not None:
+        raise ValueError("SSH command is already pinned")
+    if not ssh.identity_file.is_file():
+        raise FileNotFoundError(f"SSH identity file does not exist: {ssh.identity_file}")
+    known_hosts = _local_known_hosts_path(pod_id, state_root)
+    pod_root = known_hosts.parent
+    root = pod_root.parents[1]
+    endpoint_path = pod_root / "endpoint.json"
+    pod_root.mkdir(parents=True, exist_ok=True)
+    os.chmod(root, 0o700)
+    os.chmod(root / "known_hosts", 0o700)
+    os.chmod(pod_root, 0o700)
+
+    try:
+        scan = subprocess.run(
+            [
+                "ssh-keyscan",
+                "-T",
+                "10",
+                "-p",
+                str(ssh.port),
+                ssh.host,
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise RuntimeError("ssh-keyscan could not enroll the RunPod host") from error
+    if scan.returncode != 0:
+        raise RuntimeError(
+            f"ssh-keyscan failed for the validated endpoint (exit {scan.returncode})"
+        )
+    scanned_keys = _valid_host_keys(scan.stdout, ssh.host, ssh.port)
+    endpoint = {"host": ssh.host, "port": ssh.port}
+
+    if known_hosts.exists() != endpoint_path.exists():
+        raise ValueError("per-pod host-key state is incomplete")
+    if known_hosts.exists():
+        saved_endpoint = json.loads(endpoint_path.read_text(encoding="utf-8"))
+        if not isinstance(saved_endpoint, dict):
+            raise ValueError("per-pod endpoint metadata is invalid")
+        saved_host = saved_endpoint.get("host")
+        saved_port = saved_endpoint.get("port")
+        existing_keys = _valid_host_keys(
+            known_hosts.read_text(encoding="utf-8"),
+            str(saved_host),
+            int(saved_port),
+        )
+        if saved_endpoint == endpoint:
+            if existing_keys != scanned_keys:
+                raise ValueError(
+                    "RunPod SSH host key changed for the same endpoint"
+                )
+        elif not allow_endpoint_change:
+            raise ValueError(
+                "RunPod SSH endpoint changed outside explicit recovery"
+            )
+
+    if not known_hosts.exists() or saved_endpoint != endpoint:
+        _atomic_private_text(known_hosts, scanned_keys)
+        _atomic_private_text(
+            endpoint_path,
+            json.dumps(endpoint, indent=2, sort_keys=True) + "\n",
+        )
+    else:
+        os.chmod(known_hosts, 0o600)
+        os.chmod(endpoint_path, 0o600)
+
+    return _strict_ssh_command(ssh, known_hosts)
+
+
+def _require_pinned(
+    ssh: SshCommand,
+    *,
+    require_file: bool = True,
+) -> None:
+    if ssh.known_hosts_file is None:
+        raise ValueError("SSH host must be pinned before any connection")
+    if require_file and not ssh.known_hosts_file.is_file():
+        raise FileNotFoundError("pinned known_hosts file is missing")
 
 
 def validate_remote_path(value: str) -> str:
@@ -215,6 +419,7 @@ def _ssh_script(
     *args: str,
     allowed_codes: tuple[int, ...] = (0,),
 ) -> subprocess.CompletedProcess[str]:
+    _require_pinned(ssh)
     return _run(
         [*ssh.tokens, "bash", "-s", "--", *args],
         input_text=script,
@@ -225,6 +430,7 @@ def _ssh_script(
 def install_stop_guard(ssh: SshCommand, state_root: str) -> str:
     """Install the minimal cost guard before any long-running setup."""
 
+    _require_pinned(ssh)
     guard_root = validate_remote_path(f"{state_root}/guard")
     with tempfile.TemporaryDirectory(prefix="runpod-stop-guard-") as temporary:
         manifest = Path(temporary) / "SHA256SUMS"
@@ -271,6 +477,7 @@ def install_stop_guard(ssh: SshCommand, state_root: str) -> str:
 def attest_gpu(ssh: SshCommand, guard_root: str, state_root: str) -> None:
     """Require exact on-pod RTX 4090/24GB facts before private transfer."""
 
+    _require_pinned(ssh)
     guard = validate_remote_path(guard_root)
     output = validate_remote_path(f"{state_root}/gpu-attestation.txt")
     _ssh_script(
@@ -283,6 +490,7 @@ def attest_gpu(ssh: SshCommand, guard_root: str, state_root: str) -> None:
 
 
 def push(ssh: SshCommand, remote_root: str, state_root: str, dry_run: bool) -> None:
+    _require_pinned(ssh, require_file=not dry_run)
     tracked = _tracked_paths()
     private = _private_paths() if dry_run else validate_private_artifacts()
     source_commit = _git("rev-parse", "HEAD")
@@ -387,6 +595,7 @@ def fetch(
     dry_run: bool,
     recover_hashes: bool = False,
 ) -> None:
+    _require_pinned(ssh, require_file=not dry_run)
     if not re.fullmatch(r"[A-Za-z0-9._-]+", run_id):
         raise ValueError("run ID contains unsupported characters")
     print(f"source: {ssh.destination}:{runs_root}/{run_id}")
@@ -482,6 +691,7 @@ def arm_stop_watcher(
     max_seconds: int,
     dry_run: bool,
 ) -> None:
+    _require_pinned(ssh, require_file=not dry_run)
     if not api_key:
         raise ValueError("RUNPOD_API_KEY must be supplied via environment")
     if not re.fullmatch(r"[A-Za-z0-9_-]+", pod_id):
@@ -513,6 +723,9 @@ def main() -> int:
         required=True,
         help="Exact ssh command copied from `runpodctl ssh info`.",
     )
+    parser.add_argument("--pod-id", required=True)
+    parser.add_argument("--allow-endpoint-change", action="store_true")
+    parser.add_argument("--local-ssh-state", type=Path)
     parser.add_argument("--remote-root", default="/workspace/bachelor-thesis")
     parser.add_argument("--state-root", default="/workspace/runpod-state")
     parser.add_argument("--dry-run", action="store_true")
@@ -531,9 +744,24 @@ def main() -> int:
     arm_parser.add_argument("--max-seconds", type=int, default=64800)
     args = parser.parse_args()
 
-    ssh = parse_ssh_command(args.ssh_command)
+    raw_ssh = parse_ssh_command(args.ssh_command)
+    ssh = (
+        preview_pinned_ssh(
+            raw_ssh,
+            args.pod_id,
+            state_root=args.local_ssh_state,
+        )
+        if args.dry_run
+        else pin_ssh_host(
+            raw_ssh,
+            args.pod_id,
+            allow_endpoint_change=args.allow_endpoint_change,
+            state_root=args.local_ssh_state,
+        )
+    )
     remote_root = validate_remote_path(args.remote_root)
     state_root = validate_remote_path(args.state_root)
+    print(f"Pinned SSH: {shlex.join(ssh.tokens)}")
     if args.operation == "push":
         push(ssh, remote_root, state_root, args.dry_run)
     elif args.operation == "fetch":
@@ -553,7 +781,7 @@ def main() -> int:
             validate_remote_path(f"{remote_root}/scripts/runpod"),
             state_root,
             os.environ.get("RUNPOD_API_KEY", ""),
-            os.environ.get("RUNPOD_POD_ID", ""),
+            args.pod_id,
             args.max_seconds,
             args.dry_run,
         )

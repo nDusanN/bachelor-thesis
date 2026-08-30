@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
@@ -31,16 +32,259 @@ def test_exact_runpod_ssh_command_is_parsed_without_eval():
         "ssh",
         "-i",
         "/tmp/test key",
-        "root@203.0.113.10",
         "-p",
         "2222",
+        "root@203.0.113.10",
     )
     assert parsed.remote_shell == "ssh -i '/tmp/test key' -p 2222"
+    assert parsed.host == "203.0.113.10"
+    assert parsed.port == 2222
 
     with pytest.raises(ValueError, match="remote command"):
-        transfer.parse_ssh_command("ssh root@example.test uname -a")
+        transfer.parse_ssh_command(
+            "ssh -i /tmp/key -p 2222 root@example.test uname"
+        )
+    for injected in (
+        "ssh -o ProxyCommand=touch /tmp/x -i /tmp/key -p 2222 root@example.test",
+        "ssh -i /tmp/key -p 2222 -p 3333 root@example.test",
+        "ssh -i relative-key -p 2222 root@example.test",
+        "ssh -i /tmp/key -p 2222 -evil@example.test",
+    ):
+        with pytest.raises(ValueError):
+            transfer.parse_ssh_command(injected)
     with pytest.raises(ValueError, match="under /workspace"):
         transfer.validate_remote_path("/tmp/results")
+
+
+def pinned_test_ssh(tmp_path: Path) -> transfer.SshCommand:
+    identity = tmp_path / "key"
+    identity.write_text("test key\n", encoding="utf-8")
+    raw = transfer.parse_ssh_command(
+        f"ssh -i {identity} root@203.0.113.10 -p 2222"
+    )
+    pinned = transfer.preview_pinned_ssh(
+        raw,
+        "pod-one",
+        state_root=tmp_path / "ssh-state",
+    )
+    assert pinned.known_hosts_file is not None
+    pinned.known_hosts_file.parent.mkdir(parents=True)
+    pinned.known_hosts_file.write_text(
+        "[203.0.113.10]:2222 ssh-ed25519 aG9zdGtleQ==\n",
+        encoding="utf-8",
+    )
+    return pinned
+
+
+def test_tofu_pins_isolated_host_and_rejects_same_endpoint_key_change(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    identity = tmp_path / "key"
+    identity.write_text("test key\n", encoding="utf-8")
+    os.chmod(identity, 0o600)
+    raw = transfer.parse_ssh_command(
+        f"ssh -i {identity} root@203.0.113.10 -p 2222"
+    )
+    key = ["aG9zdGtleQ=="]
+
+    def fake_keyscan(command, **_kwargs):
+        host = command[-1]
+        port = command[command.index("-p") + 1]
+        return subprocess.CompletedProcess(
+            command,
+            0,
+            f"[{host}]:{port} ssh-ed25519 {key[0]}\n",
+            "",
+        )
+
+    monkeypatch.setattr(transfer.subprocess, "run", fake_keyscan)
+    state = tmp_path / "ssh state"
+    pinned = transfer.pin_ssh_host(
+        raw,
+        "pod-one",
+        allow_endpoint_change=False,
+        state_root=state,
+    )
+    assert pinned.known_hosts_file is not None
+    assert pinned.known_hosts_file.is_file()
+    assert (pinned.known_hosts_file.stat().st_mode & 0o777) == 0o600
+    assert "StrictHostKeyChecking=yes" in pinned.tokens
+    assert not any("StrictHostKeyChecking=no" in token for token in pinned.tokens)
+    assert f"UserKnownHostsFile={pinned.known_hosts_file}" in pinned.tokens
+    assert "StrictHostKeyChecking=yes" in pinned.remote_shell
+
+    transfer.pin_ssh_host(
+        raw,
+        "pod-one",
+        allow_endpoint_change=False,
+        state_root=state,
+    )
+    key[0] = "b3RoZXJrZXk="
+    with pytest.raises(ValueError, match="host key changed"):
+        transfer.pin_ssh_host(
+            raw,
+            "pod-one",
+            allow_endpoint_change=True,
+            state_root=state,
+        )
+
+
+def test_tofu_replaces_only_changed_endpoint_during_recovery(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    identity = tmp_path / "key"
+    identity.write_text("test key\n", encoding="utf-8")
+    os.chmod(identity, 0o600)
+
+    def fake_keyscan(command, **_kwargs):
+        host = command[-1]
+        port = command[command.index("-p") + 1]
+        key = base64.b64encode(f"{host}:{port}".encode()).decode()
+        return subprocess.CompletedProcess(
+            command,
+            0,
+            f"[{host}]:{port} ssh-ed25519 {key}\n",
+            "",
+        )
+
+    monkeypatch.setattr(transfer.subprocess, "run", fake_keyscan)
+    state = tmp_path / "ssh-state"
+    first = transfer.parse_ssh_command(
+        f"ssh -i {identity} root@203.0.113.10 -p 2222"
+    )
+    transfer.pin_ssh_host(
+        first,
+        "pod-one",
+        allow_endpoint_change=False,
+        state_root=state,
+    )
+    changed = transfer.parse_ssh_command(
+        f"ssh -i {identity} root@203.0.113.11 -p 3333"
+    )
+    with pytest.raises(ValueError, match="outside explicit recovery"):
+        transfer.pin_ssh_host(
+            changed,
+            "pod-one",
+            allow_endpoint_change=False,
+            state_root=state,
+        )
+    pinned = transfer.pin_ssh_host(
+        changed,
+        "pod-one",
+        allow_endpoint_change=True,
+        state_root=state,
+    )
+    assert pinned.known_hosts_file is not None
+    assert pinned.known_hosts_file.read_text().startswith(
+        "[203.0.113.11]:3333 "
+    )
+
+
+@pytest.mark.parametrize(
+    ("return_code", "output", "match"),
+    (
+        (1, "", "ssh-keyscan failed"),
+        (0, "", "no host keys"),
+        (0, "other ssh-ed25519 aG9zdGtleQ==\n", "another endpoint"),
+        (
+            0,
+            "[203.0.113.10]:2222 ssh-ed25519 not-base64!!!\n",
+            "malformed",
+        ),
+    ),
+)
+def test_tofu_rejects_keyscan_failures(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    return_code: int,
+    output: str,
+    match: str,
+):
+    identity = tmp_path / "key"
+    identity.write_text("test key\n", encoding="utf-8")
+    raw = transfer.parse_ssh_command(
+        f"ssh -i {identity} root@203.0.113.10 -p 2222"
+    )
+    monkeypatch.setattr(
+        transfer.subprocess,
+        "run",
+        lambda command, **_kwargs: subprocess.CompletedProcess(
+            command,
+            return_code,
+            output,
+            "",
+        ),
+    )
+    with pytest.raises((ValueError, RuntimeError), match=match):
+        transfer.pin_ssh_host(
+            raw,
+            "pod-one",
+            allow_endpoint_change=False,
+            state_root=tmp_path / "ssh-state",
+        )
+
+
+def test_remote_operations_reject_unpinned_ssh(tmp_path: Path):
+    identity = tmp_path / "key"
+    identity.write_text("test\n", encoding="utf-8")
+    raw = transfer.parse_ssh_command(
+        f"ssh -i {identity} root@203.0.113.10 -p 2222"
+    )
+    with pytest.raises(ValueError, match="must be pinned"):
+        transfer._ssh_script(raw, "true")
+    with pytest.raises(ValueError, match="pod ID"):
+        transfer.preview_pinned_ssh(
+            raw,
+            "../pod",
+            state_root=tmp_path / "state",
+        )
+    with pytest.raises(ValueError, match="absolute"):
+        transfer.pin_ssh_host(
+            raw,
+            "pod-one",
+            allow_endpoint_change=False,
+            state_root=Path("relative-state"),
+        )
+
+
+def test_every_ssh_and_rsync_command_uses_the_strict_pin(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    ssh = pinned_test_ssh(tmp_path)
+    commands: list[list[str]] = []
+
+    def capture(command, **_kwargs):
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(transfer, "_run", capture)
+    monkeypatch.setattr(transfer, "_tracked_paths", lambda: ())
+    monkeypatch.setattr(transfer, "validate_private_artifacts", lambda: ())
+    monkeypatch.setattr(
+        transfer,
+        "_git",
+        lambda *args: "a" * 40 if args == ("rev-parse", "HEAD") else "",
+    )
+    transfer.push(
+        ssh,
+        "/workspace/repo",
+        "/workspace/state",
+        dry_run=False,
+    )
+    assert commands
+    for command in commands:
+        if command[0] == "ssh":
+            assert "StrictHostKeyChecking=yes" in command
+            assert any(
+                token.startswith("UserKnownHostsFile=") for token in command
+            )
+        elif command[0] == "rsync":
+            remote_shell = command[command.index("-e") + 1]
+            assert "StrictHostKeyChecking=yes" in remote_shell
+            assert "UserKnownHostsFile=" in remote_shell
 
 
 def test_launch_dry_run_exposes_only_ssh_and_never_calls_runpodctl(
@@ -315,7 +559,7 @@ def test_fetch_verifies_existing_hashes_unless_recovery_is_explicit(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    ssh = transfer.parse_ssh_command("ssh root@example.test -p 2222")
+    ssh = pinned_test_ssh(tmp_path)
     observed_recovery: list[str] = []
 
     class StopBeforeTransfer(RuntimeError):
@@ -462,7 +706,7 @@ def deployment_config() -> dict[str, str]:
         "OLLAMA_VERSION": "0.33.2",
         "OLLAMA_INSTALLER_SHA256": "a" * 64,
         "RUNPOD_IMAGE_REF": "runpod/pytorch:pinned",
-        "RUNPOD_DATACENTER_ID": "EUR-IS-1",
+        "RUNPOD_DATACENTER_ID": "EU-RO-1",
         "RUNPOD_EXPECTED_GPU_COST_USD": "0.74",
         "RUNPOD_CONTAINER_DISK_GIB": "20",
         "RUNPOD_VOLUME_GIB": "40",
@@ -475,9 +719,10 @@ def deployment_config() -> dict[str, str]:
 def captured_authoritative_pod(
     *,
     status: str = "RUNNING",
+    data_center: str = "EU-RO-1",
 ) -> dict[str, object]:
     return {
-        "id": "uuflwzqascqjie",
+        "id": "cvlxsz5yo661b3",
         "name": "thesis-overnight",
         "desiredStatus": status,
         "imageName": "runpod/pytorch:pinned",
@@ -488,15 +733,15 @@ def captured_authoritative_pod(
         "vcpuCount": 16,
         "volumeMountPath": "/workspace",
         "ports": ["22/tcp"],
-        "networkVolumeId": "bvw9vqpqua",
+        "networkVolumeId": "slsc5jl8ls",
         "networkVolume": {
-            "id": "bvw9vqpqua",
+            "id": "slsc5jl8ls",
             "name": "thesis-overnight",
             "size": 40,
-            "dataCenterId": "EUR-IS-1",
+            "dataCenterId": data_center,
         },
         "machine": {
-            "dataCenterId": "EUR-IS-1",
+            "dataCenterId": data_center,
             "gpuId": "NVIDIA GeForce RTX 4090",
             "secureCloud": True,
         },
@@ -507,8 +752,8 @@ def test_authoritative_pod_accepts_captured_live_payload():
     assert launch_pod.validate_authoritative_pod(
         captured_authoritative_pod(),
         deployment_config(),
-        expected_pod_id="uuflwzqascqjie",
-        expected_volume_id="bvw9vqpqua",
+        expected_pod_id="cvlxsz5yo661b3",
+        expected_volume_id="slsc5jl8ls",
         expected_status="RUNNING",
     ) == pytest.approx(0.74)
 
@@ -522,8 +767,8 @@ def test_authoritative_pod_accepts_gpu_display_name_and_image_alias():
     assert launch_pod.validate_authoritative_pod(
         payload,
         deployment_config(),
-        expected_pod_id="uuflwzqascqjie",
-        expected_volume_id="bvw9vqpqua",
+        expected_pod_id="cvlxsz5yo661b3",
+        expected_volume_id="slsc5jl8ls",
         expected_status="RUNNING",
     ) == pytest.approx(0.74)
 
@@ -550,8 +795,8 @@ def test_authoritative_pod_rejects_top_level_mismatches(
         launch_pod.validate_authoritative_pod(
             payload,
             deployment_config(),
-            expected_pod_id="uuflwzqascqjie",
-            expected_volume_id="bvw9vqpqua",
+            expected_pod_id="cvlxsz5yo661b3",
+            expected_volume_id="slsc5jl8ls",
             expected_status="RUNNING",
         )
 
@@ -577,8 +822,8 @@ def test_authoritative_pod_rejects_machine_mismatches(
         launch_pod.validate_authoritative_pod(
             payload,
             deployment_config(),
-            expected_pod_id="uuflwzqascqjie",
-            expected_volume_id="bvw9vqpqua",
+            expected_pod_id="cvlxsz5yo661b3",
+            expected_volume_id="slsc5jl8ls",
             expected_status="RUNNING",
         )
 
@@ -590,8 +835,8 @@ def test_authoritative_pod_rejects_missing_included_machine():
         launch_pod.validate_authoritative_pod(
             payload,
             deployment_config(),
-            expected_pod_id="uuflwzqascqjie",
-            expected_volume_id="bvw9vqpqua",
+            expected_pod_id="cvlxsz5yo661b3",
+            expected_volume_id="slsc5jl8ls",
             expected_status="RUNNING",
         )
 
@@ -610,8 +855,8 @@ def test_authoritative_pod_rejects_network_volume_mismatches():
             launch_pod.validate_authoritative_pod(
                 payload,
                 deployment_config(),
-                expected_pod_id="uuflwzqascqjie",
-                expected_volume_id="bvw9vqpqua",
+                expected_pod_id="cvlxsz5yo661b3",
+                expected_volume_id="slsc5jl8ls",
                 expected_status="RUNNING",
             )
 
@@ -747,6 +992,8 @@ def test_one_command_launch_arms_guard_before_private_transfer(
         encoding="utf-8",
     )
     events: list[str] = []
+    identity = tmp_path / "key"
+    identity.write_text("test key\n", encoding="utf-8")
 
     def fake_run(
         command: list[str],
@@ -774,7 +1021,7 @@ def test_one_command_launch_arms_guard_before_private_transfer(
             ),
             "runpodctl pod get pod-one": json.dumps(
                 {
-                    **captured_authoritative_pod(),
+                    **captured_authoritative_pod(data_center="EUR-IS-1"),
                     "id": "pod-one",
                     "networkVolumeId": "volume-one",
                     "networkVolume": {
@@ -787,16 +1034,32 @@ def test_one_command_launch_arms_guard_before_private_transfer(
             )
             + "\n",
             "runpodctl ssh info pod-one": (
-                '{"ssh_command":"ssh root@203.0.113.10 -p 2222"}\n'
+                f'{{"ssh_command":"ssh -i {identity} '
+                'root@203.0.113.10 -p 2222"}\n'
             ),
-            "ssh root@203.0.113.10 -p 2222": "",
         }
         for prefix, stdout in outputs.items():
             if " ".join(command).startswith(prefix):
                 return subprocess.CompletedProcess(command, 0, stdout, "")
+        if command[0] == "ssh":
+            assert "StrictHostKeyChecking=yes" in command
+            assert any(
+                token.startswith("UserKnownHostsFile=") for token in command
+            )
+            return subprocess.CompletedProcess(command, 0, "", "")
         raise AssertionError(f"unexpected command: {command}")
 
     monkeypatch.setattr(launch_pod, "run", fake_run)
+    monkeypatch.setattr(
+        launch_pod,
+        "pin_ssh_host",
+        lambda raw, pod_id, **_kwargs: events.append("pin-host")
+        or transfer.preview_pinned_ssh(
+            raw,
+            pod_id,
+            state_root=tmp_path / "ssh-state",
+        ),
+    )
     monkeypatch.setattr(
         launch_pod,
         "install_stop_guard",
@@ -824,6 +1087,7 @@ def test_one_command_launch_arms_guard_before_private_transfer(
         ["launch_pod.py", "--config", str(config)],
     )
     assert launch_pod.main() == 0
+    assert events.index("pin-host") < events.index("install-guard")
     assert events.index("arm-guard") < events.index("attest-gpu")
     assert events.index("attest-gpu") < events.index("push-private")
     assert "dummy-not-a-real-key" not in capsys.readouterr().out
@@ -840,7 +1104,7 @@ def test_resume_provisioning_reuses_exact_stopped_live_resources(
                 "OLLAMA_VERSION=0.33.2",
                 "OLLAMA_INSTALLER_SHA256=" + "a" * 64,
                 "RUNPOD_IMAGE_REF=runpod/pytorch:pinned",
-                "RUNPOD_DATACENTER_ID=EUR-IS-1",
+                "RUNPOD_DATACENTER_ID=EU-RO-1",
                 "RUNPOD_EXPECTED_GPU_COST_USD=0.74",
             )
         )
@@ -848,6 +1112,8 @@ def test_resume_provisioning_reuses_exact_stopped_live_resources(
         encoding="utf-8",
     )
     events: list[str] = []
+    identity = tmp_path / "key"
+    identity.write_text("test key\n", encoding="utf-8")
     pod_get_calls = 0
 
     def fake_run(
@@ -868,30 +1134,47 @@ def test_resume_provisioning_reuses_exact_stopped_live_resources(
                 '"spendLimit":20}\n'
             )
         elif joined == "runpodctl pod list --all":
-            output = '[{"id":"uuflwzqascqjie"}]\n'
+            output = '[{"id":"cvlxsz5yo661b3"}]\n'
         elif joined == "runpodctl network-volume list":
             output = (
-                '[{"id":"bvw9vqpqua","name":"thesis-overnight",'
-                '"size":40,"dataCenterId":"EUR-IS-1"}]\n'
+                '[{"id":"slsc5jl8ls","name":"thesis-overnight",'
+                '"size":40,"dataCenterId":"EU-RO-1"}]\n'
             )
-        elif joined.startswith("runpodctl pod get uuflwzqascqjie"):
+        elif joined.startswith("runpodctl pod get cvlxsz5yo661b3"):
             pod_get_calls += 1
             output = json.dumps(
                 captured_authoritative_pod(
                     status="EXITED" if pod_get_calls == 1 else "RUNNING"
                 )
             )
-        elif joined == "runpodctl pod start uuflwzqascqjie":
-            output = '{"id":"uuflwzqascqjie"}\n'
-        elif joined == "runpodctl ssh info uuflwzqascqjie":
-            output = '{"ssh_command":"ssh root@203.0.113.10 -p 2222"}\n'
-        elif joined.startswith("ssh root@203.0.113.10 -p 2222"):
+        elif joined == "runpodctl pod start cvlxsz5yo661b3":
+            output = '{"id":"cvlxsz5yo661b3"}\n'
+        elif joined == "runpodctl ssh info cvlxsz5yo661b3":
+            output = (
+                f'{{"ssh_command":"ssh -i {identity} '
+                'root@203.0.113.10 -p 2222"}\n'
+            )
+        elif command[0] == "ssh":
+            assert "StrictHostKeyChecking=yes" in command
+            assert any(
+                token.startswith("UserKnownHostsFile=") for token in command
+            )
             output = ""
         else:
             raise AssertionError(f"unexpected command: {command}")
         return subprocess.CompletedProcess(command, 0, output, "")
 
     monkeypatch.setattr(launch_pod, "run", fake_run)
+    monkeypatch.setattr(
+        launch_pod,
+        "pin_ssh_host",
+        lambda raw, pod_id, **_kwargs: events.append("pin-host")
+        or transfer.preview_pinned_ssh(
+            raw,
+            pod_id,
+            state_root=tmp_path / "ssh-state",
+        ),
+    )
     monkeypatch.setattr(
         launch_pod,
         "install_stop_guard",
@@ -922,15 +1205,16 @@ def test_resume_provisioning_reuses_exact_stopped_live_resources(
             str(config),
             "--resume-provisioning",
             "--pod-id",
-            "uuflwzqascqjie",
+            "cvlxsz5yo661b3",
             "--volume-id",
-            "bvw9vqpqua",
+            "slsc5jl8ls",
         ],
     )
     assert launch_pod.main() == 0
     assert pod_get_calls == 2
     assert not any("network-volume create" in event for event in events)
     assert not any("pod create" in event for event in events)
+    assert events.index("pin-host") < events.index("install-guard")
     assert events.index("arm-guard") < events.index("attest-gpu")
     assert events.index("attest-gpu") < events.index("push-private")
 

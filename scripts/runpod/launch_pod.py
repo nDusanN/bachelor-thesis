@@ -24,6 +24,7 @@ from scripts.runpod.transfer import (  # noqa: E402
     attest_gpu,
     install_stop_guard,
     parse_ssh_command,
+    pin_ssh_host,
     push,
     validate_remote_path,
 )
@@ -848,7 +849,11 @@ def main() -> int:
         raw_ssh = ssh_info.get("ssh_command")
         if not isinstance(raw_ssh, str):
             raise ValueError("runpodctl ssh info lacks ssh_command")
-        ssh = parse_ssh_command(raw_ssh)
+        ssh = pin_ssh_host(
+            parse_ssh_command(raw_ssh),
+            pod_id,
+            allow_endpoint_change=args.resume_provisioning,
+        )
 
         guard_root = install_stop_guard(ssh, state_root)
         arm_stop_watcher(
@@ -904,10 +909,11 @@ bash scripts/runpod/bootstrap.sh
         completed = True
         print(f"Pod ready: {pod_id}")
         print(f"Network volume: {volume_id}")
-        print(f"SSH: {raw_ssh}")
+        strict_ssh = shlex.join(ssh.tokens)
+        print(f"Pinned SSH: {strict_ssh}")
         print(
             "Next (unscored smoke + lock only): "
-            f"{raw_ssh} 'cd {remote_root} && "
+            f"{strict_ssh} 'cd {remote_root} && "
             "bash scripts/runpod/preflight_and_freeze.sh --pull-models'"
         )
         print("No scored inference was started.")

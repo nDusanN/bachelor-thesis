@@ -147,8 +147,10 @@ command immediately.
 
 ### Recover the safely stopped live provisioning attempt
 
-The first live attempt stopped pod `uuflwzqascqjie` before transfer and retained
-empty volume `bvw9vqpqua`. The default launcher still refuses any pre-existing
+The current recoverable attempt stopped pod `cvlxsz5yo661b3` before transfer and
+retained empty volume `slsc5jl8ls` in `EU-RO-1`. Set
+`RUNPOD_DATACENTER_ID=EU-RO-1` in the ignored `deployment.env` before running
+this recovery. The default launcher still refuses any pre-existing
 resource. Recovery is explicit and accepts only those exact IDs; it validates
 the stopped pod and volume before starting, waits for SSH, validates the running
 enriched payload again, arms the guard, attests the physical GPU, and only then
@@ -159,8 +161,8 @@ python scripts/runpod/launch_pod.py \
   --config scripts/runpod/deployment.env \
   --hard-stop-hours 18 \
   --resume-provisioning \
-  --pod-id uuflwzqascqjie \
-  --volume-id bvw9vqpqua \
+  --pod-id cvlxsz5yo661b3 \
+  --volume-id slsc5jl8ls \
   --dry-run
 
 /bin/bash -c '
@@ -172,8 +174,8 @@ python scripts/runpod/launch_pod.py \
       --config scripts/runpod/deployment.env \
       --hard-stop-hours 18 \
       --resume-provisioning \
-      --pod-id uuflwzqascqjie \
-      --volume-id bvw9vqpqua \
+      --pod-id cvlxsz5yo661b3 \
+      --volume-id slsc5jl8ls \
       --api-key-fd 0
 '
 ```
@@ -185,15 +187,33 @@ both lists are empty before using the ordinary create command.
 ## 3. Exact transfer boundary and hashes
 
 The launcher uses `transfer.py` with the exact `ssh_command` returned by
-`runpodctl ssh info`. For a manual transfer:
+`runpodctl ssh info`. It accepts only `-i`, `-p`, and `root@HOST`; option
+injection is rejected. Before the first connection it runs bounded
+`ssh-keyscan` for that exact host/port and writes only
+`~/.runpod/ssh/known_hosts/POD_ID/known_hosts` with mode `0600`. Every SSH and
+rsync invocation then uses that isolated file with
+`StrictHostKeyChecking=yes`; `~/.ssh/known_hosts` is never read or changed.
+For a manual transfer:
 
 ```bash
 SSH_COMMAND='ssh -i /exact/key/from/runpodctl root@HOST -p PORT'
+RUNPOD_POD_ID='<exact-pod-id>'
 
 python scripts/runpod/transfer.py \
+  --pod-id "$RUNPOD_POD_ID" \
   --ssh-command "$SSH_COMMAND" --dry-run push
 python scripts/runpod/transfer.py \
+  --pod-id "$RUNPOD_POD_ID" \
   --ssh-command "$SSH_COMMAND" push
+```
+
+For subsequent direct commands, copy the full `Pinned SSH:` command printed by
+the launcher/transfer tool. The examples below spell its mandatory options out
+as `PINNED_HOSTS`:
+
+```bash
+PINNED_HOSTS="$HOME/.runpod/ssh/known_hosts/$RUNPOD_POD_ID/known_hosts"
+test -s "$PINNED_HOSTS"
 ```
 
 The transfer stages only tracked current files, excluding `archive/`,
@@ -218,16 +238,22 @@ snapshot; ignored private inputs remain untracked.
 Use the exact SSH command printed by the launcher:
 
 ```bash
-ssh -i /exact/key/from/runpodctl root@HOST -p PORT \
+ssh -i /exact/key/from/runpodctl -p PORT \
+  -o "UserKnownHostsFile=$PINNED_HOSTS" -o StrictHostKeyChecking=yes \
+  root@HOST \
   'cd /workspace/bachelor-thesis && \
    bash scripts/runpod/preflight_and_freeze.sh --dry-run'
 
-ssh -i /exact/key/from/runpodctl root@HOST -p PORT \
+ssh -i /exact/key/from/runpodctl -p PORT \
+  -o "UserKnownHostsFile=$PINNED_HOSTS" -o StrictHostKeyChecking=yes \
+  root@HOST \
   'cd /workspace/bachelor-thesis && \
    bash scripts/runpod/preflight_and_freeze.sh --pull-models'
 
 # The command above detaches. Follow the durable workflow log:
-ssh -i /exact/key/from/runpodctl root@HOST -p PORT \
+ssh -i /exact/key/from/runpodctl -p PORT \
+  -o "UserKnownHostsFile=$PINNED_HOSTS" -o StrictHostKeyChecking=yes \
+  root@HOST \
   'tail -f /workspace/runpod-state/freeze/freeze.log'
 ```
 
@@ -259,6 +285,7 @@ Fetch and verify the exact frozen commit before launching acquisition:
 ```bash
 mkdir -p runpod-freeze
 scp -i /exact/key/from/runpodctl -P PORT \
+  -o "UserKnownHostsFile=$PINNED_HOSTS" -o StrictHostKeyChecking=yes \
   root@HOST:/workspace/runpod-state/frozen-lock.bundle \
   root@HOST:/workspace/runpod-state/frozen-lock.bundle.sha256 \
   root@HOST:/workspace/runpod-state/frozen-lock-commit.txt \
@@ -277,7 +304,9 @@ run manifest independently recoverable.
 Only after reviewing the frozen commit:
 
 ```bash
-ssh -i /exact/key/from/runpodctl root@HOST -p PORT \
+ssh -i /exact/key/from/runpodctl -p PORT \
+  -o "UserKnownHostsFile=$PINNED_HOSTS" -o StrictHostKeyChecking=yes \
+  root@HOST \
   'cd /workspace/bachelor-thesis && \
    bash scripts/runpod/overnight_run.sh --run-id final-20260830'
 ```
@@ -311,7 +340,9 @@ configuration, evaluator, or record corruption remains fatal. Any failure keeps
 explicit operator decision:
 
 ```bash
-ssh -i /exact/key/from/runpodctl root@HOST -p PORT \
+ssh -i /exact/key/from/runpodctl -p PORT \
+  -o "UserKnownHostsFile=$PINNED_HOSTS" -o StrictHostKeyChecking=yes \
+  root@HOST \
   'cd /workspace/bachelor-thesis && \
    bash scripts/runpod/overnight_run.sh \
      --run-id final-20260830 --resume --retry-failed'
@@ -320,10 +351,14 @@ ssh -i /exact/key/from/runpodctl root@HOST -p PORT \
 ## 6. Status, restart, and stop
 
 ```bash
-ssh -i /exact/key/from/runpodctl root@HOST -p PORT \
+ssh -i /exact/key/from/runpodctl -p PORT \
+  -o "UserKnownHostsFile=$PINNED_HOSTS" -o StrictHostKeyChecking=yes \
+  root@HOST \
   'cd /workspace/bachelor-thesis && bash scripts/runpod/status.sh --tail 50'
 
-ssh -i /exact/key/from/runpodctl root@HOST -p PORT \
+ssh -i /exact/key/from/runpodctl -p PORT \
+  -o "UserKnownHostsFile=$PINNED_HOSTS" -o StrictHostKeyChecking=yes \
+  root@HOST \
   'tail -f /workspace/runpod-state/overnight.log'
 
 runpodctl pod stop "$RUNPOD_POD_ID"
@@ -337,15 +372,22 @@ restore the container-disk tooling, and use only the remaining authorized time:
 runpodctl pod start "$RUNPOD_POD_ID"
 runpodctl ssh info "$RUNPOD_POD_ID"
 
-ssh -i /new/exact/key root@NEW_HOST -p NEW_PORT \
-  'cd /workspace/bachelor-thesis && bash scripts/runpod/bootstrap.sh'
-
 RUNPOD_API_KEY="$RUNPOD_API_KEY" RUNPOD_POD_ID="$RUNPOD_POD_ID" \
 python scripts/runpod/transfer.py \
+  --pod-id "$RUNPOD_POD_ID" \
+  --allow-endpoint-change \
   --ssh-command 'ssh -i /new/exact/key root@NEW_HOST -p NEW_PORT' \
   arm-stop --max-seconds 64800
 
-ssh -i /new/exact/key root@NEW_HOST -p NEW_PORT \
+PINNED_HOSTS="$HOME/.runpod/ssh/known_hosts/$RUNPOD_POD_ID/known_hosts"
+ssh -i /new/exact/key -p NEW_PORT \
+  -o "UserKnownHostsFile=$PINNED_HOSTS" -o StrictHostKeyChecking=yes \
+  root@NEW_HOST \
+  'cd /workspace/bachelor-thesis && bash scripts/runpod/bootstrap.sh'
+
+ssh -i /new/exact/key -p NEW_PORT \
+  -o "UserKnownHostsFile=$PINNED_HOSTS" -o StrictHostKeyChecking=yes \
+  root@NEW_HOST \
   'cd /workspace/bachelor-thesis && \
    bash scripts/runpod/overnight_run.sh \
      --run-id final-20260830 --resume'
@@ -373,6 +415,8 @@ Then:
 
 ```bash
 python scripts/runpod/transfer.py \
+  --pod-id "$RUNPOD_POD_ID" \
+  --allow-endpoint-change \
   --ssh-command 'ssh -i /exact/key root@HOST -p PORT' \
   fetch \
   --run-id final-20260830 \
