@@ -465,10 +465,18 @@ def evaluate_run(
     )
 
 
-def aggregate_results(results: Iterable[MatchResult]) -> AggregateMetrics:
+def aggregate_results(
+    results: Iterable[MatchResult],
+    *,
+    require_final: bool = True,
+) -> AggregateMetrics:
     scorable = [result for result in results if result.scorable]
     if not scorable:
         raise ValueError("at least one scorable result is required")
+    if require_final and any(not result.is_final for result in scorable):
+        raise ValueError(
+            "final aggregate metrics require all ambiguous candidate pairs to be resolved"
+        )
 
     tp = sum(result.tp for result in scorable)
     fp = sum(result.fp for result in scorable)

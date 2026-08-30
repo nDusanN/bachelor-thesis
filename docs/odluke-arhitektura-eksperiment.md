@@ -1,0 +1,288 @@
+# Dnevnik ključnih odluka o arhitekturi i eksperimentu
+
+Ovaj dokument beleži samo odluke koje menjaju naučnu validnost, ponovljivost ili
+rizik gubitka podataka. Konačne oznake modela unose se tek posle hardverskog
+preflight-a; privatni kod i referentne anotacije nisu deo repozitorijuma.
+
+## ODL-01 — Matrica eksperimenata
+
+**Problem.** Pun faktorijal `3 modela × 2 prompta × 3 obrade × ponavljanja`
+brzo bi povećao broj poziva bez direktnog doprinosa istraživačkim pitanjima.
+
+**Razmatrane alternative.** Pun faktorijal; samo jedan model za RQ2/RQ3; tri
+unapred planirana para poređenja uz mali poseban stress/ablation test.
+
+**Izbor.** RQ1 ima 3 raw/zero-shot ćelije, RQ2 6 uparenih zero/few-shot ćelija,
+RQ3 6 uparenih raw/static ćelija. Redukcija konteksta ima samo 2 ćelije na
+`model_1` i `context_stress` uzorku.
+
+**Zašto.** Svaka ćelija odgovara konkretnoj hipotezi, a sva tri modela ostaju u
+glavnim RQ poređenjima.
+
+**Kompromis/pretnja.** Ne mogu se proceniti sve interakcije prompta i
+preprocesiranja. Zaključci moraju ostati ograničeni na planirane kontraste.
+
+**Kako objasniti usmeno.** „Nisam optimizovao broj tabela, već odnos informacija
+i troška: merim tačno efekte iz tri RQ, a redukciju konteksta tretiram kao
+fokusiranu proveru robusnosti, ne kao novi faktor.”
+
+## ODL-02 — Fer uslovi za modele
+
+**Problem.** Različiti podrazumevani parametri, kontekst i promenljive oznake
+modela mogu dati prividnu razliku u kvalitetu.
+
+**Razmatrane alternative.** Ollama defaults; posebni parametri po modelu;
+zajednički eksplicitni decoding/context parametri i tačne instalirane oznake.
+
+**Izbor.** Sve varijante u konfiguraciji dele temperaturu, seed, `num_ctx`,
+`num_predict`, `top_k`, `top_p`, `min_p` i `repeat_penalty`. Modeli su tri
+slot-a; online preflight zahteva tačan tag, beleži digest kada ga Ollama izloži i
+odbija model čiji deklarisani kontekst ne podržava konfiguraciju.
+
+**Zašto.** Razlika treba da potiče od modela ili planiranog tretmana, ne od
+skrivenih runtime defaults.
+
+**Kompromis/pretnja.** Isti parametri nisu nužno optimalni za svaki model, a
+tokenizatori se razlikuju. Zato se beleže stvarni prompt/completion tokeni i
+zaključak je poređenje pod zajedničkim protokolom, ne maksimalni mogući rezultat.
+
+**Kako objasniti usmeno.** „To je controlled benchmark, ne tuning takmičenje:
+svaki model dobija ista pravila, eksplicitne parametre i isti lokalni ulaz.”
+
+## ODL-03 — Ponavljanja i stabilnost
+
+**Problem.** Čak i sa temperaturom nula lokalni runtime i implementacija mogu
+proizvesti varijacije, ali ponavljanje svih 15 glavnih ćelija je skupo.
+
+**Razmatrane alternative.** Bez ponavljanja; ponoviti ceo eksperiment; poseban
+deterministički operativni poduzorak.
+
+**Izbor.** Glavne RQ ćelije imaju jedno merenje, a `stability_subset.yaml` ima
+tri ponavljanja na deterministički izabranih 20 uzoraka za sva tri modela.
+
+**Zašto.** Dobijaju se repeatability, varijacija broja problema i latency
+pokazatelji bez umnožavanja celog dizajna.
+
+**Kompromis/pretnja.** Stabilnost poduzorka možda nije stabilnost svih 200
+programa. Seed, pravilo izbora i identiteti izabranih uzoraka ostaju u manifestu.
+
+**Kako objasniti usmeno.** „Odvojio sam inferencijalni eksperiment od
+operativne stabilnosti; ponavljam reprezentativan, unapred determinisan poduzorak
+umesto da trošak utrostručim svuda.”
+
+## ODL-04 — Redosled izvršavanja
+
+**Problem.** Zagrevanje modela, temperatura uređaja i vreme izvršavanja mogu
+favorizovati varijantu koja uvek ide prva ili poslednja.
+
+**Razmatrane alternative.** Redosled iz YAML-a; potpuno slučajan redosled;
+seed-ovan counterbalanced redosled sa rotacijom varijanti.
+
+**Izbor.** Podrazumevan je seed-ovan counterbalanced raspored: uzorci i bazni
+redosled se deterministički permutuju, a pozicija varijante rotira po uzorku i
+ponavljanju. Warm-up pozivi se beleže, ali se ne boduju.
+
+**Zašto.** Svaka varijanta se približno ravnomerno pojavljuje na svakoj poziciji,
+a ceo raspored se može reprodukovati iz manifesta.
+
+**Kompromis/pretnja.** Kada broj uzoraka nije deljiv brojem varijanti balans nije
+savršen, već se razlikuje najviše za jednu poziciju.
+
+**Kako objasniti usmeno.** „Seed daje ponovljivost, a rotacija smanjuje time/order
+confounding; warm-up uklanja cenu prvog učitavanja iz merenih rezultata.”
+
+## ODL-05 — Kontekst, truncation i isključenja
+
+**Problem.** Ollama može skratiti predug ulaz, čime nestaju linije i lokalizacija
+više nije uporediva.
+
+**Razmatrane alternative.** Tiho head/tail skraćivanje; različit limit po modelu;
+zajednički limit i eksplicitno isključenje; AST redukcija za sve eksperimente.
+
+**Izbor.** Glavne konfiguracije ne dozvoljavaju skriven truncation. Beleže se
+broj karaktera/bajtova/tokena i originalne numerisane linije. Overflow uzorak se
+isključuje iz svih varijanti istog uparenog poređenja. Ako model prijavi više
+prompt tokena od rezervisanog budžeta, zadatak fail-uje. AST redukcija ostaje
+samo posebna ablation varijanta i čuva originalne brojeve linija.
+
+**Zašto.** Upareni skup ostaje isti, a lokalizacija je proverljiva.
+
+**Kompromis/pretnja.** Isključenja mogu smanjiti eksternu validnost za veoma duge
+programe; njihov broj i razlog moraju se posebno prijaviti.
+
+**Kako objasniti usmeno.** „Nisam dozvolio da različiti tokenizer tiho izbaci
+različit kod. Ili je ceo planirani ulaz prihvaćen, ili je isključenje vidljivo i
+simetrično za obe strane poređenja.”
+
+## ODL-06 — Determinističko uparivanje problema
+
+**Problem.** Model i referenca mogu isti problem opisati različitim tekstom, dok
+čisto tekstualno ili LLM-judge uparivanje nije dovoljno transparentno.
+
+**Razmatrane alternative.** Exact text match; embeddings/LLM judge; samo
+kategorija; deterministički kandidati plus zabeležena ljudska odluka za
+neodređene parove.
+
+**Izbor.** Kandidat zahteva istu normalizovanu kategoriju i preklapanje linija
+ili isti AST simbol. Samo jednoznačan location match bez konflikta se automatski
+prihvata. Symbol-only, konfliktni i many-to-many parovi ostaju neodređeni.
+Verzionisani adjudication JSONL ih prihvata/odbija uz obrazloženje i čuva
+one-to-one ograničenje.
+
+**Zašto.** Većina slučajeva je reproduktivna, a semantički teški slučajevi ostaju
+auditabilni bez „crne kutije”.
+
+**Kompromis/pretnja.** Semantički isti problem na udaljenim linijama može ostati
+bez kandidata; autor treba da audituje uzorak matched/unmatched odluka.
+
+**Kako objasniti usmeno.** „Automatika predlaže samo proverljive kandidate; ne
+pretvaram nejasnoću u TP. Čovek odlučuje samo tamo gde strukturalni dokaz nije
+dovoljan, a odluka i razlog ostaju sačuvani.”
+
+## ODL-07 — Primarne i sekundarne metrike
+
+**Problem.** Sam precision ili accuracy skriva odnos čistih i defektnih uzoraka,
+kao i razliku između mnogo lakih i nekoliko teških programa.
+
+**Razmatrane alternative.** Sample-level accuracy; samo micro F1; samo macro F1;
+zajednički micro/macro skup uz sekundarne mere.
+
+**Izbor.** Primarno se prijavljuju issue-level micro i macro
+precision/recall/F1. Headline je micro F1; macro F1 pokazuje varijaciju po
+programu. Sekundarno se prijavljuju severity agreement, exact line-range
+localization i verified-clean FPR. Quality findings ne ulaze u primarno bodovanje.
+
+**Zašto.** Micro meri ukupnu detekciju problema, macro sprečava da programi sa
+mnogo anotacija potpuno dominiraju, a clean FPR meri praktičnu sklonost ka lažnim
+alarmima.
+
+**Kompromis/pretnja.** Exact localization je stroga; rezultati zavise od kvaliteta
+LLM-assisted reference skupa i moraju se tumačiti uz njegove limite.
+
+**Kako objasniti usmeno.** „Micro odgovara na pitanje koliko je svih problema
+nađeno, macro koliko je prosečan program dobro pregledan, a clean FPR koliko
+često alat uznemirava korisnika bez referentnog defekta.”
+
+## ODL-08 — Statistička analiza
+
+**Problem.** Poređenja dele iste programe, distribucija F1 nije normalna, a više
+testova povećava verovatnoću lažno pozitivnog zaključka.
+
+**Razmatrane alternative.** Nezavisni t-test; paired t-test; samo deskriptivno;
+paired bootstrap + Wilcoxon + korekcija.
+
+**Izbor.** Poređenja su uparena po `sample_id`. Prijavljuju se 95% seed-ovani
+bootstrap intervali (10.000 resamplova), two-sided Wilcoxon signed-rank test,
+Holm korekcija po unapred planiranoj porodici testova i matched-pairs
+rank-biserial effect size.
+
+**Zašto.** Metode ne zahtevaju normalnost i daju i neizvesnost i veličinu efekta,
+ne samo p-vrednost.
+
+**Kompromis/pretnja.** Wilcoxon sa mnogo nultih razlika ima manju moć; odsustvo
+signifikantnosti nije dokaz ekvivalencije.
+
+**Kako objasniti usmeno.** „Pošto isti program prolazi obe varijante, koristim
+paired analizu. Holm kontroliše family-wise grešku, a effect size kaže da li je
+razlika praktično važna.”
+
+## ODL-09 — Manifest, atomsko čuvanje i resume
+
+**Problem.** Višednevni run može biti prekinut; CSV overwrite ili lažni prazni
+rezultat mogu izgubiti dokaz i promeniti metrike.
+
+**Razmatrane alternative.** Sve držati u memoriji pa upisati CSV; append-only
+JSONL; baza podataka; read-only manifest i atomski JSON po zadatku.
+
+**Izbor.** Pre prvog poziva nastaje read-only manifest sa Git SHA/diff
+fingerprintom, data/config/schedule hash-evima, modelima, verzijama i hardverom.
+Svaki zadatak se piše preko `fsync` + atomic replace/link. JSONL i CSV su samo
+obnovljivi checkpoint prikazi. Resume proverava identičan manifest; neuspešan
+pokušaj se arhivira pre ručno odobrenog retry-a.
+
+**Zašto.** Posle prekida je jasno šta je završeno, raw odgovor se ne gubi i
+postojeći zapis se ne prepisuje.
+
+**Kompromis/pretnja.** Više malih fajlova i stroga kompatibilnost troše prostor i
+ne dozvoljavaju „usputnu” promenu konfiguracije. To je namerna cena
+reproduktivnosti.
+
+**Kako objasniti usmeno.** „CSV nije dokazni artefakt. Izvor istine je immutable
+manifest plus atomski task record sa raw i parsed izlazom; resume sme samo da
+nastavi isti eksperiment.”
+
+## ODL-10 — Fail-closed greške i retry politika
+
+**Problem.** Mrežni prekid i schema greška nisu ista pojava; automatsko
+ponavljanje ili prazna zamena mogu promeniti uzorak rezultata.
+
+**Razmatrane alternative.** Retry svega; nikakav retry; retry samo tranzijentnih
+transport/server grešaka.
+
+**Izbor.** Bounded exponential retry važi samo za timeout/connection i unapred
+definisane tranzijentne HTTP statuse, unutar ukupnog sample timeout-a. Invalid
+JSON, prediction schema, koordinate, context budget i evaluator greške se
+sačuvaju i odmah zaustavljaju run. Novi pokušaj zahteva eksplicitni
+`--resume --retry-failed`.
+
+**Zašto.** Infrastrukturni šum se amortizuje bez „popravljanja” naučno relevantnog
+neuspeha strukturisanog izlaza.
+
+**Kompromis/pretnja.** Jedan loš izlaz zaustavlja batch i zahteva pregled, ali
+sprečava tihi bias i success-shaped fallback.
+
+**Kako objasniti usmeno.** „Retryujem samo ono što nije odgovor modela. Ako je
+model dao nevažeći odgovor, to je rezultat koji moram sačuvati i prijaviti, ne
+sakriti novim automatskim pokušajem.”
+
+## ODL-11 — Izbor hardvera i Azure fallback
+
+**Problem.** M2 sa 8 GB je već pokazao swap i vreme preko šest minuta, dok T400
+ima samo 4 GB VRAM; nepoznata parcijalna offload putanja može učiniti punu
+matricu vremenski nepraktičnom.
+
+**Razmatrane alternative.** Mac kao finalna mašina; overnight T400 workstation;
+Azure PAYG T4 16 GB; Azure Spot.
+
+**Izbor.** Isti deterministički i neocenjeni short/medium/long smoke iz
+calibration pool-a, isti model
+digest/quantization, 8k kontekst, output cap, seed i warm-up prvo meri placement i
+p50/p90 na kandidatu. Azure `Standard_NC4as_T4_v3` on-demand je primarni cloud
+fallback. Spot se razmatra samo kao cost/reliability opcija. Konačna uparena
+matrica koristi jednu fiksnu mašinu/SKU i runtime; Mac može ostati development.
+
+**Zašto.** Hardware-report otkriva full/partial CPU-GPU offload pre skupog run-a,
+a p90 estimator daje realan rok i trošak. Jedinstveno okruženje sprečava da
+hardver postane confounder.
+
+**Kompromis/pretnja.** Cloud cena i kapacitet se menjaju; T400 parcijalni offload
+može biti spor. Cross-hardware latency je dijagnostika kapaciteta, ne rezultat
+modelskog poređenja.
+
+**Kako objasniti usmeno.** „Hardver sam birao pre eksperimenta na potpuno istom
+smoke stimulus-u. Kada zamrznem finalnu mašinu, više ne mešam okruženja u
+uparene rezultate.”
+
+## ODL-12 — Pre-results experiment lock
+
+**Problem.** I potpuno reproduktivan run može biti metodološki pristrasan ako se
+prompt, matcher, tabela ili test promene nakon prvih rezultata.
+
+**Razmatrane alternative.** Samo tekstualni protokol; Git tag bez provere
+sadržaja; content-addressed lock koji aktivno blokira scored preflight.
+
+**Izbor.** `experiment-lock-v1` hashira sve metodološke artefakte i unapred
+navodi matricu, overlap baseline-a, subset/repetition, metrike, statistiku,
+tabele i figure. Privatni artefakti/modeli/runtime su eksplicitni placeholder-i
+dok ne postoje. Finalizacija ih razrešava, a scored preflight zahteva frozen
+lock, čisto radno stablo i identične hash/version vrednosti.
+
+**Zašto.** Git istorija daje trag, a mašinska provera sprečava slučajnu ili
+post-hoc promenu pre nego što nastane prvi scored izlaz.
+
+**Kompromis/pretnja.** Svaka stvarna promena metode zahteva novu verziju i rerun
+pogođenih uslova; to usporava iteraciju nakon freeze-a, namerno.
+
+**Kako objasniti usmeno.** „Pre prvog rezultata sam zamrznuo ne samo parametre,
+nego i kod koji ih sprovodi i plan izveštavanja. Runner tehnički odbija rezultat
+ako bilo koji zaključani sadržaj ili runtime više nije isti.”

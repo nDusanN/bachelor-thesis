@@ -17,7 +17,22 @@ from .prediction import (
     ReviewIssue,
     ReviewResult,
 )
+from .lock import (
+    EXPERIMENT_LOCK_SCHEMA_VERSION,
+    ExperimentLock,
+    LockedArtifact,
+    LockedModel,
+)
 from .product import VSCodeReviewViewModel, to_vscode_view_model
+from .run import (
+    MATCH_ADJUDICATION_VERSION,
+    RUN_MANIFEST_VERSION,
+    RUN_RECORD_VERSION,
+    MatchAdjudicationRecord,
+    RunManifest,
+    RunRecord,
+    RunSummary,
+)
 from .reference import (
     ADJUDICATOR_PROMPT_VERSION,
     ANNOTATION_GUIDELINE_VERSION,
@@ -48,11 +63,19 @@ __all__ = [
     "PRODUCT_SCHEMA_VERSION",
     "REFERENCE_PROMPT_VERSION",
     "REFERENCE_SCHEMA_VERSION",
+    "MATCH_ADJUDICATION_VERSION",
+    "RUN_MANIFEST_VERSION",
+    "RUN_RECORD_VERSION",
     "CleanStatus",
     "EvaluationScope",
+    "EXPERIMENT_LOCK_SCHEMA_VERSION",
+    "ExperimentLock",
     "IssueCategory",
     "IssueSubtype",
     "IssueTrigger",
+    "LockedArtifact",
+    "LockedModel",
+    "MatchAdjudicationRecord",
     "PrimaryIssue",
     "PredictionIssueType",
     "QualityFinding",
@@ -60,6 +83,9 @@ __all__ = [
     "ReferenceAnnotation",
     "ReviewIssue",
     "ReviewResult",
+    "RunManifest",
+    "RunRecord",
+    "RunSummary",
     "Severity",
     "SourceLocation",
     "TeacherProposal",

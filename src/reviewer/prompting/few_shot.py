@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from functools import lru_cache
 from pathlib import Path
 
 from ..schemas import ReviewResult
@@ -34,20 +35,34 @@ def _jsonl_records(path: Path) -> list[dict[str, object]]:
     return records
 
 
-def _dataset_hashes(path: Path) -> set[str]:
+def _dataset_identities(path: Path) -> tuple[set[str], set[str]]:
+    sample_ids: set[str] = set()
     hashes: set[str] = set()
     for line_number, record in enumerate(_jsonl_records(path), start=1):
+        sample_id = record.get("sample_id")
         digest = record.get("code_sha256")
         code = record.get("code")
-        if not isinstance(digest, str) or not isinstance(code, str):
-            raise ValueError(f"{path}:{line_number}: missing code or code_sha256")
+        if (
+            not isinstance(sample_id, str)
+            or not isinstance(digest, str)
+            or not isinstance(code, str)
+        ):
+            raise ValueError(
+                f"{path}:{line_number}: missing sample_id, code, or code_sha256"
+            )
+        if sample_id in sample_ids:
+            raise ValueError(f"{path}:{line_number}: duplicate sample_id")
         actual_digest = hashlib.sha256(code.encode("utf-8")).hexdigest()
         if digest != actual_digest:
             raise ValueError(f"{path}:{line_number}: code_sha256 does not match code")
+        if digest in hashes:
+            raise ValueError(f"{path}:{line_number}: duplicate code_sha256")
+        sample_ids.add(sample_id)
         hashes.add(digest)
-    return hashes
+    return sample_ids, hashes
 
 
+@lru_cache(maxsize=1)
 def _load_examples() -> str:
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     expected_manifest = {
@@ -65,12 +80,14 @@ def _load_examples() -> str:
     benchmark_path = REPOSITORY_ROOT / str(manifest["benchmark_path"])
     calibration_path = REPOSITORY_ROOT / str(manifest["calibration_path"])
     exemplars_path = REPOSITORY_ROOT / str(manifest["exemplars_path"])
-    benchmark_hashes = _dataset_hashes(benchmark_path)
-    calibration_hashes = _dataset_hashes(calibration_path)
+    benchmark_ids, benchmark_hashes = _dataset_identities(benchmark_path)
+    calibration_ids, calibration_hashes = _dataset_identities(calibration_path)
     if len(calibration_hashes) != 15:
         raise ValueError("the frozen calibration pool must contain 15 unique programs")
     if benchmark_hashes & calibration_hashes:
         raise ValueError("calibration and scored benchmark code hashes overlap")
+    if benchmark_ids & calibration_ids:
+        raise ValueError("calibration and scored benchmark sample IDs overlap")
 
     blocks: list[str] = []
     seen_exemplars: set[str] = set()
@@ -105,6 +122,27 @@ def _load_examples() -> str:
     if not blocks:
         raise ValueError("at least one frozen calibration exemplar is required")
     return "\n".join(blocks)
+
+
+def few_shot_artifact_hashes() -> dict[str, str]:
+    """Validate and fingerprint every private artifact used by the prompt."""
+
+    rendered_examples = _load_examples()
+    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    paths = {
+        "calibration_manifest": MANIFEST_PATH,
+        "scored_benchmark": REPOSITORY_ROOT / str(manifest["benchmark_path"]),
+        "calibration_pool": REPOSITORY_ROOT / str(manifest["calibration_path"]),
+        "few_shot_examples": REPOSITORY_ROOT / str(manifest["exemplars_path"]),
+    }
+    hashes = {
+        name: hashlib.sha256(path.read_bytes()).hexdigest()
+        for name, path in paths.items()
+    }
+    hashes["rendered_few_shot_examples"] = hashlib.sha256(
+        rendered_examples.encode("utf-8")
+    ).hexdigest()
+    return hashes
 
 
 def build_few_shot(preprocessed_code: str) -> tuple[str, str]:

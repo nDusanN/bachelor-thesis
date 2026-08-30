@@ -1,0 +1,181 @@
+{
+  "$defs": {
+    "JsonValue": {},
+    "LockedArtifact": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 2,
+          "title": "Name",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "purpose": {
+          "minLength": 5,
+          "title": "Purpose",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^(?:[a-f0-9]{64}|UNRESOLVED_[A-Z0-9_]+)$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "path",
+        "sha256",
+        "purpose"
+      ],
+      "title": "LockedArtifact",
+      "type": "object"
+    },
+    "LockedModel": {
+      "additionalProperties": false,
+      "properties": {
+        "advertised_context_length": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Advertised Context Length"
+        },
+        "digest": {
+          "minLength": 8,
+          "title": "Digest",
+          "type": "string"
+        },
+        "quantization": {
+          "minLength": 2,
+          "title": "Quantization",
+          "type": "string"
+        },
+        "slot": {
+          "enum": [
+            "model_1",
+            "model_2",
+            "model_3"
+          ],
+          "title": "Slot",
+          "type": "string"
+        },
+        "tag": {
+          "minLength": 2,
+          "title": "Tag",
+          "type": "string"
+        }
+      },
+      "required": [
+        "slot",
+        "tag",
+        "digest",
+        "quantization",
+        "advertised_context_length"
+      ],
+      "title": "LockedModel",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "change_policy": {
+      "minLength": 20,
+      "title": "Change Policy",
+      "type": "string"
+    },
+    "environment": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Environment",
+      "type": "object"
+    },
+    "experiment_version": {
+      "pattern": "^thesis-experiment-v[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "title": "Experiment Version",
+      "type": "string"
+    },
+    "frozen_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Frozen At"
+    },
+    "methodology": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Methodology",
+      "type": "object"
+    },
+    "models": {
+      "items": {
+        "$ref": "#/$defs/LockedModel"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Models",
+      "type": "array"
+    },
+    "private_artifacts": {
+      "items": {
+        "$ref": "#/$defs/LockedArtifact"
+      },
+      "minItems": 1,
+      "title": "Private Artifacts",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "experiment-lock-v1.0.0",
+      "enum": [
+        "experiment-lock-v1.0.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "static_artifacts": {
+      "items": {
+        "$ref": "#/$defs/LockedArtifact"
+      },
+      "minItems": 1,
+      "title": "Static Artifacts",
+      "type": "array"
+    },
+    "status": {
+      "enum": [
+        "template",
+        "frozen"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "experiment_version",
+    "status",
+    "change_policy",
+    "static_artifacts",
+    "private_artifacts",
+    "models",
+    "environment",
+    "methodology"
+  ],
+  "title": "ExperimentLock",
+  "type": "object"
+}

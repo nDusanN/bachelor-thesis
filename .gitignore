@@ -2,8 +2,7 @@
 __pycache__/
 *.pyc
 .env
-experiments/results/*.csv
-experiments/results/*.jsonl
+experiments/results/**
 !experiments/results/.gitkeep
 .ipynb_checkpoints/
 .DS_Store

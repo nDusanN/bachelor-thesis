@@ -1,0 +1,119 @@
+# Odbrana — jednolistni podsetnik
+
+## Priča za 60 sekundi
+
+„Rad poredi tri lokalna LLM-a kao reviewere Python studentskog koda. RQ1 meri
+razliku modela pod istim raw/zero-shot uslovom; RQ2 upareno poredi zero-shot i
+few-shot; RQ3 upareno poredi raw i statički obogaćen ulaz. Ne koristim pun
+faktorijal: redukcija konteksta je samo fokusirana stress ablation. Referenca je
+LLM-assisted, zamrznuta i odvojena od evaluiranih izlaza. Primarno prijavljujem
+issue-level micro/macro precision, recall i F1; dodatno severity, localization i
+clean FPR. Svi pozivi imaju iste eksplicitne decoding uslove, counterbalanced
+redosled i numerisane originalne linije. Immutable manifest i atomski task
+zapisi čuvaju raw odgovor, parsed predikciju, hash-eve, modele, hardver i vreme.
+Nejasno matching uparivanje ne postaje automatski TP, već zahteva zabeleženu
+ljudsku odluku. Statistika je paired bootstrap + Wilcoxon + Holm + effect size.”
+
+## Brojevi koje treba znati
+
+| Stavka | Vrednost |
+|---|---:|
+| Scored benchmark | 200 programa |
+| Kalibracioni skup | 15 disjunktnih programa |
+| Model slotovi | 3 |
+| RQ1 / RQ2 / RQ3 ćelije | 3 / 6 / 6 |
+| Context ablation | 2 ćelije, `model_1`, samo `context_stress` |
+| Stability subset | 20 uzoraka × 3 ponavljanja × 3 modela |
+| Bootstrap | 10.000 resamplova, 95% interval |
+| Glavna metrika | issue-level micro F1 |
+
+## Rečenice za ključne odbrane
+
+- **Zašto lokalno?** Privatnost studentskog koda, kontrola runtime-a i
+  reproduktivno merenje bez promene udaljenog API modela.
+- **Zašto nije ground truth?** Referenca je LLM-assisted reference dataset sa
+  nezavisnim critic/adjudication koracima i slepim ljudskim auditom; naziv ne
+  preuveličava epistemološku sigurnost.
+- **Zašto temperature 0 nije dovoljna?** Runtime može i dalje varirati; zato
+  postoji poseban stability subset i beleži se repeatability.
+- **Zašto micro i macro?** Micro meri sve probleme zajedno; macro daje jednaku
+  težinu programima i pokazuje heterogenost.
+- **Zašto Wilcoxon?** Isti uzorci su na obe strane, F1 nije normalan, pa je
+  upareni neparametarski test prikladniji.
+- **Zašto Holm?** Više planiranih testova mora kontrolisati family-wise grešku.
+- **Zašto ne LLM judge?** Nije dovoljno auditabilan kao jedini matcher;
+  automatika koristi kategoriju/lokaciju/simbol, a čovek rešava samo nejasne
+  parove.
+- **Šta je izvor istine?** `manifest.json` + `records/TASK-*.json`; CSV je
+  izvedeni prikaz.
+- **Kako sprečavaš HARKing/metodološku promenu posle rezultata?** Scored runner
+  zahteva frozen experiment-lock koji unapred hashira prompt, schema-e,
+  preprocessore, matricu, matcher, statistiku i plan tabela/figura.
+- **Šta se desi sa lošim JSON-om?** Raw izlaz se atomski sačuva, run se
+  zaustavlja i nema praznog success fallback-a.
+- **Kako sprečavaš context bias?** Isti limiti i decoding; overflow se eksplicitno
+  i upareno isključuje, bez tihog skraćivanja.
+- **Zašto Azure?** Tek kao fallback posle identičnog hardware smoke-a i p90
+  procene. Konačna matrica ostaje na jednom fiksnom SKU/runtime-u.
+
+## Tačna pitanja koja komisija može postaviti
+
+1. **„Zašto niste uradili pun faktorijal svih modela, promptova i
+   preprocessora?”** — Zato što tri RQ traže tri planirana glavna efekta; pun
+   faktorijal bi povećao trošak i multiplicitet bez opravdane hipoteze.
+2. **„Kako dokazujete da je poređenje modela fer?”** — Isti ulaz, schema,
+   decoding, context budget i raspored; tačan tag/digest i stvarni tokeni su u
+   manifestu.
+3. **„Da li seed i temperatura nula garantuju determinizam?”** — Ne apsolutno;
+   zato merim stabilnost kroz tri ponavljanja na unapred determinisanom poduzorku.
+4. **„Zašto je redosled counterbalanced, a ne samo randomizovan?”** — Rotacija
+   eksplicitno raspoređuje svaku varijantu po pozicijama i smanjuje time/thermal
+   confounding, dok seed čuva reproduktivnost.
+5. **„Šta radite kada prompt ne stane u kontekst?”** — Nema skrivenog truncation-a;
+   uzorak se sa razlogom isključuje iz obe strane uparenog poređenja.
+6. **„Kako znate da prediction i reference issue predstavljaju isti problem?”**
+   — Deterministički kandidat koristi kategoriju i lokaciju/simbol; nejasan par
+   zahteva auditabilnu ljudsku odluku.
+7. **„Zašto je micro F1 glavna metrika?”** — Direktno meri ukupnu issue-level
+   detekciju; macro F1 i clean FPR sprečavaju jednostrano tumačenje.
+8. **„Zašto ne koristite accuracy?”** — Dominacija čistih uzoraka može dati visok
+   accuracy iako model propušta defekte; precision/recall/F1 razdvajaju greške.
+9. **„Kako tretirate program bez predikcije i bez referentnog problema?”** —
+   Kao ispravan clean rezultat sa per-sample P/R/F1 = 1, uz posebno prijavljen
+   clean FPR.
+10. **„Zašto bootstrap i Wilcoxon zajedno?”** — Bootstrap daje interval i
+    veličinu razlike; Wilcoxon testira uparenu distribuciju rangova. To su
+    komplementarni, ne duplirani rezultati.
+11. **„Šta znači nesignifikantan rezultat?”** — Nema dovoljno dokaza za razliku;
+    ne znači da su metode ekvivalentne.
+12. **„Kako rešavate multiple comparisons?”** — Holm step-down korekcijom unutar
+    unapred definisane porodice kontrasta.
+13. **„Kako nastavljate run posle nestanka struje?”** — Resume učitava atomske
+    task zapise i nastavlja samo nedovršene zadatke ako svi manifest hash-evi i
+    runtime/model podaci ostanu isti.
+14. **„Može li retry sakriti nestabilnost modela?”** — Automatski retry važi samo
+    za transport; nevažeći model output se čuva i zahteva ručnu odluku.
+15. **„Koja je najveća pretnja validnosti?”** — LLM-assisted referenca i jedan
+    ETF corpus ograničavaju construct/external validity; zato zaključci ostaju
+    vezani za ovaj protokol i domen.
+16. **„Kako garantujete da few-shot nije data leakage?”** — Primeri moraju biti
+    iz zasebnog 15-programskog calibration pool-a; preflight odbija isti
+    `sample_id` ili SHA-256 kao u scored benchmark-u.
+17. **„Zašto exact localization može biti nepravedan?”** — Semantički tačan
+    nalaz može navesti susednu liniju; zato ga prijavljujem kao strogu sekundarnu,
+    ne glavnu detekcionu metriku.
+18. **„Kako bi se rad ponovio na drugom računaru?”** — Isti commit, privatni
+    artefakti sa istim hash-evima, exact model tags/digests i config; razlike u
+    hardveru/Ollama verziji ostaju vidljive i latency se ne poredi kao da su iste.
+19. **„Zašto niste samo koristili MacBook?”** — Kontrolni llama3 test je prešao
+    šest minuta i izazvao 4.15 GB swap-a; finalni izbor se zato donosi tek posle
+    identičnog short/medium/long smoke-a sa zabeleženim offload-om.
+20. **„Da li Spot i on-demand rezultati mogu u istu tabelu?”** — Ne. Spot je
+    cost/reliability izbor; svi finalni upareni uslovi koriste jedan fiksni
+    SKU/runtime i isti acquisition režim.
+21. **„Kako dokazujete da odluke nisu menjane posle uvida u rezultate?”** —
+    Finalizovani i commit-ovani experiment-lock je content-addressed; mismatch
+    blokira preflight, a suštinska promena zahteva novu verziju i rerun.
+
+Detaljna obrazloženja i kompromisi su u
+[dnevniku odluka](odluke-arhitektura-eksperiment.md).

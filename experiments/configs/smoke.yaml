@@ -1,0 +1,41 @@
+schema_version: experiment-config-v1.1.0
+name: smoke_three_models
+research_question: SMOKE
+description: Public three-sample smoke run for model and latency preflight.
+samples_path: data/samples
+references_path: data/reference_annotations
+expected_sample_count: 3
+evaluation_scopes: [core]
+output_dir: experiments/results/smoke_three_models
+prompt_version: evaluation-review-v1.0.0
+evaluator_version: deterministic-matcher-v1.0.0
+model_slots:
+  model_1: ${OLLAMA_MODEL_1}
+  model_2: ${OLLAMA_MODEL_2}
+  model_3: ${OLLAMA_MODEL_3}
+decoding:
+  temperature: 0.0
+  seed: 42
+  num_ctx: 8192
+  num_predict: 1536
+  top_k: 40
+  top_p: 0.9
+  min_p: 0.0
+  repeat_penalty: 1.1
+context:
+  max_source_chars: 18000
+  max_prompt_chars: 24000
+  overflow_policy: exclude
+execution:
+  repetitions: 1
+  warmup_runs: 1
+  sample_timeout_s: 180
+  transport_retries: 2
+  retry_backoff_s: 1
+  checkpoint_every: 1
+  order: counterbalanced
+  order_seed: 20260830
+variants:
+  - {name: smoke_model_1, model_slot: model_1, preprocess: raw, prompt: zero_shot}
+  - {name: smoke_model_2, model_slot: model_2, preprocess: raw, prompt: zero_shot}
+  - {name: smoke_model_3, model_slot: model_3, preprocess: raw, prompt: zero_shot}

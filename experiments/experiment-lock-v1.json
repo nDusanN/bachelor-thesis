@@ -1,0 +1,439 @@
+{
+  "schema_version": "experiment-lock-v1.0.0",
+  "experiment_version": "thesis-experiment-v1.0.0",
+  "status": "template",
+  "frozen_at": null,
+  "change_policy": "After status=frozen, any substantive change to a locked artifact, model, condition, exclusion rule, metric, statistical test, runtime, or output contract requires a new experiment_version and rerunning every affected condition. No methodological choice may be changed after inspecting scored predictions or results.",
+  "static_artifacts": [
+    {
+      "name": "prediction_schema",
+      "path": "schemas/review-prediction-v1.schema.json",
+      "sha256": "898c097c641223c00b95b1fa3a15db739f5053c3b5b3c47fe414b746d19b031d",
+      "purpose": "model output contract"
+    },
+    {
+      "name": "reference_schema",
+      "path": "schemas/reference-annotation-v1.schema.json",
+      "sha256": "b16102c8b9982609b36f9434cb8dee61c37a0e28248afc68c5553a3d119eea1f",
+      "purpose": "frozen reference contract"
+    },
+    {
+      "name": "experiment_config_schema",
+      "path": "schemas/experiment-config-v1.schema.json",
+      "sha256": "7e7ca90c13df157fdad50839cf657b3f890864edf546f0f89e340a534d521131",
+      "purpose": "experiment configuration contract"
+    },
+    {
+      "name": "experiment_lock_schema",
+      "path": "schemas/experiment-lock-v1.schema.json",
+      "sha256": "bb9e7247750ae2837a59b48700c36f06d3b1279d7fc0f4c2f401e075dd9a649d",
+      "purpose": "pre-results freeze contract"
+    },
+    {
+      "name": "run_manifest_schema",
+      "path": "schemas/run-manifest-v1.schema.json",
+      "sha256": "9467798404da92dcd265e815149748eac13ba29640fb88edad88152deef488d2",
+      "purpose": "immutable run provenance contract"
+    },
+    {
+      "name": "run_record_schema",
+      "path": "schemas/run-record-v1.schema.json",
+      "sha256": "fb8f6a855b22bfa7808d51d2af49a6376578c5f8e47de507989b049ee9a9f409",
+      "purpose": "raw and parsed output layout"
+    },
+    {
+      "name": "match_adjudication_schema",
+      "path": "schemas/match-adjudication-v1.schema.json",
+      "sha256": "b3d6a7aa4b071792fbd1ea2c28ffb3226cbb044404de7d80d016614d62e4f687",
+      "purpose": "ambiguous-match decision contract"
+    },
+    {
+      "name": "taxonomy_and_severity",
+      "path": "src/reviewer/schemas/common.py",
+      "sha256": "09b1fad6976d3fd6be76e6d266482c9d3b02206306a9e08f237e59f8e5d0ce72",
+      "purpose": "taxonomy and severity definitions"
+    },
+    {
+      "name": "experiment_lock_model",
+      "path": "src/reviewer/schemas/lock.py",
+      "sha256": "9f732062ec6f0d64fa29c3db5f54c5536ecfa9b15066d46bedfdc1ee13da3f3a",
+      "purpose": "freeze validation implementation"
+    },
+    {
+      "name": "run_contract_model",
+      "path": "src/reviewer/schemas/run.py",
+      "sha256": "da6e916ca9f9149a37d8487e79d4a548b9cadad51a0f0fcd72679348e945cd2f",
+      "purpose": "manifest and task validation implementation"
+    },
+    {
+      "name": "prediction_model",
+      "path": "src/reviewer/schemas/prediction.py",
+      "sha256": "0d4c684b3c703e3f8ec0b0cfe6d1dbac1c59cb42477d35d7c6c8355a1d4432df",
+      "purpose": "prediction validation implementation"
+    },
+    {
+      "name": "reference_model",
+      "path": "src/reviewer/schemas/reference.py",
+      "sha256": "2de833bf34c32c5e42d0e6a4ef50c0439c783bef60ee9ca552232de06daa021a",
+      "purpose": "reference validation implementation"
+    },
+    {
+      "name": "zero_shot_system_prompt",
+      "path": "prompts/system_prompt.txt",
+      "sha256": "ec8cdf19c519372d99dfb3f7437bb9bb063efc60fc340d7e988d20114433a7bb",
+      "purpose": "exact evaluated system prompt"
+    },
+    {
+      "name": "zero_shot_builder",
+      "path": "src/reviewer/prompting/zero_shot.py",
+      "sha256": "5a208af3201b91832b0b48a8408964d1be3a92411b8030546ca2b8a5c4762c4f",
+      "purpose": "exact zero-shot user prompt"
+    },
+    {
+      "name": "few_shot_builder",
+      "path": "src/reviewer/prompting/few_shot.py",
+      "sha256": "fcf8c7bdd2b9238e937067303a8a71d0cc6e9e05416e23fe1b2e1ed071df9db5",
+      "purpose": "exact calibration-only few-shot prompt"
+    },
+    {
+      "name": "prompt_registry",
+      "path": "src/reviewer/prompting/__init__.py",
+      "sha256": "b73f4235eba7f03bdfa0ae066d8ef3766ffb5489462ff0cf078b21b2b5f3e537",
+      "purpose": "prompt name to implementation dispatch"
+    },
+    {
+      "name": "calibration_manifest",
+      "path": "prompts/calibration_pool/manifest.json",
+      "sha256": "3568e26d3f8137c5e8acb8eda9297d2ba22226fab2c5f21cede3ee0e087ea701",
+      "purpose": "frozen calibration split declaration"
+    },
+    {
+      "name": "configuration_model",
+      "path": "src/reviewer/config.py",
+      "sha256": "66d7c297bb6622860f35e7df38ef6b4f18fe2b8756bf56b9344339393584e9e8",
+      "purpose": "condition and execution validation"
+    },
+    {
+      "name": "dataset_loader",
+      "path": "src/reviewer/dataset.py",
+      "sha256": "421c331bce2f530aad3054b16597f5b476a3a644309d1024c23b5072fc9a7b81",
+      "purpose": "split, hash, syntax, and reference checks"
+    },
+    {
+      "name": "raw_preprocessor",
+      "path": "src/reviewer/preprocessing/raw.py",
+      "sha256": "65e49c2973e3b36b0c61d601deac974c7ed5b846d9c934faf7569d00b8ef987b",
+      "purpose": "numbered raw source treatment"
+    },
+    {
+      "name": "static_preprocessor",
+      "path": "src/reviewer/preprocessing/static_analysis.py",
+      "sha256": "caf358a82985a25f2e2875bf5fadb03aec81497d37b59293f384915087b6c56e",
+      "purpose": "AST and pylint treatment"
+    },
+    {
+      "name": "static_pylint_config",
+      "path": "experiments/pylint-static.ini",
+      "sha256": "e6ec9c46efe9f3f06f28eb6f9574a7e13d0374799a814875f2d98160da67993f",
+      "purpose": "pinned pylint behavior"
+    },
+    {
+      "name": "context_reduction",
+      "path": "src/reviewer/preprocessing/context_reduction.py",
+      "sha256": "c50979b21f4c99ea99d0a934f933e3c0a92299f62270d0a02ccd58788bcf6837",
+      "purpose": "optional coordinate-preserving ablation"
+    },
+    {
+      "name": "preprocessor_registry",
+      "path": "src/reviewer/preprocessing/__init__.py",
+      "sha256": "c47355deb7724e91ce7b7361e3ad4aa85d6e64094b84953f33515b6845a5cc75",
+      "purpose": "preprocessor versions and metadata"
+    },
+    {
+      "name": "ollama_client",
+      "path": "src/reviewer/ollama_client.py",
+      "sha256": "46d823ba5009b5582ae181684e543de493bb49259301d31811c6c2878dea7bd0",
+      "purpose": "transport, retry, and placement behavior"
+    },
+    {
+      "name": "review_runner",
+      "path": "src/reviewer/reviewer.py",
+      "sha256": "9b8830f98d4e617a0df6fb636271f2195eb5bc3ce41b6a385200ee9e1e09505d",
+      "purpose": "prompt budget and prediction validation"
+    },
+    {
+      "name": "batch_runner",
+      "path": "src/reviewer/experiment.py",
+      "sha256": "a78125a48a2ba77d77389e10b4ec28e30ac066ac5ec5c4fd6076243390448c8e",
+      "purpose": "timeout, checkpoint, resume, and output behavior"
+    },
+    {
+      "name": "preflight",
+      "path": "src/reviewer/preflight.py",
+      "sha256": "5df0a8295d8fb3c0b2ade23018f09a1705a86c5cce38704df3886fd8922c2cf3",
+      "purpose": "dataset, model, environment, and schedule validation"
+    },
+    {
+      "name": "experiment_lock_verifier",
+      "path": "src/reviewer/experiment_lock.py",
+      "sha256": "51402e5d87360d9dae6faf615656777730188e035d2067be4254a59b93c847ed",
+      "purpose": "freeze creation and mismatch checks"
+    },
+    {
+      "name": "artifact_store",
+      "path": "src/reviewer/artifacts.py",
+      "sha256": "db4b9695f13b0ac87c7338dfae6fd10d4ce0992ee27420a045ef27a2e226de50",
+      "purpose": "atomic output persistence"
+    },
+    {
+      "name": "matcher_metrics",
+      "path": "src/reviewer/evaluation/metrics.py",
+      "sha256": "9e0f5b0136688409f2774925a61ca55334008ffbc2da0e9e821f020a3c208a25",
+      "purpose": "deterministic matcher and issue metrics"
+    },
+    {
+      "name": "evaluation_registry",
+      "path": "src/reviewer/evaluation/__init__.py",
+      "sha256": "09d45288494899de1b263b41f1d26ff0db22449ed977e162d9a9908e3f687288",
+      "purpose": "evaluator export dispatch"
+    },
+    {
+      "name": "operational_metrics",
+      "path": "src/reviewer/evaluation/operational.py",
+      "sha256": "bcdb643b7f038f4f3911a6331ed345fe64170494693f960c14532492f4be08f9",
+      "purpose": "validity and repeatability metrics"
+    },
+    {
+      "name": "statistical_tests",
+      "path": "src/reviewer/evaluation/statistics.py",
+      "sha256": "99804e9467eec02aa79d637949e76e4b79a014a1b7cdbadf6f873be026972c84",
+      "purpose": "bootstrap, Wilcoxon, Holm, and effect sizes"
+    },
+    {
+      "name": "final_analysis",
+      "path": "src/reviewer/analysis.py",
+      "sha256": "793adc073248bce2eae606a75d369e2313afe023a1a72b4bdb563ef3b99001db",
+      "purpose": "final table computation"
+    },
+    {
+      "name": "execution_estimator",
+      "path": "src/reviewer/estimation.py",
+      "sha256": "99e574750b46a62128cb48964b1a4f2cb1a5e076e43d7a0a1a626841a6810b07",
+      "purpose": "p50 and p90 runtime/cost estimator"
+    },
+    {
+      "name": "analysis_spec",
+      "path": "experiments/analysis-spec-v1.yaml",
+      "sha256": "f5de99593a3938dbfb3c6260488e1c59bc9a6627b6bb0c2c940551460c24245b",
+      "purpose": "predeclared tables and figures"
+    },
+    {
+      "name": "rq1_config",
+      "path": "experiments/configs/rq1_model_comparison.yaml",
+      "sha256": "ee9d4dea6c114207e6d34fbdf280d8454823741c3619500be000bf5e7308b612",
+      "purpose": "RQ1 condition matrix"
+    },
+    {
+      "name": "rq2_config",
+      "path": "experiments/configs/rq2_zero_vs_few.yaml",
+      "sha256": "aba75672a251c3080f01a4ae14eeb8168f509704a52087ef318208739798c9df",
+      "purpose": "RQ2 condition matrix"
+    },
+    {
+      "name": "rq3_config",
+      "path": "experiments/configs/rq3_raw_vs_static.yaml",
+      "sha256": "6b10ce99d4309b5c9d82aafcfb97cc8eed22ee4b5f054140d9794b8d9c853c27",
+      "purpose": "RQ3 condition matrix"
+    },
+    {
+      "name": "stability_config",
+      "path": "experiments/configs/stability_subset.yaml",
+      "sha256": "70a2db2a0166a293f5bf83199f00f88fbfc365b057c9acf2304966b5b421a012",
+      "purpose": "repeatability subset and repetitions"
+    },
+    {
+      "name": "ablation_config",
+      "path": "experiments/configs/ablation_context_reduction.yaml",
+      "sha256": "ac947489892ff0333a68c540fdd1320684c8f3badcfaf6b13f3a4a86e46c1b75",
+      "purpose": "focused context-reduction ablation"
+    },
+    {
+      "name": "dependencies",
+      "path": "requirements.txt",
+      "sha256": "272b4160a74282d612cb3e984ff1906040104f688fe21ebcd03da7cb8a70630d",
+      "purpose": "pinned direct tool and runtime versions"
+    },
+    {
+      "name": "schema_registry",
+      "path": "src/reviewer/schemas/__init__.py",
+      "sha256": "f5f9db491090b48c71c2a2a59391b3e47942b7a576095a40852fe6076e5be6a3",
+      "purpose": "runtime schema export dispatch"
+    },
+    {
+      "name": "evaluation_protocol",
+      "path": "docs/methodology/evaluation.md",
+      "sha256": "2eefb33efef74cd0bdcd0d071704ade95bccfc7cbdfe0cf5985a73b0f37291c1",
+      "purpose": "human-readable frozen evaluation protocol"
+    },
+    {
+      "name": "reference_protocol",
+      "path": "docs/methodology/reference-annotation.md",
+      "sha256": "d28f07422c11d3aaddf3abc6e82cd53ccb70cf87e402543d4bd384e278eb5419",
+      "purpose": "human-readable reference construction protocol"
+    }
+  ],
+  "private_artifacts": [
+    {
+      "name": "benchmark",
+      "path": "data/dataset/raw/samples.jsonl",
+      "sha256": "UNRESOLVED_BENCHMARK",
+      "purpose": "exact benchmark split and order"
+    },
+    {
+      "name": "final_reference",
+      "path": "data/dataset/adjudicated/reference-v1.jsonl",
+      "sha256": "UNRESOLVED_FINAL_REFERENCE",
+      "purpose": "final frozen reference file"
+    },
+    {
+      "name": "calibration_pool",
+      "path": "data/dataset/calibration/samples.jsonl",
+      "sha256": "UNRESOLVED_CALIBRATION_POOL",
+      "purpose": "disjoint calibration-only pool"
+    },
+    {
+      "name": "few_shot_exemplars",
+      "path": "data/dataset/calibration/few_shot_examples.jsonl",
+      "sha256": "UNRESOLVED_FEW_SHOT_EXEMPLARS",
+      "purpose": "fixed few-shot exemplars"
+    }
+  ],
+  "models": [
+    {
+      "slot": "model_1",
+      "tag": "${OLLAMA_MODEL_1}",
+      "digest": "UNRESOLVED_MODEL_1_DIGEST",
+      "quantization": "UNRESOLVED_MODEL_1_QUANTIZATION",
+      "advertised_context_length": "UNRESOLVED_MODEL_1_CONTEXT_LENGTH"
+    },
+    {
+      "slot": "model_2",
+      "tag": "${OLLAMA_MODEL_2}",
+      "digest": "UNRESOLVED_MODEL_2_DIGEST",
+      "quantization": "UNRESOLVED_MODEL_2_QUANTIZATION",
+      "advertised_context_length": "UNRESOLVED_MODEL_2_CONTEXT_LENGTH"
+    },
+    {
+      "slot": "model_3",
+      "tag": "${OLLAMA_MODEL_3}",
+      "digest": "UNRESOLVED_MODEL_3_DIGEST",
+      "quantization": "UNRESOLVED_MODEL_3_QUANTIZATION",
+      "advertised_context_length": "UNRESOLVED_MODEL_3_CONTEXT_LENGTH"
+    }
+  ],
+  "environment": {
+    "runtime": "UNRESOLVED_FINAL_RUNTIME"
+  },
+  "methodology": {
+    "condition_matrix": {
+      "RQ1": {
+        "scheduled_cells": 3,
+        "definition": "3 model slots x raw zero-shot"
+      },
+      "RQ2": {
+        "scheduled_cells": 6,
+        "definition": "3 model slots x zero/few-shot"
+      },
+      "RQ3": {
+        "scheduled_cells": 6,
+        "definition": "3 model slots x raw/static"
+      },
+      "ABLATION": {
+        "scheduled_cells": 2,
+        "definition": "model_1 raw/context_reduction on context_stress only"
+      },
+      "baseline_overlap": {
+        "distinct_primary_condition_definitions": 9,
+        "scheduled_primary_cells": 15,
+        "rq2_zero_cells_duplicate_rq1_definition": 3,
+        "rq3_raw_cells_duplicate_rq1_definition": 3,
+        "policy": "Baselines are reacquired inside RQ2/RQ3 to preserve a contemporaneous paired schedule; they are not counted as new methodological conditions."
+      }
+    },
+    "repetitions": {
+      "primary": 1,
+      "stability_subset": 20,
+      "stability_repetitions": 3,
+      "selection_seed": 20260830
+    },
+    "execution": {
+      "warmup_runs_per_variant": 1,
+      "order": "counterbalanced",
+      "order_seed": 20260830,
+      "timeout_seconds": 300,
+      "transport_retries": 2,
+      "retry_backoff_seconds": 1,
+      "resume": "exact-manifest-only"
+    },
+    "context": {
+      "num_ctx": 8192,
+      "num_predict": 1536,
+      "max_source_chars": 18000,
+      "max_prompt_chars": 24000,
+      "overflow_policy": "paired-exclusion",
+      "hidden_truncation": "forbidden"
+    },
+    "matching": {
+      "version": "deterministic-matcher-v1.0.0",
+      "automatic": "normalized category plus unique overlapping location without symbol conflict",
+      "ambiguous": "recorded human adjudication with one-to-one constraint"
+    },
+    "metrics": {
+      "primary": [
+        "issue_micro_precision",
+        "issue_micro_recall",
+        "issue_micro_f1",
+        "issue_macro_precision",
+        "issue_macro_recall",
+        "issue_macro_f1"
+      ],
+      "headline": "issue_micro_f1",
+      "secondary": [
+        "severity_accuracy",
+        "exact_localization_accuracy",
+        "verified_clean_false_positive_rate"
+      ],
+      "operational": [
+        "json_validity",
+        "schema_validity",
+        "latency",
+        "prompt_tokens",
+        "completion_tokens",
+        "throughput",
+        "repeatability_jaccard",
+        "issue_count_variation"
+      ]
+    },
+    "statistics": {
+      "bootstrap": {
+        "confidence": 0.95,
+        "resamples": 10000,
+        "seed": 20260820,
+        "unit": "paired_sample"
+      },
+      "test": "two-sided paired Wilcoxon signed-rank on per-sample F1",
+      "correction": "Holm step-down within predeclared contrast family",
+      "effect_size": "matched-pairs rank-biserial correlation"
+    },
+    "outputs": {
+      "source_of_truth": "immutable manifest plus atomic per-task JSON records",
+      "derived": [
+        "records.jsonl",
+        "metrics.csv",
+        "summary.json"
+      ],
+      "invalid_output": "persist raw response and fail closed"
+    },
+    "resolved_subsets": "UNRESOLVED_FINAL_REFERENCE_SUBSETS"
+  }
+}

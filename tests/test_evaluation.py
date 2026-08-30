@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-import copy
 import json
 from pathlib import Path
+
+import pytest
 
 from src.reviewer.evaluation import (
     PairAdjudication,
     aggregate_results,
+    bootstrap_aggregate_metrics,
     evaluate_run,
 )
 from src.reviewer.schemas import ReviewResult
@@ -141,6 +143,8 @@ def test_symbol_only_candidate_remains_ambiguous():
     assert len(result.ambiguous_pairs) == 1
     assert result.ambiguous_pairs[0].symbol_match
     assert not result.ambiguous_pairs[0].line_overlap
+    with pytest.raises(ValueError, match="ambiguous"):
+        aggregate_results([result])
 
 
 def test_aggregate_metrics_include_verified_clean_false_positive_rate():
@@ -166,3 +170,10 @@ def test_aggregate_metrics_include_verified_clean_false_positive_rate():
     assert aggregate.macro_f1 == 0.5
     assert aggregate.clean_sample_false_positive_rate == 1.0
     assert aggregate.clean_control_count == 1
+    intervals = bootstrap_aggregate_metrics(
+        [defective, clean],
+        resamples=1_000,
+        seed=11,
+    )
+    assert intervals["micro_f1"].estimate == aggregate.micro_f1
+    assert intervals["macro_f1"].lower <= intervals["macro_f1"].upper

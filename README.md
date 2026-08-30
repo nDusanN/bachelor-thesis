@@ -1,41 +1,49 @@
 # Local LLM Python Code Reviewer Benchmark
 
-Bachelor's-thesis research platform for evaluating three local Ollama models as
-reviewers of Python student programs. The repository contains code, schemas,
-frozen prompts, experiment configuration, and methodology documentation. It
-does **not** contain the private student corpus or generated private
-annotations.
+Bachelor's-thesis platform for evaluating three local Ollama model slots as
+reviewers of Python student programs. The repository contains the versioned
+runner, frozen scientific contracts, public smoke fixtures, experiment matrix,
+and analysis utilities. It does **not** contain restricted student code or
+private annotations.
 
-## Research design
+## Frozen research design
 
-The scored benchmark contains 200 unique, syntactically valid programs. A
-separate 15-program calibration pool is selected from otherwise unused private
-Drive submissions. SHA-256 disjointness is mandatory.
+| Question | Cells | Fixed controls |
+|---|---:|---|
+| RQ1: model comparison | 3 | raw input, zero-shot |
+| RQ2: prompting | 6 | zero-shot vs calibration-only few-shot, paired by model |
+| RQ3: static context | 6 | raw vs AST/pylint-enhanced, paired by model |
+| Focused ablation | 2 | raw vs coordinate-preserving reduction on `model_1` only |
 
-| Question | Comparison | Frozen controls |
-|---|---|---|
-| RQ1 | Three local models | raw input, zero-shot prompt |
-| RQ2 | Zero-shot vs few-shot | same three models; examples only from calibration |
-| RQ3 | Raw vs static-analysis-enhanced input | same three models and zero-shot prompt |
-| Ablation | Full vs coordinate-preserving context reduction | one anchor model; context-stress samples |
+The committed configs use `${OLLAMA_MODEL_1}`, `${OLLAMA_MODEL_2}`, and
+`${OLLAMA_MODEL_3}`. Exact tags are intentionally not invented before hardware
+preflight. The context-reduction study is a focused stress analysis, not another
+factor in a full factorial design.
 
-This is not a 24-cell full factorial. Boilerplate reduction is a focused
-ablation rather than a fourth research dimension.
+Primary outcomes are issue-level micro/macro precision, recall, and F1.
+Secondary outcomes are exact severity agreement, exact localization, and
+verified-clean false-positive rate. Operational outcomes include JSON/schema
+validity, latency, token throughput, issue-count variation, and structured
+prediction repeatability.
 
-## Schema boundaries
+## Safety and reproducibility
 
-Three contracts are deliberately separate:
+Every real run:
 
-1. **Prediction:** compact model output with `issues` and non-scored
-   `quality_findings`.
-2. **Reference annotation:** rich internal issue records with stable IDs,
-   subtype, verification, specification dependency, confidence, and complete
-   Sol/Opus/adjudication provenance.
-3. **VS Code view model:** diagnostics and a derived verdict for the product
-   demo. It is never used as scientific ground truth.
+- validates one-to-one dataset/reference coverage, hashes, scopes, syntax, and
+  calibration/benchmark disjointness before Ollama is contacted;
+- requires exact installed model tags and never pulls a model;
+- creates a read-only `manifest.json` with Git, model digest (when exposed),
+  prompt/schema/preprocessor versions, decoding settings, data hashes, hardware,
+  runtime versions, timestamps, and the deterministic schedule;
+- writes each raw response and parsed prediction to an atomic per-task JSON
+  record before rebuilding convenience JSONL/CSV checkpoints;
+- excludes warm-ups from metrics, supports deterministic repetitions and
+  counterbalanced order, and resumes only against an identical manifest;
+- retries only transient transport/server failures and stops after persisting
+  any invalid JSON, schema, coordinate, context-budget, or evaluation failure.
 
-The reference artifact is called an **LLM-assisted reference dataset**, not
-purely human ground truth.
+No invalid response is converted into an empty successful prediction.
 
 ## VS Code demo adapter
 
@@ -53,96 +61,68 @@ feed interactive output into research evaluation. Consequential decisions and
 the defense cheat sheet are documented in Serbian Latin in
 [`apps/vscode-extension/docs/odluke-i-odbrana.md`](apps/vscode-extension/docs/odluke-i-odbrana.md).
 
-## Private data layout
-
-These paths are ignored by Git:
-
-```text
-data/dataset/raw/samples.jsonl                  # 200 scored programs
-data/dataset/calibration/samples.jsonl          # 15 disjoint programs
-data/dataset/calibration/few_shot_examples.jsonl
-data/dataset/annotations/*.jsonl                # stage outputs
-data/dataset/adjudicated/*.jsonl                 # frozen references
-experiments/results/*.jsonl                      # raw model outputs/candidates
-```
-
-Build both raw splits locally:
-
-```bash
-python scripts/dataset/build_raw_dataset.py \
-  --legacy archive/legacy/malformed-dataset.txt \
-  --drive-root "/private/path/to/drive-archive" \
-  --output data/dataset/raw/samples.jsonl \
-  --calibration-output data/dataset/calibration/samples.jsonl
-
-python scripts/dataset/validate_jsonl.py \
-  data/dataset/raw/samples.jsonl \
-  --expected-count 200 \
-  --disjoint-with data/dataset/calibration/samples.jsonl
-
-python scripts/dataset/validate_jsonl.py \
-  data/dataset/calibration/samples.jsonl \
-  --expected-count 15 \
-  --disjoint-with data/dataset/raw/samples.jsonl
-```
-
-Do not commit, publish, or send either split or generated annotations to an
-external service.
-
-## Architecture
-
-```text
-private sample + frozen reference
-              |
-              v
-preprocessor -> frozen prompt -> local Ollama model
-                                  |
-                                  v
-                       compact prediction schema
-                                  |
-                                  v
-        deterministic category + location/symbol matcher
-                    |                         |
-                    v                         v
-             final matches          ambiguous candidate pairs
-                                             |
-                                             v
-                                recorded semantic adjudication
-```
-
-Maintainability findings bypass the primary evaluator. The product adapter
-derives VS Code diagnostics and verdicts only after schema validation.
-
-## Development commands
+## Development check
 
 ```bash
 python -m pip install -r requirements.txt
 python scripts/export_schemas.py --check
+python scripts/experiment_lock.py verify --allow-unresolved
 python -m pytest -q
+python -m compileall -q src cli.py scripts tests
 ```
 
-Run a committed demo sample against a locally installed model:
+Offline validation of the public three-sample fixture does not require Ollama:
 
 ```bash
-python cli.py review data/samples/binary_search_buggy.py \
-  --model qwen2.5-coder:7b --preprocess raw --prompt zero_shot
+python cli.py run experiments/configs/smoke.yaml --dry-run
 ```
 
-Run an experiment after private references are available:
+Once exact local tags are selected, set them in `.env`, run online preflight,
+then execute the measured smoke:
 
 ```bash
-python cli.py run experiments/configs/rq1_model_comparison.yaml
+cp .env.example .env
+# Set OLLAMA_MODEL_1, OLLAMA_MODEL_2, and OLLAMA_MODEL_3 to exact installed tags.
+python cli.py preflight experiments/configs/smoke.yaml \
+  --output experiments/results/smoke-preflight.json
+python cli.py run experiments/configs/smoke.yaml
 ```
 
-The runner never pulls a missing model implicitly; frozen model versions must
-already be installed. Raw model output and ambiguous candidate pairs are
-written to ignored JSONL so the later semantic adjudication stage is auditable.
+See [the operator guide](docs/operator-guide.md) for frozen-data preflight,
+resume/retry handling, runtime estimation, full matrix commands, and artifact
+interpretation.
+
+Author-facing rationale is captured in the Serbian-Latin
+[decision log](docs/odluke-arhitektura-eksperiment.md) and
+[defense cheat sheet](docs/odbrana-cheat-sheet.md).
+The pre-results [experiment-freeze checklist](docs/checklista-zamrzavanja-eksperimenta.md)
+explains the machine-verifiable `experiment-lock-v1` gate.
+Matched local/Azure feasibility and cost operations are in the
+[hardware and Azure runbook](docs/hardware-and-azure-runbook.md).
+
+## Private data boundaries
+
+Restricted artifacts remain ignored:
+
+```text
+data/dataset/raw/samples.jsonl
+data/dataset/calibration/samples.jsonl
+data/dataset/calibration/few_shot_examples.jsonl
+data/dataset/annotations/*
+data/dataset/adjudicated/reference-v1.jsonl
+experiments/results/**
+```
+
+Do not commit, publish, or send these artifacts to an external service. The
+reference artifact is an **LLM-assisted reference dataset**, not purely human
+ground truth. Prediction, reference-annotation, and product-view schemas remain
+separate; maintainability findings never enter primary issue scoring.
 
 ## Methodology
 
+- [Evaluation and experiment protocol](docs/methodology/evaluation.md)
 - [Reference annotation protocol](docs/methodology/reference-annotation.md)
 - [Post-pilot v1.1 freeze report](docs/methodology/calibration-freeze-v1.1.md)
-- [Evaluation and experiment protocol](docs/methodology/evaluation.md)
 - [Private dataset card](data/dataset/DATASET_CARD.md)
 
 The calibration pilot must finish and freeze the guidelines/prompts before any

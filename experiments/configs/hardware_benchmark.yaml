@@ -1,0 +1,48 @@
+schema_version: experiment-config-v1.1.0
+name: hardware_benchmark
+research_question: SMOKE
+description: >
+  Cross-machine feasibility benchmark on one deterministic eligible short,
+  medium, and long sample. Scientific latency comparisons still require one
+  fixed hardware/software environment.
+samples_path: data/dataset/calibration/samples.jsonl
+references_path: null
+score_predictions: false
+expected_sample_count: 15
+sample_selection: length_stratified
+sample_limit: 3
+sample_selection_seed: 20260830
+evaluation_scopes: [core, context_stress]
+output_dir: experiments/results/hardware_benchmark
+prompt_version: evaluation-review-v1.0.0
+evaluator_version: deterministic-matcher-v1.0.0
+model_slots:
+  model_1: ${OLLAMA_MODEL_1}
+  model_2: ${OLLAMA_MODEL_2}
+  model_3: ${OLLAMA_MODEL_3}
+decoding:
+  temperature: 0.0
+  seed: 42
+  num_ctx: 8192
+  num_predict: 1536
+  top_k: 40
+  top_p: 0.9
+  min_p: 0.0
+  repeat_penalty: 1.1
+context:
+  max_source_chars: 18000
+  max_prompt_chars: 24000
+  overflow_policy: exclude
+execution:
+  repetitions: 1
+  warmup_runs: 1
+  sample_timeout_s: 900
+  transport_retries: 2
+  retry_backoff_s: 1
+  checkpoint_every: 1
+  order: counterbalanced
+  order_seed: 20260830
+variants:
+  - {name: hardware_model_1, model_slot: model_1, preprocess: raw, prompt: zero_shot}
+  - {name: hardware_model_2, model_slot: model_2, preprocess: raw, prompt: zero_shot}
+  - {name: hardware_model_3, model_slot: model_3, preprocess: raw, prompt: zero_shot}

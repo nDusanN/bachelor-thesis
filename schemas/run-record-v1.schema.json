@@ -1,0 +1,871 @@
+{
+  "$defs": {
+    "CandidatePairSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "line_overlap": {
+          "title": "Line Overlap",
+          "type": "boolean"
+        },
+        "prediction_id": {
+          "title": "Prediction Id",
+          "type": "string"
+        },
+        "reference_issue_id": {
+          "title": "Reference Issue Id",
+          "type": "string"
+        },
+        "symbol_conflict": {
+          "title": "Symbol Conflict",
+          "type": "boolean"
+        },
+        "symbol_match": {
+          "title": "Symbol Match",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "prediction_id",
+        "reference_issue_id",
+        "line_overlap",
+        "symbol_match",
+        "symbol_conflict"
+      ],
+      "title": "CandidatePairSnapshot",
+      "type": "object"
+    },
+    "EvaluationSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "ambiguous_candidate_pairs": {
+          "items": {
+            "$ref": "#/$defs/CandidatePairSnapshot"
+          },
+          "title": "Ambiguous Candidate Pairs",
+          "type": "array"
+        },
+        "f1": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "F1",
+          "type": "number"
+        },
+        "fn": {
+          "minimum": 0,
+          "title": "Fn",
+          "type": "integer"
+        },
+        "fp": {
+          "minimum": 0,
+          "title": "Fp",
+          "type": "integer"
+        },
+        "localization_accuracy": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Localization Accuracy",
+          "type": "number"
+        },
+        "match_final": {
+          "title": "Match Final",
+          "type": "boolean"
+        },
+        "precision": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Precision",
+          "type": "number"
+        },
+        "prediction_count": {
+          "minimum": 0,
+          "title": "Prediction Count",
+          "type": "integer"
+        },
+        "quality_finding_count": {
+          "minimum": 0,
+          "title": "Quality Finding Count",
+          "type": "integer"
+        },
+        "recall": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Recall",
+          "type": "number"
+        },
+        "reference_count": {
+          "minimum": 0,
+          "title": "Reference Count",
+          "type": "integer"
+        },
+        "severity_accuracy": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Severity Accuracy",
+          "type": "number"
+        },
+        "tp": {
+          "minimum": 0,
+          "title": "Tp",
+          "type": "integer"
+        },
+        "verified_clean_control": {
+          "title": "Verified Clean Control",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "match_final",
+        "ambiguous_candidate_pairs",
+        "tp",
+        "fp",
+        "fn",
+        "precision",
+        "recall",
+        "f1",
+        "severity_accuracy",
+        "localization_accuracy",
+        "prediction_count",
+        "quality_finding_count",
+        "reference_count",
+        "verified_clean_control"
+      ],
+      "title": "EvaluationSnapshot",
+      "type": "object"
+    },
+    "PredictionIssueType": {
+      "enum": [
+        "correctness",
+        "runtime",
+        "performance",
+        "security"
+      ],
+      "title": "PredictionIssueType",
+      "type": "string"
+    },
+    "QualityFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 5,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "minLength": 10,
+          "title": "Evidence",
+          "type": "string"
+        },
+        "finding_type": {
+          "$ref": "#/$defs/QualityFindingType"
+        },
+        "line_end": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line End"
+        },
+        "line_start": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line Start"
+        },
+        "suggestion": {
+          "minLength": 5,
+          "title": "Suggestion",
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_type",
+        "description",
+        "evidence",
+        "suggestion"
+      ],
+      "title": "QualityFinding",
+      "type": "object"
+    },
+    "QualityFindingType": {
+      "enum": [
+        "dead_code",
+        "duplication",
+        "excessive_complexity",
+        "excessive_length"
+      ],
+      "title": "QualityFindingType",
+      "type": "string"
+    },
+    "RequestSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "direct_exclusion_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Direct Exclusion Reason"
+        },
+        "directly_excluded": {
+          "title": "Directly Excluded",
+          "type": "boolean"
+        },
+        "excluded_source_line_ranges": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Excluded Source Line Ranges",
+          "type": "array"
+        },
+        "included_source_line_count": {
+          "minimum": 0,
+          "title": "Included Source Line Count",
+          "type": "integer"
+        },
+        "preprocess": {
+          "title": "Preprocess",
+          "type": "string"
+        },
+        "preprocessed_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Preprocessed Sha256",
+          "type": "string"
+        },
+        "preprocessor_metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Preprocessor Metadata",
+          "type": "object"
+        },
+        "preprocessor_version": {
+          "title": "Preprocessor Version",
+          "type": "string"
+        },
+        "prompt": {
+          "title": "Prompt",
+          "type": "string"
+        },
+        "prompt_byte_count": {
+          "minimum": 0,
+          "title": "Prompt Byte Count",
+          "type": "integer"
+        },
+        "prompt_char_count": {
+          "minimum": 0,
+          "title": "Prompt Char Count",
+          "type": "integer"
+        },
+        "request_id": {
+          "pattern": "^REQ-[a-f0-9]{16}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "sample_id": {
+          "title": "Sample Id",
+          "type": "string"
+        },
+        "source_char_count": {
+          "minimum": 0,
+          "title": "Source Char Count",
+          "type": "integer"
+        },
+        "source_line_count": {
+          "minimum": 1,
+          "title": "Source Line Count",
+          "type": "integer"
+        },
+        "system_prompt_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "System Prompt Sha256",
+          "type": "string"
+        },
+        "truncated": {
+          "title": "Truncated",
+          "type": "boolean"
+        },
+        "user_prompt_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "User Prompt Sha256",
+          "type": "string"
+        },
+        "variant": {
+          "title": "Variant",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "sample_id",
+        "variant",
+        "preprocess",
+        "preprocessor_version",
+        "prompt",
+        "preprocessed_sha256",
+        "system_prompt_sha256",
+        "user_prompt_sha256",
+        "source_line_count",
+        "source_char_count",
+        "included_source_line_count",
+        "excluded_source_line_ranges",
+        "prompt_char_count",
+        "prompt_byte_count",
+        "preprocessor_metadata",
+        "truncated",
+        "directly_excluded",
+        "direct_exclusion_reason"
+      ],
+      "title": "RequestSnapshot",
+      "type": "object"
+    },
+    "ResponseSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "minimum": 0,
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "completion_tokens": {
+          "minimum": 0,
+          "title": "Completion Tokens",
+          "type": "integer"
+        },
+        "completion_tokens_per_second": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Completion Tokens Per Second"
+        },
+        "done_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Done Reason"
+        },
+        "error_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error Message"
+        },
+        "error_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error Type"
+        },
+        "eval_duration_s": {
+          "minimum": 0.0,
+          "title": "Eval Duration S",
+          "type": "number"
+        },
+        "json_valid": {
+          "title": "Json Valid",
+          "type": "boolean"
+        },
+        "latency_s": {
+          "minimum": 0.0,
+          "title": "Latency S",
+          "type": "number"
+        },
+        "load_duration_s": {
+          "minimum": 0.0,
+          "title": "Load Duration S",
+          "type": "number"
+        },
+        "model_size_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Size Bytes"
+        },
+        "model_size_vram_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Size Vram Bytes"
+        },
+        "model_vram_fraction": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Vram Fraction"
+        },
+        "placement_error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placement Error"
+        },
+        "prediction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReviewResult"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prompt_eval_duration_s": {
+          "minimum": 0.0,
+          "title": "Prompt Eval Duration S",
+          "type": "number"
+        },
+        "prompt_tokens": {
+          "minimum": 0,
+          "title": "Prompt Tokens",
+          "type": "integer"
+        },
+        "raw_response": {
+          "title": "Raw Response",
+          "type": "string"
+        },
+        "raw_response_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Raw Response Sha256",
+          "type": "string"
+        },
+        "runtime_context_length": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runtime Context Length"
+        },
+        "runtime_processor": {
+          "anyOf": [
+            {
+              "enum": [
+                "gpu",
+                "cpu",
+                "partial_gpu_cpu"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runtime Processor"
+        },
+        "schema_valid": {
+          "title": "Schema Valid",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "raw_response",
+        "raw_response_sha256",
+        "prediction",
+        "json_valid",
+        "schema_valid",
+        "error_type",
+        "error_message",
+        "attempts",
+        "latency_s",
+        "load_duration_s",
+        "prompt_eval_duration_s",
+        "eval_duration_s",
+        "prompt_tokens",
+        "completion_tokens",
+        "done_reason"
+      ],
+      "title": "ResponseSnapshot",
+      "type": "object"
+    },
+    "ReviewIssue": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 5,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "minLength": 10,
+          "title": "Evidence",
+          "type": "string"
+        },
+        "issue_type": {
+          "$ref": "#/$defs/PredictionIssueType"
+        },
+        "line_end": {
+          "minimum": 1,
+          "title": "Line End",
+          "type": "integer"
+        },
+        "line_start": {
+          "minimum": 1,
+          "title": "Line Start",
+          "type": "integer"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "suggestion": {
+          "minLength": 5,
+          "title": "Suggestion",
+          "type": "string"
+        },
+        "trigger": {
+          "anyOf": [
+            {
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Trigger"
+        }
+      },
+      "required": [
+        "issue_type",
+        "severity",
+        "line_start",
+        "line_end",
+        "description",
+        "evidence",
+        "trigger",
+        "suggestion"
+      ],
+      "title": "ReviewIssue",
+      "type": "object"
+    },
+    "ReviewResult": {
+      "additionalProperties": false,
+      "properties": {
+        "issues": {
+          "items": {
+            "$ref": "#/$defs/ReviewIssue"
+          },
+          "title": "Issues",
+          "type": "array"
+        },
+        "quality_findings": {
+          "items": {
+            "$ref": "#/$defs/QualityFinding"
+          },
+          "title": "Quality Findings",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": "review-prediction-v1.0.0",
+          "enum": [
+            "review-prediction-v1.0.0"
+          ],
+          "title": "Schema Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "issues",
+        "quality_findings"
+      ],
+      "title": "ReviewResult",
+      "type": "object"
+    },
+    "ScheduleEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "excluded": {
+          "title": "Excluded",
+          "type": "boolean"
+        },
+        "exclusion_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exclusion Reason"
+        },
+        "included_in_metrics": {
+          "title": "Included In Metrics",
+          "type": "boolean"
+        },
+        "index": {
+          "minimum": 1,
+          "title": "Index",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "warmup",
+            "measured"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "model_slot": {
+          "enum": [
+            "model_1",
+            "model_2",
+            "model_3"
+          ],
+          "title": "Model Slot",
+          "type": "string"
+        },
+        "model_tag": {
+          "title": "Model Tag",
+          "type": "string"
+        },
+        "repetition": {
+          "minimum": 0,
+          "title": "Repetition",
+          "type": "integer"
+        },
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        },
+        "sample_id": {
+          "title": "Sample Id",
+          "type": "string"
+        },
+        "score_prediction": {
+          "title": "Score Prediction",
+          "type": "boolean"
+        },
+        "task_id": {
+          "pattern": "^TASK-[a-f0-9]{20}$",
+          "title": "Task Id",
+          "type": "string"
+        },
+        "variant": {
+          "title": "Variant",
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "task_id",
+        "kind",
+        "variant",
+        "model_slot",
+        "model_tag",
+        "sample_id",
+        "repetition",
+        "request_id",
+        "score_prediction",
+        "included_in_metrics",
+        "excluded",
+        "exclusion_reason"
+      ],
+      "title": "ScheduleEntry",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "attempt_index": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Attempt Index",
+      "type": "integer"
+    },
+    "completed_at": {
+      "format": "date-time",
+      "title": "Completed At",
+      "type": "string"
+    },
+    "evaluation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EvaluationSnapshot"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "failure_message": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Failure Message"
+    },
+    "failure_type": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Failure Type"
+    },
+    "manifest_id": {
+      "title": "Manifest Id",
+      "type": "string"
+    },
+    "request": {
+      "$ref": "#/$defs/RequestSnapshot"
+    },
+    "response": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ResponseSnapshot"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "schema_version": {
+      "const": "run-record-v1.0.0",
+      "enum": [
+        "run-record-v1.0.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "diagnostic",
+        "warmup",
+        "excluded",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "task": {
+      "$ref": "#/$defs/ScheduleEntry"
+    }
+  },
+  "required": [
+    "schema_version",
+    "manifest_id",
+    "status",
+    "task",
+    "request",
+    "started_at",
+    "completed_at",
+    "response",
+    "evaluation"
+  ],
+  "title": "RunRecord",
+  "type": "object"
+}

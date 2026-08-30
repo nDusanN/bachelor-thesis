@@ -1,0 +1,65 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "adjudicator": {
+      "minLength": 2,
+      "title": "Adjudicator",
+      "type": "string"
+    },
+    "decided_at": {
+      "format": "date-time",
+      "title": "Decided At",
+      "type": "string"
+    },
+    "manifest_id": {
+      "pattern": "^RUN-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}$",
+      "title": "Manifest Id",
+      "type": "string"
+    },
+    "prediction_id": {
+      "pattern": "^PRED-[0-9]{3,}$",
+      "title": "Prediction Id",
+      "type": "string"
+    },
+    "rationale": {
+      "minLength": 5,
+      "title": "Rationale",
+      "type": "string"
+    },
+    "reference_issue_id": {
+      "pattern": "^[a-z0-9][a-z0-9._-]*:PRI-[0-9]{3,}$",
+      "title": "Reference Issue Id",
+      "type": "string"
+    },
+    "same_issue": {
+      "title": "Same Issue",
+      "type": "boolean"
+    },
+    "schema_version": {
+      "const": "match-adjudication-v1.0.0",
+      "enum": [
+        "match-adjudication-v1.0.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "task_id": {
+      "pattern": "^TASK-[a-f0-9]{20}$",
+      "title": "Task Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "manifest_id",
+    "task_id",
+    "prediction_id",
+    "reference_issue_id",
+    "same_issue",
+    "adjudicator",
+    "rationale",
+    "decided_at"
+  ],
+  "title": "MatchAdjudicationRecord",
+  "type": "object"
+}

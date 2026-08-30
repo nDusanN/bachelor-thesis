@@ -50,6 +50,16 @@ def test_demo_loader_validates_reference_hashes_and_scopes():
     ]
 
 
+def test_loader_fails_when_any_source_lacks_a_frozen_reference(tmp_path: Path):
+    samples = tmp_path / "samples"
+    references = tmp_path / "references"
+    samples.mkdir()
+    references.mkdir()
+    (samples / "orphan.py").write_text("print(1)\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no matching frozen reference"):
+        load_samples(samples, references)
+
+
 def test_jsonl_validator_rejects_benchmark_calibration_hash_overlap(tmp_path: Path):
     benchmark = tmp_path / "benchmark.jsonl"
     calibration = tmp_path / "calibration.jsonl"

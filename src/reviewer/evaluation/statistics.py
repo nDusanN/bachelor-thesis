@@ -5,9 +5,11 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 from statistics import fmean
-from typing import Sequence
+from typing import Mapping, Sequence
 
 from scipy.stats import rankdata, wilcoxon
+
+from .metrics import MatchResult, aggregate_results
 
 
 @dataclass(frozen=True)
@@ -17,6 +19,7 @@ class BootstrapInterval:
     upper: float
     confidence_level: float
     resamples: int
+    seed: int
 
 
 @dataclass(frozen=True)
@@ -25,6 +28,14 @@ class WilcoxonResult:
     p_value: float
     matched_pairs_rank_biserial: float
     nonzero_pairs: int
+
+
+@dataclass(frozen=True)
+class PairedComparison:
+    name: str
+    bootstrap: BootstrapInterval
+    wilcoxon: WilcoxonResult
+    holm_adjusted_p_value: float
 
 
 def _validate_pairs(first: Sequence[float], second: Sequence[float]) -> None:
@@ -74,6 +85,7 @@ def paired_bootstrap_mean_difference(
         upper=_percentile(bootstrap, 1 - alpha / 2),
         confidence_level=confidence_level,
         resamples=resamples,
+        seed=seed,
     )
 
 
@@ -134,3 +146,90 @@ def holm_adjust(p_values: Sequence[float]) -> list[float]:
         running_max = max(running_max, candidate)
         adjusted[original_index] = running_max
     return adjusted
+
+
+def bootstrap_aggregate_metrics(
+    results: Sequence[MatchResult],
+    *,
+    confidence_level: float = 0.95,
+    resamples: int = 10_000,
+    seed: int = 20260820,
+) -> dict[str, BootstrapInterval]:
+    """Sample-level bootstrap CIs for the headline aggregate metrics."""
+
+    if len(results) < 2:
+        raise ValueError("aggregate bootstrap requires at least two samples")
+    if any(not result.is_final for result in results):
+        raise ValueError("aggregate bootstrap requires final match results")
+    if not 0.0 < confidence_level < 1.0:
+        raise ValueError("confidence_level must be between 0 and 1")
+    if resamples < 1_000:
+        raise ValueError("resamples must be at least 1000")
+
+    metric_names = (
+        "micro_precision",
+        "micro_recall",
+        "micro_f1",
+        "macro_precision",
+        "macro_recall",
+        "macro_f1",
+        "severity_accuracy",
+        "localization_accuracy",
+    )
+    estimate = aggregate_results(results)
+    draws = {name: [] for name in metric_names}
+    rng = random.Random(seed)
+    for _ in range(resamples):
+        sampled = [results[rng.randrange(len(results))] for _ in results]
+        aggregate = aggregate_results(sampled)
+        for name in metric_names:
+            draws[name].append(getattr(aggregate, name))
+
+    alpha = 1.0 - confidence_level
+    return {
+        name: BootstrapInterval(
+            estimate=getattr(estimate, name),
+            lower=_percentile(sorted(values), alpha / 2),
+            upper=_percentile(sorted(values), 1 - alpha / 2),
+            confidence_level=confidence_level,
+            resamples=resamples,
+            seed=seed,
+        )
+        for name, values in draws.items()
+    }
+
+
+def planned_paired_comparisons(
+    contrasts: Mapping[str, tuple[Sequence[float], Sequence[float]]],
+    *,
+    confidence_level: float = 0.95,
+    resamples: int = 10_000,
+    seed: int = 20260820,
+) -> list[PairedComparison]:
+    """Run every predeclared paired contrast and apply Holm correction once."""
+
+    if not contrasts:
+        return []
+    names = list(contrasts)
+    bootstrap = [
+        paired_bootstrap_mean_difference(
+            *contrasts[name],
+            confidence_level=confidence_level,
+            resamples=resamples,
+            seed=seed + index,
+        )
+        for index, name in enumerate(names)
+    ]
+    tests = [paired_wilcoxon(*contrasts[name]) for name in names]
+    adjusted = holm_adjust([test.p_value for test in tests])
+    return [
+        PairedComparison(
+            name=name,
+            bootstrap=interval,
+            wilcoxon=test,
+            holm_adjusted_p_value=adjusted_p,
+        )
+        for name, interval, test, adjusted_p in zip(
+            names, bootstrap, tests, adjusted
+        )
+    ]

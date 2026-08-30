@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from itertools import combinations
-from statistics import fmean, median
+from statistics import fmean, median, pstdev
 from typing import Iterable, Sequence
 
 from ..reviewer import ReviewRun
@@ -22,6 +22,8 @@ class OperationalMetrics:
     median_latency_s: float
     mean_completion_tokens_per_second: float | None
     repeatability_jaccard: float | None
+    mean_primary_issue_count: float
+    primary_issue_count_stddev: float
 
 
 def primary_prediction_signature(result: ReviewResult) -> set[PredictionSignature]:
@@ -64,6 +66,10 @@ def summarize_operational_runs(runs: Iterable[ReviewRun]) -> OperationalMetrics:
         for run in materialized
         if run.completion_tokens_per_second is not None
     ]
+    issue_counts = [
+        len(run.result.issues) if run.result is not None else 0
+        for run in materialized
+    ]
     return OperationalMetrics(
         run_count=len(materialized),
         json_validity_rate=sum(run.json_valid for run in materialized)
@@ -75,4 +81,6 @@ def summarize_operational_runs(runs: Iterable[ReviewRun]) -> OperationalMetrics:
             fmean(throughputs) if throughputs else None
         ),
         repeatability_jaccard=mean_pairwise_prediction_jaccard(valid_results),
+        mean_primary_issue_count=fmean(issue_counts),
+        primary_issue_count_stddev=pstdev(issue_counts),
     )

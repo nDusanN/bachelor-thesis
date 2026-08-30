@@ -1,0 +1,448 @@
+"""Create, finalize, and verify the pre-results experiment lock."""
+
+from __future__ import annotations
+
+import os
+from datetime import UTC, datetime
+from pathlib import Path
+
+from .artifacts import atomic_write_text
+from .config import ModelSlots, load_experiment_config
+from .dataset import load_diagnostic_samples, load_samples
+from .ollama_client import OllamaClient
+from .preflight import (
+    REPOSITORY_ROOT,
+    _selected_samples,
+    git_snapshot,
+    runtime_snapshot,
+    sha256_path,
+)
+from .schemas.lock import ExperimentLock, LockedArtifact, LockedModel
+from .schemas.reference import EvaluationScope
+from .schemas.run import ModelSnapshot, RuntimeSnapshot
+from .prompting.few_shot import few_shot_artifact_hashes
+
+
+DEFAULT_LOCK_PATH = REPOSITORY_ROOT / "experiments" / "experiment-lock-v1.json"
+
+STATIC_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
+    ("prediction_schema", "schemas/review-prediction-v1.schema.json", "model output contract"),
+    ("reference_schema", "schemas/reference-annotation-v1.schema.json", "frozen reference contract"),
+    ("experiment_config_schema", "schemas/experiment-config-v1.schema.json", "experiment configuration contract"),
+    ("experiment_lock_schema", "schemas/experiment-lock-v1.schema.json", "pre-results freeze contract"),
+    ("run_manifest_schema", "schemas/run-manifest-v1.schema.json", "immutable run provenance contract"),
+    ("run_record_schema", "schemas/run-record-v1.schema.json", "raw and parsed output layout"),
+    ("match_adjudication_schema", "schemas/match-adjudication-v1.schema.json", "ambiguous-match decision contract"),
+    ("taxonomy_and_severity", "src/reviewer/schemas/common.py", "taxonomy and severity definitions"),
+    ("experiment_lock_model", "src/reviewer/schemas/lock.py", "freeze validation implementation"),
+    ("run_contract_model", "src/reviewer/schemas/run.py", "manifest and task validation implementation"),
+    ("prediction_model", "src/reviewer/schemas/prediction.py", "prediction validation implementation"),
+    ("reference_model", "src/reviewer/schemas/reference.py", "reference validation implementation"),
+    ("zero_shot_system_prompt", "prompts/system_prompt.txt", "exact evaluated system prompt"),
+    ("zero_shot_builder", "src/reviewer/prompting/zero_shot.py", "exact zero-shot user prompt"),
+    ("few_shot_builder", "src/reviewer/prompting/few_shot.py", "exact calibration-only few-shot prompt"),
+    ("prompt_registry", "src/reviewer/prompting/__init__.py", "prompt name to implementation dispatch"),
+    ("calibration_manifest", "prompts/calibration_pool/manifest.json", "frozen calibration split declaration"),
+    ("configuration_model", "src/reviewer/config.py", "condition and execution validation"),
+    ("dataset_loader", "src/reviewer/dataset.py", "split, hash, syntax, and reference checks"),
+    ("raw_preprocessor", "src/reviewer/preprocessing/raw.py", "numbered raw source treatment"),
+    ("static_preprocessor", "src/reviewer/preprocessing/static_analysis.py", "AST and pylint treatment"),
+    ("static_pylint_config", "experiments/pylint-static.ini", "pinned pylint behavior"),
+    ("context_reduction", "src/reviewer/preprocessing/context_reduction.py", "optional coordinate-preserving ablation"),
+    ("preprocessor_registry", "src/reviewer/preprocessing/__init__.py", "preprocessor versions and metadata"),
+    ("ollama_client", "src/reviewer/ollama_client.py", "transport, retry, and placement behavior"),
+    ("review_runner", "src/reviewer/reviewer.py", "prompt budget and prediction validation"),
+    ("batch_runner", "src/reviewer/experiment.py", "timeout, checkpoint, resume, and output behavior"),
+    ("preflight", "src/reviewer/preflight.py", "dataset, model, environment, and schedule validation"),
+    ("experiment_lock_verifier", "src/reviewer/experiment_lock.py", "freeze creation and mismatch checks"),
+    ("artifact_store", "src/reviewer/artifacts.py", "atomic output persistence"),
+    ("matcher_metrics", "src/reviewer/evaluation/metrics.py", "deterministic matcher and issue metrics"),
+    ("evaluation_registry", "src/reviewer/evaluation/__init__.py", "evaluator export dispatch"),
+    ("operational_metrics", "src/reviewer/evaluation/operational.py", "validity and repeatability metrics"),
+    ("statistical_tests", "src/reviewer/evaluation/statistics.py", "bootstrap, Wilcoxon, Holm, and effect sizes"),
+    ("final_analysis", "src/reviewer/analysis.py", "final table computation"),
+    ("execution_estimator", "src/reviewer/estimation.py", "p50 and p90 runtime/cost estimator"),
+    ("analysis_spec", "experiments/analysis-spec-v1.yaml", "predeclared tables and figures"),
+    ("rq1_config", "experiments/configs/rq1_model_comparison.yaml", "RQ1 condition matrix"),
+    ("rq2_config", "experiments/configs/rq2_zero_vs_few.yaml", "RQ2 condition matrix"),
+    ("rq3_config", "experiments/configs/rq3_raw_vs_static.yaml", "RQ3 condition matrix"),
+    ("stability_config", "experiments/configs/stability_subset.yaml", "repeatability subset and repetitions"),
+    ("ablation_config", "experiments/configs/ablation_context_reduction.yaml", "focused context-reduction ablation"),
+    ("dependencies", "requirements.txt", "pinned direct tool and runtime versions"),
+    ("schema_registry", "src/reviewer/schemas/__init__.py", "runtime schema export dispatch"),
+    ("evaluation_protocol", "docs/methodology/evaluation.md", "human-readable frozen evaluation protocol"),
+    ("reference_protocol", "docs/methodology/reference-annotation.md", "human-readable reference construction protocol"),
+)
+
+PRIVATE_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
+    ("benchmark", "data/dataset/raw/samples.jsonl", "exact benchmark split and order"),
+    ("final_reference", "data/dataset/adjudicated/reference-v1.jsonl", "final frozen reference file"),
+    ("calibration_pool", "data/dataset/calibration/samples.jsonl", "disjoint calibration-only pool"),
+    ("few_shot_exemplars", "data/dataset/calibration/few_shot_examples.jsonl", "fixed few-shot exemplars"),
+)
+
+CHANGE_POLICY = (
+    "After status=frozen, any substantive change to a locked artifact, model, "
+    "condition, exclusion rule, metric, statistical test, runtime, or output "
+    "contract requires a new experiment_version and rerunning every affected "
+    "condition. No methodological choice may be changed after inspecting scored "
+    "predictions or results."
+)
+
+METHODOLOGY = {
+    "condition_matrix": {
+        "RQ1": {"scheduled_cells": 3, "definition": "3 model slots x raw zero-shot"},
+        "RQ2": {"scheduled_cells": 6, "definition": "3 model slots x zero/few-shot"},
+        "RQ3": {"scheduled_cells": 6, "definition": "3 model slots x raw/static"},
+        "ABLATION": {
+            "scheduled_cells": 2,
+            "definition": "model_1 raw/context_reduction on context_stress only",
+        },
+        "baseline_overlap": {
+            "distinct_primary_condition_definitions": 9,
+            "scheduled_primary_cells": 15,
+            "rq2_zero_cells_duplicate_rq1_definition": 3,
+            "rq3_raw_cells_duplicate_rq1_definition": 3,
+            "policy": (
+                "Baselines are reacquired inside RQ2/RQ3 to preserve a "
+                "contemporaneous paired schedule; they are not counted as new "
+                "methodological conditions."
+            ),
+        },
+    },
+    "repetitions": {
+        "primary": 1,
+        "stability_subset": 20,
+        "stability_repetitions": 3,
+        "selection_seed": 20260830,
+    },
+    "execution": {
+        "warmup_runs_per_variant": 1,
+        "order": "counterbalanced",
+        "order_seed": 20260830,
+        "timeout_seconds": 300,
+        "transport_retries": 2,
+        "retry_backoff_seconds": 1,
+        "resume": "exact-manifest-only",
+    },
+    "context": {
+        "num_ctx": 8192,
+        "num_predict": 1536,
+        "max_source_chars": 18000,
+        "max_prompt_chars": 24000,
+        "overflow_policy": "paired-exclusion",
+        "hidden_truncation": "forbidden",
+    },
+    "matching": {
+        "version": "deterministic-matcher-v1.0.0",
+        "automatic": "normalized category plus unique overlapping location without symbol conflict",
+        "ambiguous": "recorded human adjudication with one-to-one constraint",
+    },
+    "metrics": {
+        "primary": [
+            "issue_micro_precision",
+            "issue_micro_recall",
+            "issue_micro_f1",
+            "issue_macro_precision",
+            "issue_macro_recall",
+            "issue_macro_f1",
+        ],
+        "headline": "issue_micro_f1",
+        "secondary": [
+            "severity_accuracy",
+            "exact_localization_accuracy",
+            "verified_clean_false_positive_rate",
+        ],
+        "operational": [
+            "json_validity",
+            "schema_validity",
+            "latency",
+            "prompt_tokens",
+            "completion_tokens",
+            "throughput",
+            "repeatability_jaccard",
+            "issue_count_variation",
+        ],
+    },
+    "statistics": {
+        "bootstrap": {
+            "confidence": 0.95,
+            "resamples": 10000,
+            "seed": 20260820,
+            "unit": "paired_sample",
+        },
+        "test": "two-sided paired Wilcoxon signed-rank on per-sample F1",
+        "correction": "Holm step-down within predeclared contrast family",
+        "effect_size": "matched-pairs rank-biserial correlation",
+    },
+    "outputs": {
+        "source_of_truth": "immutable manifest plus atomic per-task JSON records",
+        "derived": ["records.jsonl", "metrics.csv", "summary.json"],
+        "invalid_output": "persist raw response and fail closed",
+    },
+    "resolved_subsets": "UNRESOLVED_FINAL_REFERENCE_SUBSETS",
+}
+
+
+def _artifact(name: str, path: str, purpose: str, *, unresolved: bool) -> LockedArtifact:
+    absolute = REPOSITORY_ROOT / path
+    return LockedArtifact(
+        name=name,
+        path=path,
+        sha256=(
+            f"UNRESOLVED_{name.upper()}"
+            if unresolved
+            else sha256_path(absolute)
+        ),
+        purpose=purpose,
+    )
+
+
+def create_lock_template(
+    experiment_version: str = "thesis-experiment-v1.0.0",
+) -> ExperimentLock:
+    return ExperimentLock(
+        schema_version="experiment-lock-v1.0.0",
+        experiment_version=experiment_version,
+        status="template",
+        frozen_at=None,
+        change_policy=CHANGE_POLICY,
+        static_artifacts=[
+            _artifact(name, path, purpose, unresolved=False)
+            for name, path, purpose in STATIC_ARTIFACTS
+        ],
+        private_artifacts=[
+            _artifact(name, path, purpose, unresolved=True)
+            for name, path, purpose in PRIVATE_ARTIFACTS
+        ],
+        models=[
+            LockedModel(
+                slot=slot,
+                tag=f"${{{environment_name}}}",
+                digest=f"UNRESOLVED_{slot.upper()}_DIGEST",
+                quantization=f"UNRESOLVED_{slot.upper()}_QUANTIZATION",
+                advertised_context_length=(
+                    f"UNRESOLVED_{slot.upper()}_CONTEXT_LENGTH"
+                ),
+            )
+            for slot, environment_name in (
+                ("model_1", "OLLAMA_MODEL_1"),
+                ("model_2", "OLLAMA_MODEL_2"),
+                ("model_3", "OLLAMA_MODEL_3"),
+            )
+        ],
+        environment={
+            "runtime": "UNRESOLVED_FINAL_RUNTIME",
+        },
+        methodology=METHODOLOGY,
+    )
+
+
+def load_experiment_lock(path: str | Path = DEFAULT_LOCK_PATH) -> ExperimentLock:
+    return ExperimentLock.model_validate_json(Path(path).read_text(encoding="utf-8"))
+
+
+def verify_experiment_lock(
+    lock: ExperimentLock,
+    *,
+    require_frozen: bool,
+) -> tuple[str, ...]:
+    for artifact in lock.static_artifacts:
+        actual = sha256_path(REPOSITORY_ROOT / artifact.path)
+        if actual != artifact.sha256:
+            raise ValueError(
+                f"experiment lock mismatch for {artifact.name}: {artifact.path}"
+            )
+    for artifact in lock.private_artifacts:
+        if artifact.sha256.startswith("UNRESOLVED_"):
+            continue
+        actual = sha256_path(REPOSITORY_ROOT / artifact.path)
+        if actual != artifact.sha256:
+            raise ValueError(
+                f"experiment lock mismatch for {artifact.name}: {artifact.path}"
+            )
+    if require_frozen and (lock.status != "frozen" or lock.unresolved_fields):
+        unresolved = ", ".join(lock.unresolved_fields)
+        raise ValueError(
+            "scored inference requires a frozen experiment lock; unresolved: "
+            f"{unresolved}"
+        )
+    return lock.unresolved_fields
+
+
+def _fixed_environment(runtime: RuntimeSnapshot) -> dict[str, object]:
+    return {
+        "python_version": runtime.python_version,
+        "execution_environment_id": runtime.execution_environment_id,
+        "cloud_provider": runtime.cloud_provider,
+        "cloud_region": runtime.cloud_region,
+        "cloud_vm_sku": runtime.cloud_vm_sku,
+        "cloud_purchase_model": runtime.cloud_purchase_model,
+        "python_implementation": runtime.python_implementation,
+        "operating_system": runtime.operating_system,
+        "machine": runtime.machine,
+        "processor": runtime.processor,
+        "logical_cpu_count": runtime.logical_cpu_count,
+        "memory_bytes": runtime.memory_bytes,
+        "accelerator": runtime.accelerator,
+        "accelerator_driver_version": runtime.accelerator_driver_version,
+        "accelerator_memory_total_bytes": runtime.accelerator_memory_total_bytes,
+        "ollama_version": runtime.ollama_version,
+        "package_versions": runtime.package_versions,
+    }
+
+
+def validate_frozen_environment(
+    lock: ExperimentLock,
+    *,
+    runtime: RuntimeSnapshot,
+    models: list[ModelSnapshot],
+) -> None:
+    if lock.environment != {"runtime": _fixed_environment(runtime)}:
+        raise ValueError("current hardware/software runtime differs from experiment lock")
+    current_models = {
+        model.slot: (
+            model.resolved_tag,
+            model.digest,
+            model.quantization_level,
+            model.model_context_length,
+        )
+        for model in models
+    }
+    locked_models = {
+        model.slot: (
+            model.tag,
+            model.digest,
+            model.quantization,
+            model.advertised_context_length,
+        )
+        for model in lock.models
+        if model.slot in current_models
+    }
+    if current_models != locked_models:
+        raise ValueError("current Ollama models differ from experiment lock")
+
+
+def finalize_experiment_lock(
+    path: str | Path,
+    *,
+    client: OllamaClient | None = None,
+    environ: dict[str, str] | None = None,
+) -> ExperimentLock:
+    lock_path = Path(path)
+    lock = load_experiment_lock(lock_path)
+    if lock.status != "template":
+        raise ValueError(
+            "a frozen lock cannot be finalized again; create a new experiment version"
+        )
+    verify_experiment_lock(lock, require_frozen=False)
+    if git_snapshot().dirty:
+        raise ValueError("commit all tracked work before finalizing the experiment lock")
+
+    benchmark_path = REPOSITORY_ROOT / "data/dataset/raw/samples.jsonl"
+    calibration_path = REPOSITORY_ROOT / "data/dataset/calibration/samples.jsonl"
+    samples = load_samples(
+        benchmark_path,
+        REPOSITORY_ROOT / "data/dataset/adjudicated/reference-v1.jsonl",
+        scopes=(
+            EvaluationScope.CORE,
+            EvaluationScope.CONTEXT_STRESS,
+            EvaluationScope.EXCLUDED,
+        ),
+    )
+    if len(samples) != 200:
+        raise ValueError(f"final experiment requires exactly 200 references, got {len(samples)}")
+    calibration_records = load_diagnostic_samples(calibration_path)
+    if len(calibration_records) != 15:
+        raise ValueError(
+            f"final calibration pool requires exactly 15 samples, got "
+            f"{len(calibration_records)}"
+        )
+    benchmark_ids = {sample.sample_id for sample in samples}
+    benchmark_hashes = {sample.code_sha256 for sample in samples}
+    calibration_ids = {sample.sample_id for sample in calibration_records}
+    calibration_hashes = {sample.code_sha256 for sample in calibration_records}
+    if benchmark_ids & calibration_ids or benchmark_hashes & calibration_hashes:
+        raise ValueError("benchmark and calibration pools are not disjoint")
+    few_shot_artifact_hashes()
+    stability_config = load_experiment_config(
+        REPOSITORY_ROOT / "experiments/configs/stability_subset.yaml"
+    )
+    stability_samples = _selected_samples(stability_config, samples)
+    context_sample_ids = [
+        sample.sample_id
+        for sample in samples
+        if sample.reference.eligibility.scope == EvaluationScope.CONTEXT_STRESS
+    ]
+    if not context_sample_ids:
+        raise ValueError("context-reduction ablation requires context_stress samples")
+
+    environment = os.environ if environ is None else environ
+    slots, missing = ModelSlots().resolve(
+        {"model_1", "model_2", "model_3"},
+        environ=environment,
+        require_resolved=True,
+    )
+    if missing:
+        raise ValueError("model slots remain unresolved")
+    active_client = client or OllamaClient()
+    ollama_version = active_client.version()
+    runtime = runtime_snapshot(
+        ollama_version,
+        probe_accelerator=True,
+        environ=dict(environment),
+    )
+    if runtime.execution_environment_id == "unlabeled-local":
+        raise ValueError(
+            "set EXPERIMENT_ENVIRONMENT_ID before finalizing the experiment lock"
+        )
+    models: list[LockedModel] = []
+    for slot in ("model_1", "model_2", "model_3"):
+        model = active_client.inspect_model(slots[slot])
+        if (
+            model.digest is None
+            or model.quantization_level is None
+            or model.context_length is None
+        ):
+            raise ValueError(
+                f"Ollama must expose digest, quantization, and context for {slot}"
+            )
+        models.append(
+            LockedModel(
+                slot=slot,
+                tag=model.name,
+                digest=model.digest,
+                quantization=model.quantization_level,
+                advertised_context_length=model.context_length,
+            )
+        )
+    if len({model.digest for model in models}) != 3:
+        raise ValueError("all three locked model digests must be distinct")
+    methodology = dict(lock.methodology)
+    methodology["resolved_subsets"] = {
+        "benchmark_sample_order": [sample.sample_id for sample in samples],
+        "stability_sample_ids": [sample.sample_id for sample in stability_samples],
+        "context_reduction_sample_ids": context_sample_ids,
+    }
+    frozen = ExperimentLock(
+        schema_version=lock.schema_version,
+        experiment_version=lock.experiment_version,
+        status="frozen",
+        frozen_at=datetime.now(UTC),
+        change_policy=lock.change_policy,
+        static_artifacts=lock.static_artifacts,
+        private_artifacts=[
+            _artifact(
+                artifact.name,
+                artifact.path,
+                artifact.purpose,
+                unresolved=False,
+            )
+            for artifact in lock.private_artifacts
+        ],
+        models=models,
+        environment={"runtime": _fixed_environment(runtime)},
+        methodology=methodology,
+    )
+    atomic_write_text(lock_path, frozen.model_dump_json(indent=2) + "\n")
+    return frozen

@@ -73,15 +73,21 @@ For every run record:
 
 - JSON syntax validity;
 - Pydantic/schema validity;
-- wall-clock latency;
+- successful Ollama inference latency from the response `total_duration`
+  (transport retry count is reported separately);
 - prompt and completion token counts;
 - Ollama completion-token throughput using `eval_duration`;
 - error type.
 
-The runner writes aggregate-ready metrics to ignored CSV and the validated
-prediction, raw output, model digest, and unresolved candidate pairs to ignored
-JSONL. The latter is the input to recorded semantic adjudication; it is not a
-committed artifact.
+JSON/schema validity and attempt-success rates use every measured attempt,
+including preserved failed attempts before an operator-approved retry. They are
+not computed only from the final successful records.
+
+The runner atomically writes one strict JSON task record containing the raw
+response, validated prediction, model metadata, operational measures, and
+unresolved candidate pairs. JSONL and CSV are atomically rebuilt convenience
+projections, never the source of truth. Invalid responses remain explicit
+failed records and never become empty successful predictions.
 
 Repeatability is measured on repeated identical runs by mean pairwise Jaccard
 similarity of primary structured signatures
@@ -107,11 +113,10 @@ The utilities in `reviewer.evaluation.statistics` implement these rules.
 
 ## Manageable experiment matrix
 
-Three frozen local models are used:
-
-- `qwen2.5-coder:7b`;
-- `codellama:7b-instruct`;
-- `llama3.1:8b`.
+Three frozen local models are used through `model_1`, `model_2`, and `model_3`.
+Exact Ollama tags and exposed digests are frozen only after hardware/model
+preflight; committed configs deliberately contain environment placeholders
+rather than fabricated final tags.
 
 RQ1 has three raw/zero-shot model cells. RQ2 has six paired zero/few-shot cells.
 RQ3 has six paired raw/static-analysis cells. Context reduction uses only the
@@ -122,18 +127,22 @@ pool and rejected if their SHA-256 occurs in the 200-program benchmark.
 
 ## Reproducibility controls
 
-Freeze and record:
+The runner creates an immutable `run-manifest-v1.0.0` before the first model
+call. Freeze and record:
 
 - exact Ollama model tags and, when available, model digests;
 - prompt, prediction schema, reference schema, and matcher versions;
 - temperature and seed;
 - Python, Ollama, pylint, and hardware versions;
 - sample/reference SHA-256 values;
-- experiment YAML and output CSV.
+- experiment YAML hash, deterministic schedule, per-sample source/reference
+  hashes, and atomic task-record contract.
 
 The runner fails when a frozen model is missing instead of pulling a possibly
-changed model during an experiment. Context reduction preserves original line
-coordinates.
+changed model during an experiment. A common character budget and fixed Ollama
+context/output settings apply across model slots. Any overflow excludes the
+sample from every paired variant and is recorded explicitly; no hidden source
+truncation is permitted. Context reduction preserves original line coordinates.
 
 ## Limitations to report
 
@@ -152,3 +161,8 @@ coordinates.
   not mathematical absence of every bug.
 - Local hardware, quantization, and Ollama versions can affect latency and
   output stability.
+
+  Before selecting the final execution environment, a separate deterministic
+  short/medium/long hardware smoke may compare VRAM fit and actual CPU/GPU
+  placement on candidate machines. Its cross-hardware latency is diagnostic only.
+  Every paired final condition must run on one fixed hardware/software environment.

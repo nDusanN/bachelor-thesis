@@ -1,5 +1,102 @@
 {
   "$defs": {
+    "ContextPolicy": {
+      "additionalProperties": false,
+      "description": "Conservative common budget; overflow is excluded rather than hidden.",
+      "properties": {
+        "max_prompt_chars": {
+          "default": 90000,
+          "minimum": 2000,
+          "title": "Max Prompt Chars",
+          "type": "integer"
+        },
+        "max_source_chars": {
+          "default": 60000,
+          "minimum": 1000,
+          "title": "Max Source Chars",
+          "type": "integer"
+        },
+        "overflow_policy": {
+          "const": "exclude",
+          "default": "exclude",
+          "enum": [
+            "exclude"
+          ],
+          "title": "Overflow Policy",
+          "type": "string"
+        }
+      },
+      "title": "ContextPolicy",
+      "type": "object"
+    },
+    "DecodingSettings": {
+      "additionalProperties": false,
+      "description": "Ollama settings held constant across all variants in one experiment.",
+      "properties": {
+        "min_p": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Min P",
+          "type": "number"
+        },
+        "num_ctx": {
+          "default": 8192,
+          "maximum": 131072,
+          "minimum": 2048,
+          "title": "Num Ctx",
+          "type": "integer"
+        },
+        "num_predict": {
+          "default": 2048,
+          "maximum": 16384,
+          "minimum": 256,
+          "title": "Num Predict",
+          "type": "integer"
+        },
+        "repeat_penalty": {
+          "default": 1.1,
+          "maximum": 2.0,
+          "minimum": 0.0,
+          "title": "Repeat Penalty",
+          "type": "number"
+        },
+        "seed": {
+          "const": 42,
+          "default": 42,
+          "enum": [
+            42
+          ],
+          "title": "Seed",
+          "type": "integer"
+        },
+        "temperature": {
+          "const": 0.0,
+          "default": 0.0,
+          "enum": [
+            0.0
+          ],
+          "title": "Temperature",
+          "type": "numeric"
+        },
+        "top_k": {
+          "default": 40,
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Top K",
+          "type": "integer"
+        },
+        "top_p": {
+          "default": 0.9,
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0,
+          "title": "Top P",
+          "type": "number"
+        }
+      },
+      "title": "DecodingSettings",
+      "type": "object"
+    },
     "EvaluationScope": {
       "enum": [
         "core",
@@ -9,16 +106,108 @@
       "title": "EvaluationScope",
       "type": "string"
     },
+    "ExecutionSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "checkpoint_every": {
+          "default": 1,
+          "maximum": 1000,
+          "minimum": 1,
+          "title": "Checkpoint Every",
+          "type": "integer"
+        },
+        "order": {
+          "default": "counterbalanced",
+          "enum": [
+            "sequential",
+            "randomized",
+            "counterbalanced"
+          ],
+          "title": "Order",
+          "type": "string"
+        },
+        "order_seed": {
+          "default": 20260830,
+          "title": "Order Seed",
+          "type": "integer"
+        },
+        "repetitions": {
+          "default": 1,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Repetitions",
+          "type": "integer"
+        },
+        "retry_backoff_s": {
+          "default": 1.0,
+          "maximum": 60.0,
+          "minimum": 0.0,
+          "title": "Retry Backoff S",
+          "type": "number"
+        },
+        "sample_timeout_s": {
+          "default": 300.0,
+          "maximum": 3600.0,
+          "minimum": 1.0,
+          "title": "Sample Timeout S",
+          "type": "number"
+        },
+        "transport_retries": {
+          "default": 2,
+          "maximum": 8,
+          "minimum": 0,
+          "title": "Transport Retries",
+          "type": "integer"
+        },
+        "warmup_runs": {
+          "default": 1,
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Warmup Runs",
+          "type": "integer"
+        }
+      },
+      "title": "ExecutionSettings",
+      "type": "object"
+    },
+    "ModelSlots": {
+      "additionalProperties": false,
+      "description": "Three explicit slots whose tags are supplied only after hardware selection.",
+      "properties": {
+        "model_1": {
+          "default": "${OLLAMA_MODEL_1}",
+          "title": "Model 1",
+          "type": "string"
+        },
+        "model_2": {
+          "default": "${OLLAMA_MODEL_2}",
+          "title": "Model 2",
+          "type": "string"
+        },
+        "model_3": {
+          "default": "${OLLAMA_MODEL_3}",
+          "title": "Model 3",
+          "type": "string"
+        }
+      },
+      "title": "ModelSlots",
+      "type": "object"
+    },
     "RunVariant": {
       "additionalProperties": false,
       "properties": {
-        "model": {
-          "minLength": 2,
-          "title": "Model",
+        "model_slot": {
+          "enum": [
+            "model_1",
+            "model_2",
+            "model_3"
+          ],
+          "title": "Model Slot",
           "type": "string"
         },
         "name": {
           "minLength": 2,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
           "title": "Name",
           "type": "string"
         },
@@ -38,23 +227,11 @@
           ],
           "title": "Prompt",
           "type": "string"
-        },
-        "seed": {
-          "default": 42,
-          "title": "Seed",
-          "type": "integer"
-        },
-        "temperature": {
-          "default": 0.0,
-          "maximum": 2.0,
-          "minimum": 0.0,
-          "title": "Temperature",
-          "type": "number"
         }
       },
       "required": [
         "name",
-        "model",
+        "model_slot",
         "preprocess",
         "prompt"
       ],
@@ -80,6 +257,12 @@
       "default": null,
       "title": "Calibration Pool Id"
     },
+    "context": {
+      "$ref": "#/$defs/ContextPolicy"
+    },
+    "decoding": {
+      "$ref": "#/$defs/DecodingSettings"
+    },
     "description": {
       "default": "",
       "title": "Description",
@@ -100,19 +283,39 @@
       "title": "Evaluator Version",
       "type": "string"
     },
+    "execution": {
+      "$ref": "#/$defs/ExecutionSettings"
+    },
+    "expected_sample_count": {
+      "default": 200,
+      "minimum": 1,
+      "title": "Expected Sample Count",
+      "type": "integer"
+    },
+    "experiment_lock_path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Experiment Lock Path"
+    },
+    "model_slots": {
+      "$ref": "#/$defs/ModelSlots"
+    },
     "name": {
       "minLength": 2,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
       "title": "Name",
       "type": "string"
     },
-    "output_csv": {
-      "default": "experiments/results/results.csv",
-      "title": "Output Csv",
-      "type": "string"
-    },
-    "output_jsonl": {
-      "default": "experiments/results/predictions.jsonl",
-      "title": "Output Jsonl",
+    "output_dir": {
+      "default": "experiments/results/run",
+      "title": "Output Dir",
       "type": "string"
     },
     "prompt_version": {
@@ -124,26 +327,56 @@
       "type": "string"
     },
     "references_path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
       "default": "data/dataset/adjudicated/reference-v1.jsonl",
-      "title": "References Path",
-      "type": "string"
-    },
-    "repetitions": {
-      "default": 1,
-      "maximum": 20,
-      "minimum": 1,
-      "title": "Repetitions",
-      "type": "integer"
+      "title": "References Path"
     },
     "research_question": {
       "enum": [
         "RQ1",
         "RQ2",
         "RQ3",
-        "ABLATION"
+        "ABLATION",
+        "STABILITY",
+        "SMOKE"
       ],
       "title": "Research Question",
       "type": "string"
+    },
+    "sample_limit": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sample Limit"
+    },
+    "sample_selection": {
+      "default": "all",
+      "enum": [
+        "all",
+        "seeded",
+        "length_stratified"
+      ],
+      "title": "Sample Selection",
+      "type": "string"
+    },
+    "sample_selection_seed": {
+      "default": 20260830,
+      "title": "Sample Selection Seed",
+      "type": "integer"
     },
     "samples_path": {
       "default": "data/dataset/raw/samples.jsonl",
@@ -151,12 +384,17 @@
       "type": "string"
     },
     "schema_version": {
-      "const": "experiment-config-v1.0.0",
+      "const": "experiment-config-v1.1.0",
       "enum": [
-        "experiment-config-v1.0.0"
+        "experiment-config-v1.1.0"
       ],
       "title": "Schema Version",
       "type": "string"
+    },
+    "score_predictions": {
+      "default": true,
+      "title": "Score Predictions",
+      "type": "boolean"
     },
     "variants": {
       "items": {

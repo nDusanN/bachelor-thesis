@@ -1,0 +1,51 @@
+schema_version: analysis-spec-v1.0.0
+tables:
+  - id: dataset_profile
+    inputs: [frozen_reference]
+    columns: [scope, clean_status, length_band, complexity_band, sample_count, issue_count]
+  - id: rq1_model_comparison
+    inputs: [rq1_model_comparison]
+    columns: [model, micro_precision, micro_recall, micro_f1, macro_precision, macro_recall, macro_f1, ci95]
+  - id: rq2_prompting
+    inputs: [rq2_zero_vs_few]
+    columns: [model, prompt, micro_f1, macro_f1, paired_difference_ci95, wilcoxon_p, holm_p, rank_biserial]
+  - id: rq3_static_context
+    inputs: [rq3_raw_vs_static]
+    columns: [model, preprocess, micro_f1, macro_f1, paired_difference_ci95, wilcoxon_p, holm_p, rank_biserial]
+  - id: secondary_quality
+    inputs: [rq1_model_comparison, rq2_zero_vs_few, rq3_raw_vs_static]
+    columns: [variant, severity_accuracy, exact_localization_accuracy, clean_false_positive_rate]
+  - id: operational
+    inputs: [all_runs, failed_attempts]
+    columns: [variant, attempt_count, attempt_success_rate, json_validity, schema_validity, latency_p50, latency_p90, prompt_tokens, completion_tokens, throughput, placement]
+  - id: stability
+    inputs: [stability_subset]
+    columns: [model, repeatability_jaccard, issue_count_stddev, latency_summary]
+  - id: context_ablation
+    inputs: [ablation_context_reduction]
+    columns: [condition, micro_f1, macro_f1, prompt_tokens, latency, excluded_samples]
+figures:
+  - id: rq1_f1_intervals
+    type: point_interval
+    source_table: rq1_model_comparison
+    y: micro_f1
+    interval: ci95
+  - id: paired_difference_forest
+    type: forest
+    source_tables: [rq2_prompting, rq3_static_context]
+    x: paired_mean_f1_difference
+    interval: ci95
+  - id: operational_latency_tokens
+    type: paired_panel
+    source_table: operational
+    panels: [latency_p50_p90, prompt_completion_tokens]
+  - id: stability_distribution
+    type: distribution
+    source_table: stability
+    measures: [repeatability_jaccard, issue_count_stddev]
+format:
+  confidence_level: 0.95
+  decimal_places_metrics: 3
+  decimal_places_p_values: 4
+  show_raw_sample_count: true
+  distinguish_exploratory_ablation: true

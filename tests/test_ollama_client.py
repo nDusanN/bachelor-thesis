@@ -1,0 +1,163 @@
+from __future__ import annotations
+
+import pytest
+import requests
+
+from src.reviewer.ollama_client import (
+    OllamaClient,
+    OllamaProtocolError,
+    OllamaTransportError,
+)
+
+
+class FakeResponse:
+    def __init__(self, status_code: int, payload: object, text: str = ""):
+        self.status_code = status_code
+        self._payload = payload
+        self.text = text
+
+    def json(self):
+        if isinstance(self._payload, Exception):
+            raise self._payload
+        return self._payload
+
+
+def test_client_retries_only_transient_http_failures(monkeypatch):
+    responses = [
+        FakeResponse(503, {"error": "busy"}, "busy"),
+        FakeResponse(200, {"version": "0.11.0"}),
+    ]
+    calls = []
+
+    def fake_request(*args, **kwargs):
+        calls.append((args, kwargs))
+        return responses.pop(0)
+
+    monkeypatch.setattr("src.reviewer.ollama_client.requests.request", fake_request)
+    client = OllamaClient("http://127.0.0.1:11434")
+    data, attempts = client._request(
+        "GET",
+        "/api/version",
+        timeout_s=5,
+        retries=1,
+        retry_backoff_s=0,
+    )
+    assert data["version"] == "0.11.0"
+    assert attempts == 2
+    assert len(calls) == 2
+
+
+def test_client_does_not_retry_permanent_or_protocol_failures(monkeypatch):
+    calls = 0
+
+    def permanent(*_args, **_kwargs):
+        nonlocal calls
+        calls += 1
+        return FakeResponse(400, {"error": "bad request"}, "bad request")
+
+    monkeypatch.setattr("src.reviewer.ollama_client.requests.request", permanent)
+    client = OllamaClient("http://127.0.0.1:11434")
+    with pytest.raises(OllamaProtocolError, match="HTTP 400"):
+        client._request("GET", "/api/tags", timeout_s=5, retries=3)
+    assert calls == 1
+
+    monkeypatch.setattr(
+        "src.reviewer.ollama_client.requests.request",
+        lambda *_args, **_kwargs: FakeResponse(200, ValueError("bad json")),
+    )
+    with pytest.raises(OllamaProtocolError, match="invalid JSON"):
+        client._request("GET", "/api/tags", timeout_s=5, retries=3)
+
+
+def test_client_exhausts_transient_connection_retries(monkeypatch):
+    calls = 0
+
+    def disconnected(*_args, **_kwargs):
+        nonlocal calls
+        calls += 1
+        raise requests.ConnectionError("offline")
+
+    monkeypatch.setattr("src.reviewer.ollama_client.requests.request", disconnected)
+    client = OllamaClient("http://127.0.0.1:11434")
+    with pytest.raises(OllamaTransportError) as captured:
+        client._request(
+            "GET",
+            "/api/tags",
+            timeout_s=5,
+            retries=2,
+            retry_backoff_s=0,
+        )
+    assert captured.value.attempts == 3
+    assert calls == 3
+
+
+def test_running_model_reports_partial_gpu_offload(monkeypatch):
+    monkeypatch.setattr(
+        "src.reviewer.ollama_client.requests.request",
+        lambda *_args, **_kwargs: FakeResponse(
+            200,
+            {
+                "models": [
+                    {
+                        "name": "model:tag",
+                        "digest": "abc",
+                        "size": 6_000_000_000,
+                        "size_vram": 4_000_000_000,
+                        "context_length": 8192,
+                    }
+                ]
+            },
+        ),
+    )
+    placement = OllamaClient("http://127.0.0.1:11434").inspect_running_model(
+        "model:tag"
+    )
+    assert placement.processor == "partial_gpu_cpu"
+    assert placement.vram_fraction == pytest.approx(2 / 3)
+
+
+def test_chat_latency_uses_successful_ollama_duration(monkeypatch):
+    def fake_request(_method, url, **_kwargs):
+        if url.endswith("/api/chat"):
+            return FakeResponse(
+                200,
+                {
+                    "message": {"content": "{}"},
+                    "done": True,
+                    "done_reason": "stop",
+                    "total_duration": 2_500_000_000,
+                    "eval_duration": 1_000_000_000,
+                    "load_duration": 500_000_000,
+                    "prompt_eval_duration": 500_000_000,
+                    "prompt_eval_count": 10,
+                    "eval_count": 5,
+                },
+            )
+        return FakeResponse(
+            200,
+            {
+                "models": [
+                    {
+                        "name": "model:tag",
+                        "digest": "digest",
+                        "size": 100,
+                        "size_vram": 100,
+                        "context_length": 8192,
+                    }
+                ]
+            },
+        )
+
+    monkeypatch.setattr("src.reviewer.ollama_client.requests.request", fake_request)
+    response = OllamaClient("http://127.0.0.1:11434").chat_json(
+        "model:tag",
+        "system",
+        "user",
+        options={"num_ctx": 8192},
+        json_schema={"type": "object"},
+        timeout_s=10,
+        retries=0,
+        retry_backoff_s=0,
+    )
+    assert response.total_duration_s == 2.5
+    assert response.placement is not None

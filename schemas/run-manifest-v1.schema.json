@@ -1,0 +1,926 @@
+{
+  "$defs": {
+    "ContractSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "auxiliary_prompt_artifact_sha256": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Auxiliary Prompt Artifact Sha256",
+          "type": "object"
+        },
+        "evaluator_version": {
+          "title": "Evaluator Version",
+          "type": "string"
+        },
+        "experiment_config_version": {
+          "title": "Experiment Config Version",
+          "type": "string"
+        },
+        "experiment_lock_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Experiment Lock Sha256"
+        },
+        "experiment_lock_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Experiment Lock Version"
+        },
+        "prediction_schema_version": {
+          "const": "review-prediction-v1.0.0",
+          "default": "review-prediction-v1.0.0",
+          "enum": [
+            "review-prediction-v1.0.0"
+          ],
+          "title": "Prediction Schema Version",
+          "type": "string"
+        },
+        "preprocessor_artifact_sha256": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Preprocessor Artifact Sha256",
+          "type": "object"
+        },
+        "preprocessor_versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Preprocessor Versions",
+          "type": "object"
+        },
+        "prompt_version": {
+          "title": "Prompt Version",
+          "type": "string"
+        },
+        "reference_schema_version": {
+          "const": "reference-annotation-v1.0.0",
+          "default": "reference-annotation-v1.0.0",
+          "enum": [
+            "reference-annotation-v1.0.0"
+          ],
+          "title": "Reference Schema Version",
+          "type": "string"
+        },
+        "system_prompt_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "System Prompt Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "experiment_config_version",
+        "prompt_version",
+        "system_prompt_sha256",
+        "evaluator_version",
+        "preprocessor_versions"
+      ],
+      "title": "ContractSnapshot",
+      "type": "object"
+    },
+    "DatasetSampleSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "code_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Code Sha256",
+          "type": "string"
+        },
+        "length_band": {
+          "title": "Length Band",
+          "type": "string"
+        },
+        "reference_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Sha256"
+        },
+        "sample_id": {
+          "title": "Sample Id",
+          "type": "string"
+        },
+        "scope": {
+          "title": "Scope",
+          "type": "string"
+        },
+        "selected": {
+          "title": "Selected",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sample_id",
+        "code_sha256",
+        "scope",
+        "length_band",
+        "selected"
+      ],
+      "title": "DatasetSampleSnapshot",
+      "type": "object"
+    },
+    "DatasetSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "references_artifact_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "References Artifact Sha256"
+        },
+        "references_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "References Path"
+        },
+        "samples": {
+          "items": {
+            "$ref": "#/$defs/DatasetSampleSnapshot"
+          },
+          "title": "Samples",
+          "type": "array"
+        },
+        "samples_artifact_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Samples Artifact Sha256",
+          "type": "string"
+        },
+        "samples_path": {
+          "title": "Samples Path",
+          "type": "string"
+        },
+        "scope_counts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Scope Counts",
+          "type": "object"
+        },
+        "selected_sample_count": {
+          "minimum": 1,
+          "title": "Selected Sample Count",
+          "type": "integer"
+        },
+        "total_sample_count": {
+          "minimum": 1,
+          "title": "Total Sample Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "samples_path",
+        "samples_artifact_sha256",
+        "references_path",
+        "total_sample_count",
+        "selected_sample_count",
+        "scope_counts",
+        "samples"
+      ],
+      "title": "DatasetSnapshot",
+      "type": "object"
+    },
+    "GitSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "branch": {
+          "title": "Branch",
+          "type": "string"
+        },
+        "commit_sha": {
+          "pattern": "^[a-f0-9]{40,64}$",
+          "title": "Commit Sha",
+          "type": "string"
+        },
+        "diff_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diff Sha256"
+        },
+        "dirty": {
+          "title": "Dirty",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "commit_sha",
+        "branch",
+        "dirty"
+      ],
+      "title": "GitSnapshot",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "ModelSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Digest"
+        },
+        "digest_exposed": {
+          "title": "Digest Exposed",
+          "type": "boolean"
+        },
+        "family": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Family"
+        },
+        "model_context_length": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Context Length"
+        },
+        "model_size_to_vram_ratio": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Size To Vram Ratio"
+        },
+        "modified_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Modified At"
+        },
+        "parameter_size": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parameter Size"
+        },
+        "quantization_level": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Quantization Level"
+        },
+        "requested_tag": {
+          "title": "Requested Tag",
+          "type": "string"
+        },
+        "resolved_tag": {
+          "title": "Resolved Tag",
+          "type": "string"
+        },
+        "size_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size Bytes"
+        },
+        "slot": {
+          "enum": [
+            "model_1",
+            "model_2",
+            "model_3"
+          ],
+          "title": "Slot",
+          "type": "string"
+        },
+        "vram_fit_assessment": {
+          "enum": [
+            "weights_exceed_vram",
+            "weights_fit_kv_unknown",
+            "unknown"
+          ],
+          "title": "Vram Fit Assessment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "slot",
+        "requested_tag",
+        "resolved_tag",
+        "digest",
+        "digest_exposed",
+        "modified_at",
+        "family",
+        "parameter_size",
+        "quantization_level",
+        "vram_fit_assessment"
+      ],
+      "title": "ModelSnapshot",
+      "type": "object"
+    },
+    "RequestSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "direct_exclusion_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Direct Exclusion Reason"
+        },
+        "directly_excluded": {
+          "title": "Directly Excluded",
+          "type": "boolean"
+        },
+        "excluded_source_line_ranges": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Excluded Source Line Ranges",
+          "type": "array"
+        },
+        "included_source_line_count": {
+          "minimum": 0,
+          "title": "Included Source Line Count",
+          "type": "integer"
+        },
+        "preprocess": {
+          "title": "Preprocess",
+          "type": "string"
+        },
+        "preprocessed_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Preprocessed Sha256",
+          "type": "string"
+        },
+        "preprocessor_metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Preprocessor Metadata",
+          "type": "object"
+        },
+        "preprocessor_version": {
+          "title": "Preprocessor Version",
+          "type": "string"
+        },
+        "prompt": {
+          "title": "Prompt",
+          "type": "string"
+        },
+        "prompt_byte_count": {
+          "minimum": 0,
+          "title": "Prompt Byte Count",
+          "type": "integer"
+        },
+        "prompt_char_count": {
+          "minimum": 0,
+          "title": "Prompt Char Count",
+          "type": "integer"
+        },
+        "request_id": {
+          "pattern": "^REQ-[a-f0-9]{16}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "sample_id": {
+          "title": "Sample Id",
+          "type": "string"
+        },
+        "source_char_count": {
+          "minimum": 0,
+          "title": "Source Char Count",
+          "type": "integer"
+        },
+        "source_line_count": {
+          "minimum": 1,
+          "title": "Source Line Count",
+          "type": "integer"
+        },
+        "system_prompt_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "System Prompt Sha256",
+          "type": "string"
+        },
+        "truncated": {
+          "title": "Truncated",
+          "type": "boolean"
+        },
+        "user_prompt_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "User Prompt Sha256",
+          "type": "string"
+        },
+        "variant": {
+          "title": "Variant",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "sample_id",
+        "variant",
+        "preprocess",
+        "preprocessor_version",
+        "prompt",
+        "preprocessed_sha256",
+        "system_prompt_sha256",
+        "user_prompt_sha256",
+        "source_line_count",
+        "source_char_count",
+        "included_source_line_count",
+        "excluded_source_line_ranges",
+        "prompt_char_count",
+        "prompt_byte_count",
+        "preprocessor_metadata",
+        "truncated",
+        "directly_excluded",
+        "direct_exclusion_reason"
+      ],
+      "title": "RequestSnapshot",
+      "type": "object"
+    },
+    "RuntimeSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "accelerator": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Accelerator"
+        },
+        "accelerator_driver_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Accelerator Driver Version"
+        },
+        "accelerator_memory_free_bytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accelerator Memory Free Bytes"
+        },
+        "accelerator_memory_total_bytes": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accelerator Memory Total Bytes"
+        },
+        "cloud_provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cloud Provider"
+        },
+        "cloud_purchase_model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cloud Purchase Model"
+        },
+        "cloud_region": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cloud Region"
+        },
+        "cloud_vm_sku": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cloud Vm Sku"
+        },
+        "execution_environment_id": {
+          "title": "Execution Environment Id",
+          "type": "string"
+        },
+        "hardware_probe_notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Hardware Probe Notes",
+          "type": "array"
+        },
+        "logical_cpu_count": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Logical Cpu Count"
+        },
+        "machine": {
+          "title": "Machine",
+          "type": "string"
+        },
+        "memory_bytes": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Memory Bytes"
+        },
+        "ollama_version": {
+          "title": "Ollama Version",
+          "type": "string"
+        },
+        "operating_system": {
+          "title": "Operating System",
+          "type": "string"
+        },
+        "package_versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Package Versions",
+          "type": "object"
+        },
+        "processor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Processor"
+        },
+        "python_implementation": {
+          "title": "Python Implementation",
+          "type": "string"
+        },
+        "python_version": {
+          "title": "Python Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "execution_environment_id",
+        "cloud_provider",
+        "cloud_region",
+        "cloud_vm_sku",
+        "cloud_purchase_model",
+        "python_version",
+        "python_implementation",
+        "operating_system",
+        "machine",
+        "processor",
+        "accelerator",
+        "accelerator_driver_version",
+        "ollama_version",
+        "package_versions"
+      ],
+      "title": "RuntimeSnapshot",
+      "type": "object"
+    },
+    "ScheduleEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "excluded": {
+          "title": "Excluded",
+          "type": "boolean"
+        },
+        "exclusion_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exclusion Reason"
+        },
+        "included_in_metrics": {
+          "title": "Included In Metrics",
+          "type": "boolean"
+        },
+        "index": {
+          "minimum": 1,
+          "title": "Index",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "warmup",
+            "measured"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "model_slot": {
+          "enum": [
+            "model_1",
+            "model_2",
+            "model_3"
+          ],
+          "title": "Model Slot",
+          "type": "string"
+        },
+        "model_tag": {
+          "title": "Model Tag",
+          "type": "string"
+        },
+        "repetition": {
+          "minimum": 0,
+          "title": "Repetition",
+          "type": "integer"
+        },
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        },
+        "sample_id": {
+          "title": "Sample Id",
+          "type": "string"
+        },
+        "score_prediction": {
+          "title": "Score Prediction",
+          "type": "boolean"
+        },
+        "task_id": {
+          "pattern": "^TASK-[a-f0-9]{20}$",
+          "title": "Task Id",
+          "type": "string"
+        },
+        "variant": {
+          "title": "Variant",
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "task_id",
+        "kind",
+        "variant",
+        "model_slot",
+        "model_tag",
+        "sample_id",
+        "repetition",
+        "request_id",
+        "score_prediction",
+        "included_in_metrics",
+        "excluded",
+        "exclusion_reason"
+      ],
+      "title": "ScheduleEntry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "config": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Config",
+      "type": "object"
+    },
+    "config_path": {
+      "title": "Config Path",
+      "type": "string"
+    },
+    "config_source_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Config Source Sha256",
+      "type": "string"
+    },
+    "contracts": {
+      "$ref": "#/$defs/ContractSnapshot"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "dataset": {
+      "$ref": "#/$defs/DatasetSnapshot"
+    },
+    "git": {
+      "$ref": "#/$defs/GitSnapshot"
+    },
+    "manifest_id": {
+      "pattern": "^RUN-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}$",
+      "title": "Manifest Id",
+      "type": "string"
+    },
+    "models": {
+      "items": {
+        "$ref": "#/$defs/ModelSnapshot"
+      },
+      "title": "Models",
+      "type": "array"
+    },
+    "normalized_config_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Normalized Config Sha256",
+      "type": "string"
+    },
+    "requests": {
+      "items": {
+        "$ref": "#/$defs/RequestSnapshot"
+      },
+      "title": "Requests",
+      "type": "array"
+    },
+    "runtime": {
+      "$ref": "#/$defs/RuntimeSnapshot"
+    },
+    "schedule": {
+      "items": {
+        "$ref": "#/$defs/ScheduleEntry"
+      },
+      "title": "Schedule",
+      "type": "array"
+    },
+    "schedule_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Schedule Sha256",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "run-manifest-v1.0.0",
+      "enum": [
+        "run-manifest-v1.0.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "manifest_id",
+    "created_at",
+    "config_path",
+    "config_source_sha256",
+    "normalized_config_sha256",
+    "config",
+    "git",
+    "runtime",
+    "models",
+    "contracts",
+    "dataset",
+    "requests",
+    "schedule",
+    "schedule_sha256"
+  ],
+  "title": "RunManifest",
+  "type": "object"
+}

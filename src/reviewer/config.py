@@ -1,56 +1,173 @@
-"""Frozen experiment configuration models."""
+"""Versioned, fail-closed experiment configuration."""
 
 from __future__ import annotations
 
+import os
+import re
+from collections.abc import Mapping
+from pathlib import Path
 from typing import Literal
 
+import yaml
 from pydantic import Field, model_validator
 
 from .schemas.common import StrictModel
 from .schemas.reference import EvaluationScope
 
 
-EXPERIMENT_CONFIG_VERSION = "experiment-config-v1.0.0"
+EXPERIMENT_CONFIG_VERSION = "experiment-config-v1.1.0"
 EVALUATOR_VERSION = "deterministic-matcher-v1.0.0"
 EVALUATION_PROMPT_VERSION = "evaluation-review-v1.0.0"
 CALIBRATION_POOL_ID = "private-drive-calibration-15-v1"
-FROZEN_MODELS = {
-    "qwen2.5-coder:7b",
-    "codellama:7b-instruct",
-    "llama3.1:8b",
+MODEL_SLOT_NAMES = ("model_1", "model_2", "model_3")
+MODEL_ENVIRONMENT_VARIABLES = {
+    "model_1": "OLLAMA_MODEL_1",
+    "model_2": "OLLAMA_MODEL_2",
+    "model_3": "OLLAMA_MODEL_3",
 }
+
+MODEL_PLACEHOLDER = re.compile(r"^\$\{(?P<name>[A-Z][A-Z0-9_]*)\}$")
 
 PreprocessKind = Literal["raw", "static_analysis", "context_reduction"]
 PromptKind = Literal["zero_shot", "few_shot"]
-ResearchQuestion = Literal["RQ1", "RQ2", "RQ3", "ABLATION"]
+ModelSlotName = Literal["model_1", "model_2", "model_3"]
+ResearchQuestion = Literal["RQ1", "RQ2", "RQ3", "ABLATION", "STABILITY", "SMOKE"]
+ExecutionOrder = Literal["sequential", "randomized", "counterbalanced"]
+SampleSelection = Literal["all", "seeded", "length_stratified"]
+
+
+class ModelSlots(StrictModel):
+    """Three explicit slots whose tags are supplied only after hardware selection."""
+
+    model_1: str = "${OLLAMA_MODEL_1}"
+    model_2: str = "${OLLAMA_MODEL_2}"
+    model_3: str = "${OLLAMA_MODEL_3}"
+
+    @model_validator(mode="after")
+    def validate_slots(self) -> "ModelSlots":
+        values = self.model_dump()
+        for slot, value in values.items():
+            if not value or value != value.strip() or any(char.isspace() for char in value):
+                raise ValueError(f"{slot} must be a non-empty Ollama tag without whitespace")
+            placeholder = MODEL_PLACEHOLDER.fullmatch(value)
+            expected = MODEL_ENVIRONMENT_VARIABLES[slot]
+            if placeholder is not None and placeholder.group("name") != expected:
+                raise ValueError(f"{slot} placeholder must be ${{{expected}}}")
+        if len(set(values.values())) != len(values):
+            raise ValueError("model slots must be distinct")
+        return self
+
+    def resolve(
+        self,
+        used_slots: set[str],
+        *,
+        environ: Mapping[str, str] | None = None,
+        require_resolved: bool,
+    ) -> tuple[dict[str, str], tuple[str, ...]]:
+        environment = os.environ if environ is None else environ
+        resolved: dict[str, str] = {}
+        missing: list[str] = []
+        for slot, configured in self.model_dump().items():
+            if slot not in used_slots:
+                continue
+            placeholder = MODEL_PLACEHOLDER.fullmatch(configured)
+            if placeholder is None:
+                value = configured
+            else:
+                variable = placeholder.group("name")
+                value = environment.get(variable, "").strip()
+                if not value:
+                    missing.append(variable)
+                    value = configured
+            if any(char.isspace() for char in value):
+                raise ValueError(f"resolved model tag for {slot} contains whitespace")
+            resolved[slot] = value
+        if require_resolved and missing:
+            names = ", ".join(sorted(missing))
+            raise ValueError(f"unresolved model slots; set environment variables: {names}")
+        concrete = [value for value in resolved.values() if MODEL_PLACEHOLDER.fullmatch(value) is None]
+        if len(concrete) != len(set(concrete)):
+            raise ValueError("resolved model tags must be distinct")
+        return resolved, tuple(sorted(missing))
+
+
+class DecodingSettings(StrictModel):
+    """Ollama settings held constant across all variants in one experiment."""
+
+    temperature: Literal[0.0] = 0.0
+    seed: Literal[42] = 42
+    num_ctx: int = Field(default=8192, ge=2048, le=131_072)
+    num_predict: int = Field(default=2048, ge=256, le=16_384)
+    top_k: int = Field(default=40, ge=0, le=1000)
+    top_p: float = Field(default=0.9, gt=0.0, le=1.0)
+    min_p: float = Field(default=0.0, ge=0.0, le=1.0)
+    repeat_penalty: float = Field(default=1.1, ge=0.0, le=2.0)
+
+    @model_validator(mode="after")
+    def validate_context_budget(self) -> "DecodingSettings":
+        if self.num_predict >= self.num_ctx:
+            raise ValueError("num_predict must be smaller than num_ctx")
+        return self
+
+    def ollama_options(self) -> dict[str, int | float]:
+        return self.model_dump()
+
+
+class ContextPolicy(StrictModel):
+    """Conservative common budget; overflow is excluded rather than hidden."""
+
+    max_source_chars: int = Field(default=60_000, ge=1_000)
+    max_prompt_chars: int = Field(default=90_000, ge=2_000)
+    overflow_policy: Literal["exclude"] = "exclude"
+
+
+class ExecutionSettings(StrictModel):
+    repetitions: int = Field(default=1, ge=1, le=20)
+    warmup_runs: int = Field(default=1, ge=0, le=5)
+    sample_timeout_s: float = Field(default=300.0, ge=1.0, le=3600.0)
+    transport_retries: int = Field(default=2, ge=0, le=8)
+    retry_backoff_s: float = Field(default=1.0, ge=0.0, le=60.0)
+    checkpoint_every: int = Field(default=1, ge=1, le=1000)
+    order: ExecutionOrder = "counterbalanced"
+    order_seed: int = 20260830
 
 
 class RunVariant(StrictModel):
-    name: str = Field(min_length=2)
-    model: str = Field(min_length=2)
+    name: str = Field(min_length=2, pattern=r"^[a-z0-9][a-z0-9_-]*$")
+    model_slot: ModelSlotName
     preprocess: PreprocessKind
     prompt: PromptKind
-    temperature: float = Field(default=0.0, ge=0.0, le=2.0)
-    seed: int = 42
 
 
 class ExperimentConfig(StrictModel):
-    schema_version: Literal["experiment-config-v1.0.0"]
-    name: str = Field(min_length=2)
+    schema_version: Literal["experiment-config-v1.1.0"]
+    name: str = Field(min_length=2, pattern=r"^[a-z0-9][a-z0-9_-]*$")
     research_question: ResearchQuestion
     description: str = ""
     samples_path: str = "data/dataset/raw/samples.jsonl"
-    references_path: str = "data/dataset/adjudicated/reference-v1.jsonl"
+    references_path: str | None = "data/dataset/adjudicated/reference-v1.jsonl"
+    score_predictions: bool = True
+    expected_sample_count: int = Field(default=200, ge=1)
+    sample_selection: SampleSelection = "all"
+    sample_limit: int | None = Field(default=None, ge=1)
+    sample_selection_seed: int = 20260830
     evaluation_scopes: list[EvaluationScope] = Field(
         default_factory=lambda: [EvaluationScope.CORE]
     )
-    output_csv: str = "experiments/results/results.csv"
-    output_jsonl: str = "experiments/results/predictions.jsonl"
-    repetitions: int = Field(default=1, ge=1, le=20)
+    output_dir: str = "experiments/results/run"
+    experiment_lock_path: str | None = None
     prompt_version: Literal["evaluation-review-v1.0.0"]
     evaluator_version: Literal["deterministic-matcher-v1.0.0"]
     calibration_pool_id: Literal["private-drive-calibration-15-v1"] | None = None
+    model_slots: ModelSlots = Field(default_factory=ModelSlots)
+    decoding: DecodingSettings = Field(default_factory=DecodingSettings)
+    context: ContextPolicy = Field(default_factory=ContextPolicy)
+    execution: ExecutionSettings = Field(default_factory=ExecutionSettings)
     variants: list[RunVariant] = Field(min_length=1)
+
+    @property
+    def used_model_slots(self) -> set[str]:
+        return {variant.model_slot for variant in self.variants}
 
     @model_validator(mode="after")
     def validate_frozen_design(self) -> "ExperimentConfig":
@@ -61,62 +178,108 @@ class ExperimentConfig(StrictModel):
             raise ValueError("evaluation_scopes must be unique")
         if EvaluationScope.EXCLUDED in self.evaluation_scopes:
             raise ValueError("excluded samples cannot enter experiment scoring")
-        if self.output_csv == self.output_jsonl:
-            raise ValueError("CSV metrics and JSONL predictions require separate paths")
-        if any(
-            variant.temperature != 0.0 or variant.seed != 42
-            for variant in self.variants
+        if self.sample_limit is not None and self.sample_limit > self.expected_sample_count:
+            raise ValueError("sample_limit cannot exceed expected_sample_count")
+        if self.sample_selection == "all" and self.sample_limit is not None:
+            raise ValueError("sample_limit requires a non-all sample_selection")
+        if self.sample_selection != "all" and self.sample_limit is None:
+            raise ValueError("seeded selections require sample_limit")
+        if (
+            self.sample_selection == "length_stratified"
+            and self.sample_limit != 3
         ):
-            raise ValueError("frozen research variants require temperature=0 and seed=42")
+            raise ValueError(
+                "length_stratified hardware smoke requires exactly three samples"
+            )
+        if (
+            self.research_question != "SMOKE"
+            and self.experiment_lock_path is None
+        ):
+            raise ValueError("scored configurations require experiment_lock_path")
+        if self.score_predictions and self.references_path is None:
+            raise ValueError("scored configurations require references_path")
+        if not self.score_predictions and self.research_question != "SMOKE":
+            raise ValueError("only SMOKE configs may disable prediction scoring")
+        if not self.score_predictions and self.references_path is not None:
+            raise ValueError("unscored smoke configs must not load references")
+
         uses_few_shot = any(variant.prompt == "few_shot" for variant in self.variants)
         if uses_few_shot and self.calibration_pool_id is None:
             raise ValueError("few-shot variants require the frozen calibration_pool_id")
         if not uses_few_shot and self.calibration_pool_id is not None:
             raise ValueError("zero-shot-only configs must not set calibration_pool_id")
-        if self.research_question == "RQ1":
+
+        all_slots = set(MODEL_SLOT_NAMES)
+        if self.research_question in {"RQ1", "STABILITY"}:
             if (
                 len(self.variants) != 3
-                or {variant.model for variant in self.variants} != FROZEN_MODELS
+                or self.used_model_slots != all_slots
                 or any(
                     variant.preprocess != "raw" or variant.prompt != "zero_shot"
                     for variant in self.variants
                 )
             ):
-                raise ValueError("RQ1 requires three models under the raw zero-shot baseline")
+                raise ValueError(
+                    f"{self.research_question} requires all three model slots "
+                    "under the raw zero-shot baseline"
+                )
         elif self.research_question == "RQ2":
             expected = {
-                (model, prompt)
-                for model in FROZEN_MODELS
+                (slot, prompt)
+                for slot in MODEL_SLOT_NAMES
                 for prompt in ("zero_shot", "few_shot")
             }
-            observed = {(variant.model, variant.prompt) for variant in self.variants}
+            observed = {
+                (variant.model_slot, variant.prompt) for variant in self.variants
+            }
             if (
                 len(self.variants) != 6
                 or observed != expected
                 or any(variant.preprocess != "raw" for variant in self.variants)
             ):
-                raise ValueError("RQ2 requires paired raw zero/few-shot runs per model")
+                raise ValueError("RQ2 requires paired raw zero/few-shot runs per slot")
         elif self.research_question == "RQ3":
             expected = {
-                (model, preprocess)
-                for model in FROZEN_MODELS
+                (slot, preprocess)
+                for slot in MODEL_SLOT_NAMES
                 for preprocess in ("raw", "static_analysis")
             }
             observed = {
-                (variant.model, variant.preprocess) for variant in self.variants
+                (variant.model_slot, variant.preprocess) for variant in self.variants
             }
             if (
                 len(self.variants) != 6
                 or observed != expected
                 or any(variant.prompt != "zero_shot" for variant in self.variants)
             ):
-                raise ValueError("RQ3 requires paired raw/static zero-shot runs per model")
-        elif (
-            len(self.variants) != 2
-            or {variant.model for variant in self.variants} != {"qwen2.5-coder:7b"}
-            or {variant.preprocess for variant in self.variants}
-            != {"raw", "context_reduction"}
-            or any(variant.prompt != "zero_shot" for variant in self.variants)
-        ):
-            raise ValueError("ablation requires one anchor model and two context variants")
+                raise ValueError("RQ3 requires paired raw/static zero-shot runs per slot")
+        elif self.research_question == "ABLATION":
+            if (
+                len(self.variants) != 2
+                or self.used_model_slots != {"model_1"}
+                or {variant.preprocess for variant in self.variants}
+                != {"raw", "context_reduction"}
+                or any(variant.prompt != "zero_shot" for variant in self.variants)
+            ):
+                raise ValueError(
+                    "ablation requires model_1 and raw/context-reduction variants"
+                )
+        elif self.research_question == "SMOKE":
+            if len(self.variants) > 3:
+                raise ValueError("smoke configs support at most one variant per model slot")
+            if len(self.used_model_slots) != len(self.variants):
+                raise ValueError("smoke variants must use distinct model slots")
         return self
+
+
+def load_experiment_config(path: str | Path) -> ExperimentConfig:
+    """Load a config without environment interpolation or permissive coercion."""
+
+    config_path = Path(path)
+    try:
+        raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise FileNotFoundError(f"cannot read experiment config: {config_path}") from error
+    if not isinstance(raw, dict):
+        raise ValueError(f"{config_path}: expected a YAML object")
+    return ExperimentConfig.model_validate(raw)

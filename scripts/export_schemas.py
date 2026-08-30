@@ -14,7 +14,11 @@ from src.reviewer.config import ExperimentConfig
 from src.reviewer.schemas import (
     AdjudicationReview,
     CriticReview,
+    ExperimentLock,
+    MatchAdjudicationRecord,
     ReviewResult,
+    RunManifest,
+    RunRecord,
     TeacherProposal,
     VSCodeReviewViewModel,
 )
@@ -29,6 +33,10 @@ SCHEMAS = {
     "adjudication-review-v1.schema.json": AdjudicationReview,
     "vscode-review-view-v1.schema.json": VSCodeReviewViewModel,
     "experiment-config-v1.schema.json": ExperimentConfig,
+    "experiment-lock-v1.schema.json": ExperimentLock,
+    "run-manifest-v1.schema.json": RunManifest,
+    "run-record-v1.schema.json": RunRecord,
+    "match-adjudication-v1.schema.json": MatchAdjudicationRecord,
 }
 
 
