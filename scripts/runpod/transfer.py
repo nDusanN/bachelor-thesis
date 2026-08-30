@@ -34,7 +34,15 @@ EXCLUDED_TRACKED_PREFIXES = (
     "data/dataset/human_audit/",
     "experiments/results/",
 )
-HOST_KEY_TYPES = ("ssh-", "ecdsa-sha2-")
+HOST_KEY_TYPES = frozenset(
+    {
+        "ecdsa-sha2-nistp256",
+        "ecdsa-sha2-nistp384",
+        "ecdsa-sha2-nistp521",
+        "ssh-ed25519",
+        "ssh-rsa",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -119,9 +127,11 @@ def _valid_host_keys(value: str, host: str, port: int) -> str:
         if not line or line.startswith("#"):
             continue
         fields = line.split()
-        if len(fields) < 3 or fields[0] != expected_endpoint:
-            raise ValueError("ssh-keyscan returned a key for another endpoint")
-        if not fields[1].startswith(HOST_KEY_TYPES):
+        if not fields or fields[0] != expected_endpoint:
+            continue
+        if len(fields) < 3:
+            raise ValueError("ssh-keyscan returned a malformed expected endpoint key")
+        if fields[1] not in HOST_KEY_TYPES:
             raise ValueError("ssh-keyscan returned an unsupported key type")
         try:
             base64.b64decode(fields[2], validate=True)

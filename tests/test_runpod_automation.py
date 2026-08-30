@@ -204,12 +204,40 @@ def test_real_ssh_keyscan_banner_lines_are_ignored():
     )
 
 
+def test_tofu_selects_only_exact_endpoint_from_mixed_keyscan_output():
+    mixed = "\n".join(
+        (
+            "[203.0.113.9]:40022 ssh-ed25519 b3RoZXI=",
+            "[203.0.113.10]:40022 ssh-ed25519 ZXhhY3Q=",
+            "malformed-other-endpoint",
+            "[203.0.113.9]:40022 ssh-rsa !!!not-base64!!!",
+        )
+    )
+    assert transfer._valid_host_keys(
+        mixed,
+        "203.0.113.10",
+        40022,
+    ) == "[203.0.113.10]:40022 ssh-ed25519 ZXhhY3Q=\n"
+    with pytest.raises(ValueError, match="no host keys"):
+        transfer._valid_host_keys(
+            "[203.0.113.9]:40022 ssh-ed25519 b3RoZXI=\n",
+            "203.0.113.10",
+            40022,
+        )
+    with pytest.raises(ValueError, match="malformed expected"):
+        transfer._valid_host_keys(
+            "[203.0.113.10]:40022 ssh-ed25519\n",
+            "203.0.113.10",
+            40022,
+        )
+
+
 @pytest.mark.parametrize(
     ("return_code", "output", "match"),
     (
         (1, "", "ssh-keyscan failed"),
         (0, "", "no host keys"),
-        (0, "other ssh-ed25519 aG9zdGtleQ==\n", "another endpoint"),
+        (0, "other ssh-ed25519 aG9zdGtleQ==\n", "no host keys"),
         (
             0,
             "[203.0.113.10]:2222 ssh-ed25519 not-base64!!!\n",
@@ -744,7 +772,7 @@ def captured_authoritative_pod(
     data_center: str = "EU-RO-1",
 ) -> dict[str, object]:
     return {
-        "id": "cvlxsz5yo661b3",
+        "id": "v7qhhh2h0vwac8",
         "name": "thesis-overnight",
         "desiredStatus": status,
         "imageName": "runpod/pytorch:pinned",
@@ -755,9 +783,9 @@ def captured_authoritative_pod(
         "vcpuCount": 16,
         "volumeMountPath": "/workspace",
         "ports": ["22/tcp"],
-        "networkVolumeId": "slsc5jl8ls",
+        "networkVolumeId": "zrmqcy9xj7",
         "networkVolume": {
-            "id": "slsc5jl8ls",
+            "id": "zrmqcy9xj7",
             "name": "thesis-overnight",
             "size": 40,
             "dataCenterId": data_center,
@@ -774,8 +802,8 @@ def test_authoritative_pod_accepts_captured_live_payload():
     assert launch_pod.validate_authoritative_pod(
         captured_authoritative_pod(),
         deployment_config(),
-        expected_pod_id="cvlxsz5yo661b3",
-        expected_volume_id="slsc5jl8ls",
+        expected_pod_id="v7qhhh2h0vwac8",
+        expected_volume_id="zrmqcy9xj7",
         expected_status="RUNNING",
     ) == pytest.approx(0.74)
 
@@ -789,8 +817,8 @@ def test_authoritative_pod_accepts_gpu_display_name_and_image_alias():
     assert launch_pod.validate_authoritative_pod(
         payload,
         deployment_config(),
-        expected_pod_id="cvlxsz5yo661b3",
-        expected_volume_id="slsc5jl8ls",
+        expected_pod_id="v7qhhh2h0vwac8",
+        expected_volume_id="zrmqcy9xj7",
         expected_status="RUNNING",
     ) == pytest.approx(0.74)
 
@@ -817,8 +845,8 @@ def test_authoritative_pod_rejects_top_level_mismatches(
         launch_pod.validate_authoritative_pod(
             payload,
             deployment_config(),
-            expected_pod_id="cvlxsz5yo661b3",
-            expected_volume_id="slsc5jl8ls",
+            expected_pod_id="v7qhhh2h0vwac8",
+            expected_volume_id="zrmqcy9xj7",
             expected_status="RUNNING",
         )
 
@@ -844,8 +872,8 @@ def test_authoritative_pod_rejects_machine_mismatches(
         launch_pod.validate_authoritative_pod(
             payload,
             deployment_config(),
-            expected_pod_id="cvlxsz5yo661b3",
-            expected_volume_id="slsc5jl8ls",
+            expected_pod_id="v7qhhh2h0vwac8",
+            expected_volume_id="zrmqcy9xj7",
             expected_status="RUNNING",
         )
 
@@ -857,8 +885,8 @@ def test_authoritative_pod_rejects_missing_included_machine():
         launch_pod.validate_authoritative_pod(
             payload,
             deployment_config(),
-            expected_pod_id="cvlxsz5yo661b3",
-            expected_volume_id="slsc5jl8ls",
+            expected_pod_id="v7qhhh2h0vwac8",
+            expected_volume_id="zrmqcy9xj7",
             expected_status="RUNNING",
         )
 
@@ -877,8 +905,8 @@ def test_authoritative_pod_rejects_network_volume_mismatches():
             launch_pod.validate_authoritative_pod(
                 payload,
                 deployment_config(),
-                expected_pod_id="cvlxsz5yo661b3",
-                expected_volume_id="slsc5jl8ls",
+                expected_pod_id="v7qhhh2h0vwac8",
+                expected_volume_id="zrmqcy9xj7",
                 expected_status="RUNNING",
             )
 
@@ -1156,22 +1184,22 @@ def test_resume_provisioning_reuses_exact_stopped_live_resources(
                 '"spendLimit":20}\n'
             )
         elif joined == "runpodctl pod list --all":
-            output = '[{"id":"cvlxsz5yo661b3"}]\n'
+            output = '[{"id":"v7qhhh2h0vwac8"}]\n'
         elif joined == "runpodctl network-volume list":
             output = (
-                '[{"id":"slsc5jl8ls","name":"thesis-overnight",'
+                '[{"id":"zrmqcy9xj7","name":"thesis-overnight",'
                 '"size":40,"dataCenterId":"EU-RO-1"}]\n'
             )
-        elif joined.startswith("runpodctl pod get cvlxsz5yo661b3"):
+        elif joined.startswith("runpodctl pod get v7qhhh2h0vwac8"):
             pod_get_calls += 1
             output = json.dumps(
                 captured_authoritative_pod(
                     status="EXITED" if pod_get_calls == 1 else "RUNNING"
                 )
             )
-        elif joined == "runpodctl pod start cvlxsz5yo661b3":
-            output = '{"id":"cvlxsz5yo661b3"}\n'
-        elif joined == "runpodctl ssh info cvlxsz5yo661b3":
+        elif joined == "runpodctl pod start v7qhhh2h0vwac8":
+            output = '{"id":"v7qhhh2h0vwac8"}\n'
+        elif joined == "runpodctl ssh info v7qhhh2h0vwac8":
             output = (
                 f'{{"ssh_command":"ssh -i {identity} '
                 'root@203.0.113.10 -p 2222"}\n'
@@ -1227,9 +1255,9 @@ def test_resume_provisioning_reuses_exact_stopped_live_resources(
             str(config),
             "--resume-provisioning",
             "--pod-id",
-            "cvlxsz5yo661b3",
+            "v7qhhh2h0vwac8",
             "--volume-id",
-            "slsc5jl8ls",
+            "zrmqcy9xj7",
         ],
     )
     assert launch_pod.main() == 0

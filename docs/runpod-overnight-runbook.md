@@ -147,8 +147,8 @@ command immediately.
 
 ### Recover the safely stopped live provisioning attempt
 
-The current recoverable attempt stopped pod `cvlxsz5yo661b3` before transfer and
-retained empty volume `slsc5jl8ls` in `EU-RO-1`. Set
+The current recoverable attempt stopped pod `v7qhhh2h0vwac8` before transfer and
+retained empty volume `zrmqcy9xj7` in `EU-RO-1`. Set
 `RUNPOD_DATACENTER_ID=EU-RO-1` in the ignored `deployment.env` before running
 this recovery. The default launcher still refuses any pre-existing
 resource. Recovery is explicit and accepts only those exact IDs; it validates
@@ -161,8 +161,8 @@ python scripts/runpod/launch_pod.py \
   --config scripts/runpod/deployment.env \
   --hard-stop-hours 18 \
   --resume-provisioning \
-  --pod-id cvlxsz5yo661b3 \
-  --volume-id slsc5jl8ls \
+  --pod-id v7qhhh2h0vwac8 \
+  --volume-id zrmqcy9xj7 \
   --dry-run
 
 /bin/bash -c '
@@ -174,8 +174,8 @@ python scripts/runpod/launch_pod.py \
       --config scripts/runpod/deployment.env \
       --hard-stop-hours 18 \
       --resume-provisioning \
-      --pod-id cvlxsz5yo661b3 \
-      --volume-id slsc5jl8ls \
+      --pod-id v7qhhh2h0vwac8 \
+      --volume-id zrmqcy9xj7 \
       --api-key-fd 0
 '
 ```
@@ -193,8 +193,9 @@ injection is rejected. Before the first connection it runs bounded
 `~/.runpod/ssh/known_hosts/POD_ID/known_hosts` with mode `0600`. Every SSH and
 rsync invocation then uses that isolated file with
 `StrictHostKeyChecking=yes`; `~/.ssh/known_hosts` is never read or changed.
-`ssh-keyscan` banner comments are ignored, but every key line must name the
-exact bracketed host/port and contain valid RSA, ECDSA, or Ed25519 key data.
+`ssh-keyscan` banner comments and alias/address variants are ignored rather than
+stored. Every record claiming the exact bracketed host/port must contain valid
+RSA, ECDSA, or Ed25519 key data, and at least one such exact record is mandatory.
 For a manual transfer:
 
 ```bash
