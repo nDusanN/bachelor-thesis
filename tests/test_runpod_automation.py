@@ -94,7 +94,10 @@ def test_tofu_pins_isolated_host_and_rejects_same_endpoint_key_change(
         return subprocess.CompletedProcess(
             command,
             0,
-            f"[{host}]:{port} ssh-ed25519 {key[0]}\n",
+            (
+                f"# {host}:{port} SSH-2.0-OpenSSH_8.9p1 Ubuntu\n"
+                f"[{host}]:{port} ssh-ed25519 {key[0]}\n"
+            ),
             "",
         )
 
@@ -179,6 +182,25 @@ def test_tofu_replaces_only_changed_endpoint_during_recovery(
     assert pinned.known_hosts_file is not None
     assert pinned.known_hosts_file.read_text().startswith(
         "[203.0.113.11]:3333 "
+    )
+
+
+def test_real_ssh_keyscan_banner_lines_are_ignored():
+    genuine_shape = "\n".join(
+        (
+            "# 213.173.108.100:40022 SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.4",
+            "[213.173.108.100]:40022 ssh-ed25519 aG9zdGtleQ==",
+            "# 213.173.108.100:40022 SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.4",
+            "[213.173.108.100]:40022 ssh-rsa cnNha2V5",
+        )
+    )
+    assert transfer._valid_host_keys(
+        genuine_shape,
+        "213.173.108.100",
+        40022,
+    ) == (
+        "[213.173.108.100]:40022 ssh-ed25519 aG9zdGtleQ==\n"
+        "[213.173.108.100]:40022 ssh-rsa cnNha2V5\n"
     )
 
 

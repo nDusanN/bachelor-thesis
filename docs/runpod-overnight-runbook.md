@@ -193,6 +193,8 @@ injection is rejected. Before the first connection it runs bounded
 `~/.runpod/ssh/known_hosts/POD_ID/known_hosts` with mode `0600`. Every SSH and
 rsync invocation then uses that isolated file with
 `StrictHostKeyChecking=yes`; `~/.ssh/known_hosts` is never read or changed.
+`ssh-keyscan` banner comments are ignored, but every key line must name the
+exact bracketed host/port and contain valid RSA, ECDSA, or Ed25519 key data.
 For a manual transfer:
 
 ```bash
@@ -398,6 +400,11 @@ restart reuses that absolute timestamp and **does not grant another 18 hours**;
 if it is already past, stopping begins immediately. A fresh time window requires
 new explicit spending consent, not deletion of this deadline during the current
 experiment.
+
+If a restarted container presents a different key at the **same** host/port, the
+workflow rejects it even under `--allow-endpoint-change`. Do not delete the pin
+and retry blindly; stop the pod and independently verify the replacement key or
+request a newly allocated endpoint before any private connection.
 
 If the absolute deadline itself stops an incomplete run, do not resume GPU work
 under the current authorization. Leave the network volume intact, report the

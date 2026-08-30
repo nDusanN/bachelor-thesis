@@ -116,7 +116,7 @@ def _valid_host_keys(value: str, host: str, port: int) -> str:
     lines: list[str] = []
     for raw_line in value.splitlines():
         line = raw_line.strip()
-        if not line:
+        if not line or line.startswith("#"):
             continue
         fields = line.split()
         if len(fields) < 3 or fields[0] != expected_endpoint:
@@ -239,6 +239,8 @@ def pin_ssh_host(
                 "10",
                 "-p",
                 str(ssh.port),
+                "-t",
+                "rsa,ecdsa,ed25519",
                 ssh.host,
             ],
             check=False,

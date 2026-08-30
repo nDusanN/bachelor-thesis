@@ -320,7 +320,7 @@
     {
       "name": "runpod_transfer",
       "path": "scripts/runpod/transfer.py",
-      "sha256": "04800fbbe794e873f41c35db1d387f994eb40e9af3da9dae089b051b52e9bacc",
+      "sha256": "9aaaa42aef68d866d916c49df7c6a28908a8c0161aa18a53d220f07fb7ba0730",
       "purpose": "allowlisted SSH transfer and return sync"
     },
     {
@@ -386,7 +386,7 @@
     {
       "name": "runpod_runbook",
       "path": "docs/runpod-overnight-runbook.md",
-      "sha256": "eacab2dfe044543357f7f49ae3b32e66ae539b6a84fbc248b2e68edbe4f50c03",
+      "sha256": "9fea6de5b9c564b75d31a3dfe452bee151268b8f2e815ed4e0ac7cf40b082c72",
       "purpose": "production transfer and overnight operations"
     }
   ],
