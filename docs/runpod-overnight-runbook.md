@@ -147,8 +147,8 @@ command immediately.
 
 ### Recover the safely stopped live provisioning attempt
 
-The current recoverable attempt stopped pod `v7qhhh2h0vwac8` before transfer and
-retained empty volume `zrmqcy9xj7` in `EU-RO-1`. Set
+The current recoverable attempt stopped pod `oowhhnnt9mw21t` before transfer and
+retained empty volume `f2g2am3q71` in `EU-RO-1`. Set
 `RUNPOD_DATACENTER_ID=EU-RO-1` in the ignored `deployment.env` before running
 this recovery. The default launcher still refuses any pre-existing
 resource. Recovery is explicit and accepts only those exact IDs; it validates
@@ -161,8 +161,8 @@ python scripts/runpod/launch_pod.py \
   --config scripts/runpod/deployment.env \
   --hard-stop-hours 18 \
   --resume-provisioning \
-  --pod-id v7qhhh2h0vwac8 \
-  --volume-id zrmqcy9xj7 \
+  --pod-id oowhhnnt9mw21t \
+  --volume-id f2g2am3q71 \
   --dry-run
 
 /bin/bash -c '
@@ -174,8 +174,8 @@ python scripts/runpod/launch_pod.py \
       --config scripts/runpod/deployment.env \
       --hard-stop-hours 18 \
       --resume-provisioning \
-      --pod-id v7qhhh2h0vwac8 \
-      --volume-id zrmqcy9xj7 \
+      --pod-id oowhhnnt9mw21t \
+      --volume-id f2g2am3q71 \
       --api-key-fd 0
 '
 ```
@@ -235,6 +235,12 @@ work files, or Git history. Before transfer it checks every private SHA-256
 against `experiment-lock-v1.json`. After `rsync`, the pod runs
 `sha256sum --check` over every transferred file and creates a clean local Git
 snapshot; ignored private inputs remain untracked.
+
+Every rsync direction uses `--archive --no-owner --no-group --no-devices
+--no-specials`. Recursion, links, permissions, and timestamps remain preserved,
+while RunPod network-volume root-squash is never asked to `chown` or create
+special files. Any nonzero status, including code 23 for a real partial transfer,
+remains fatal; post-transfer SHA verification is still mandatory.
 
 ## 4. Pull, smoke, and freeze (still no scored inference)
 

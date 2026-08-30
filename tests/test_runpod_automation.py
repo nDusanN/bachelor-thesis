@@ -332,9 +332,79 @@ def test_every_ssh_and_rsync_command_uses_the_strict_pin(
                 token.startswith("UserKnownHostsFile=") for token in command
             )
         elif command[0] == "rsync":
+            assert set(transfer.RSYNC_ARCHIVE_FLAGS) <= set(command)
             remote_shell = command[command.index("-e") + 1]
             assert "StrictHostKeyChecking=yes" in remote_shell
             assert "UserKnownHostsFile=" in remote_shell
+
+
+def test_guard_and_fetch_rsync_disable_unsupported_ownership(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    ssh = pinned_test_ssh(tmp_path)
+    commands: list[list[str]] = []
+    monkeypatch.setattr(
+        transfer,
+        "_ssh_script",
+        lambda *_args, **_kwargs: subprocess.CompletedProcess([], 0, "", ""),
+    )
+
+    def capture(command, **_kwargs):
+        commands.append(command)
+        if command[0] == "rsync":
+            destination = Path(command[-1])
+            if not str(destination).startswith("root@"):
+                if destination.suffix == ".json":
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    destination.write_text("{}\n", encoding="utf-8")
+                else:
+                    destination.mkdir(parents=True, exist_ok=True)
+                    if destination.name == "state":
+                        (destination / "frozen-lock.bundle").write_bytes(b"bundle")
+                        (
+                            destination / "frozen-lock.bundle.sha256"
+                        ).write_text("expected  frozen-lock.bundle\n")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(transfer, "_run", capture)
+    transfer.install_stop_guard(ssh, "/workspace/state")
+    guard_rsync = [command for command in commands if command[0] == "rsync"]
+    assert len(guard_rsync) == 1
+
+    commands.clear()
+    monkeypatch.setattr(transfer, "_sha256", lambda _path: "expected")
+    output = tmp_path / "return"
+    transfer.fetch(
+        ssh,
+        "/workspace/repo",
+        "/workspace/state",
+        "/workspace/runs",
+        "run-1",
+        output,
+        dry_run=False,
+    )
+    fetch_rsync = [command for command in commands if command[0] == "rsync"]
+    assert len(fetch_rsync) == 3
+    for command in [*guard_rsync, *fetch_rsync]:
+        assert set(transfer.RSYNC_ARCHIVE_FLAGS) <= set(command)
+
+
+def test_root_squash_simulation_requires_safe_rsync_flags(tmp_path: Path):
+    source = tmp_path / "source.txt"
+    destination = tmp_path / "destination.txt"
+    source.write_bytes(b"hash-preserved payload\n")
+
+    def simulated_receiver(command: list[str]) -> int:
+        if not set(transfer.RSYNC_ARCHIVE_FLAGS) <= set(command):
+            return 23
+        shutil.copy2(source, destination)
+        return 0
+
+    assert simulated_receiver(["rsync", "--archive"]) == 23
+    command = ["rsync", *transfer.RSYNC_ARCHIVE_FLAGS]
+    assert simulated_receiver(command) == 0
+    assert transfer._sha256(destination) == transfer._sha256(source)
 
 
 def test_launch_dry_run_exposes_only_ssh_and_never_calls_runpodctl(
@@ -772,7 +842,7 @@ def captured_authoritative_pod(
     data_center: str = "EU-RO-1",
 ) -> dict[str, object]:
     return {
-        "id": "v7qhhh2h0vwac8",
+        "id": "oowhhnnt9mw21t",
         "name": "thesis-overnight",
         "desiredStatus": status,
         "imageName": "runpod/pytorch:pinned",
@@ -783,9 +853,9 @@ def captured_authoritative_pod(
         "vcpuCount": 16,
         "volumeMountPath": "/workspace",
         "ports": ["22/tcp"],
-        "networkVolumeId": "zrmqcy9xj7",
+        "networkVolumeId": "f2g2am3q71",
         "networkVolume": {
-            "id": "zrmqcy9xj7",
+            "id": "f2g2am3q71",
             "name": "thesis-overnight",
             "size": 40,
             "dataCenterId": data_center,
@@ -802,8 +872,8 @@ def test_authoritative_pod_accepts_captured_live_payload():
     assert launch_pod.validate_authoritative_pod(
         captured_authoritative_pod(),
         deployment_config(),
-        expected_pod_id="v7qhhh2h0vwac8",
-        expected_volume_id="zrmqcy9xj7",
+        expected_pod_id="oowhhnnt9mw21t",
+        expected_volume_id="f2g2am3q71",
         expected_status="RUNNING",
     ) == pytest.approx(0.74)
 
@@ -817,8 +887,8 @@ def test_authoritative_pod_accepts_gpu_display_name_and_image_alias():
     assert launch_pod.validate_authoritative_pod(
         payload,
         deployment_config(),
-        expected_pod_id="v7qhhh2h0vwac8",
-        expected_volume_id="zrmqcy9xj7",
+        expected_pod_id="oowhhnnt9mw21t",
+        expected_volume_id="f2g2am3q71",
         expected_status="RUNNING",
     ) == pytest.approx(0.74)
 
@@ -845,8 +915,8 @@ def test_authoritative_pod_rejects_top_level_mismatches(
         launch_pod.validate_authoritative_pod(
             payload,
             deployment_config(),
-            expected_pod_id="v7qhhh2h0vwac8",
-            expected_volume_id="zrmqcy9xj7",
+            expected_pod_id="oowhhnnt9mw21t",
+            expected_volume_id="f2g2am3q71",
             expected_status="RUNNING",
         )
 
@@ -872,8 +942,8 @@ def test_authoritative_pod_rejects_machine_mismatches(
         launch_pod.validate_authoritative_pod(
             payload,
             deployment_config(),
-            expected_pod_id="v7qhhh2h0vwac8",
-            expected_volume_id="zrmqcy9xj7",
+            expected_pod_id="oowhhnnt9mw21t",
+            expected_volume_id="f2g2am3q71",
             expected_status="RUNNING",
         )
 
@@ -885,8 +955,8 @@ def test_authoritative_pod_rejects_missing_included_machine():
         launch_pod.validate_authoritative_pod(
             payload,
             deployment_config(),
-            expected_pod_id="v7qhhh2h0vwac8",
-            expected_volume_id="zrmqcy9xj7",
+            expected_pod_id="oowhhnnt9mw21t",
+            expected_volume_id="f2g2am3q71",
             expected_status="RUNNING",
         )
 
@@ -905,8 +975,8 @@ def test_authoritative_pod_rejects_network_volume_mismatches():
             launch_pod.validate_authoritative_pod(
                 payload,
                 deployment_config(),
-                expected_pod_id="v7qhhh2h0vwac8",
-                expected_volume_id="zrmqcy9xj7",
+                expected_pod_id="oowhhnnt9mw21t",
+                expected_volume_id="f2g2am3q71",
                 expected_status="RUNNING",
             )
 
@@ -1184,22 +1254,22 @@ def test_resume_provisioning_reuses_exact_stopped_live_resources(
                 '"spendLimit":20}\n'
             )
         elif joined == "runpodctl pod list --all":
-            output = '[{"id":"v7qhhh2h0vwac8"}]\n'
+            output = '[{"id":"oowhhnnt9mw21t"}]\n'
         elif joined == "runpodctl network-volume list":
             output = (
-                '[{"id":"zrmqcy9xj7","name":"thesis-overnight",'
+                '[{"id":"f2g2am3q71","name":"thesis-overnight",'
                 '"size":40,"dataCenterId":"EU-RO-1"}]\n'
             )
-        elif joined.startswith("runpodctl pod get v7qhhh2h0vwac8"):
+        elif joined.startswith("runpodctl pod get oowhhnnt9mw21t"):
             pod_get_calls += 1
             output = json.dumps(
                 captured_authoritative_pod(
                     status="EXITED" if pod_get_calls == 1 else "RUNNING"
                 )
             )
-        elif joined == "runpodctl pod start v7qhhh2h0vwac8":
-            output = '{"id":"v7qhhh2h0vwac8"}\n'
-        elif joined == "runpodctl ssh info v7qhhh2h0vwac8":
+        elif joined == "runpodctl pod start oowhhnnt9mw21t":
+            output = '{"id":"oowhhnnt9mw21t"}\n'
+        elif joined == "runpodctl ssh info oowhhnnt9mw21t":
             output = (
                 f'{{"ssh_command":"ssh -i {identity} '
                 'root@203.0.113.10 -p 2222"}\n'
@@ -1255,9 +1325,9 @@ def test_resume_provisioning_reuses_exact_stopped_live_resources(
             str(config),
             "--resume-provisioning",
             "--pod-id",
-            "v7qhhh2h0vwac8",
+            "oowhhnnt9mw21t",
             "--volume-id",
-            "zrmqcy9xj7",
+            "f2g2am3q71",
         ],
     )
     assert launch_pod.main() == 0

@@ -43,6 +43,13 @@ HOST_KEY_TYPES = frozenset(
         "ssh-rsa",
     }
 )
+RSYNC_ARCHIVE_FLAGS = (
+    "--archive",
+    "--no-owner",
+    "--no-group",
+    "--no-devices",
+    "--no-specials",
+)
 
 
 @dataclass(frozen=True)
@@ -469,7 +476,7 @@ def install_stop_guard(ssh: SshCommand, state_root: str) -> str:
         _run(
             [
                 "rsync",
-                "--archive",
+                *RSYNC_ARCHIVE_FLAGS,
                 "-e",
                 ssh.remote_shell,
                 "--",
@@ -551,7 +558,7 @@ chmod 700 "$state_root"
         _run(
             [
                 "rsync",
-                "--archive",
+                *RSYNC_ARCHIVE_FLAGS,
                 "-e",
                 ssh.remote_shell,
                 "--",
@@ -562,7 +569,7 @@ chmod 700 "$state_root"
         _run(
             [
                 "rsync",
-                "--archive",
+                *RSYNC_ARCHIVE_FLAGS,
                 "-e",
                 ssh.remote_shell,
                 "--",
@@ -662,7 +669,7 @@ exit "$status"
         _run(
             [
                 "rsync",
-                "--archive",
+                *RSYNC_ARCHIVE_FLAGS,
                 "--partial",
                 "--checksum",
                 "-e",
