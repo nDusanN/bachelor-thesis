@@ -67,7 +67,8 @@ gpu_count="$(printf '%s\n' "${gpu_csv}" | awk 'NF {count++} END {print count+0}'
 [[ "${gpu_count}" -eq 1 ]] || die "expected exactly one GPU, found ${gpu_count}"
 gpu_name="$(printf '%s\n' "${gpu_csv}" | awk -F, 'NR==1 {gsub(/^ +| +$/, "", $1); print $1}')"
 gpu_memory_mib="$(printf '%s\n' "${gpu_csv}" | awk -F, 'NR==1 {gsub(/^ +| +$/, "", $3); print int($3)}')"
-[[ "${gpu_name}" == *"RTX 4090"* ]] || die "expected RTX 4090, found ${gpu_name}"
+[[ "${gpu_name}" == "NVIDIA GeForce RTX 4090" ]] ||
+  die "expected NVIDIA GeForce RTX 4090, found ${gpu_name}"
 (( gpu_memory_mib >= 23000 && gpu_memory_mib <= 26000 )) ||
   die "expected nominal 24 GB VRAM, found ${gpu_memory_mib} MiB"
 

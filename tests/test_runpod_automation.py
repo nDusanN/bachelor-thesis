@@ -399,8 +399,23 @@ def test_launcher_rejects_unknown_resource_lists_and_excess_cost():
             '{"clientBalance":21,"currentSpendPerHr":0,"spendLimit":0}'
         )
     with pytest.raises(ValueError, match="existing hourly spend"):
-        launch_pod.parse_account_budget(
-            '{"clientBalance":20,"currentSpendPerHr":0.74,"spendLimit":20}'
+        launch_pod.validate_existing_spend(
+            launch_pod.parse_account_budget(
+                '{"clientBalance":20,"currentSpendPerHr":0.74,"spendLimit":20}'
+            ),
+            config,
+            resume_provisioning=False,
+        )
+    launch_pod.validate_existing_spend(
+        launch_pod.AccountBudget(19.99, 0.004, 20),
+        config,
+        resume_provisioning=True,
+    )
+    with pytest.raises(ValueError, match="network-volume allowance"):
+        launch_pod.validate_existing_spend(
+            launch_pod.AccountBudget(19.99, 0.01, 20),
+            config,
+            resume_provisioning=True,
         )
     with pytest.raises(ValueError, match="spendLimit"):
         launch_pod.enforce_budget(
@@ -442,84 +457,162 @@ def test_deployment_config_rejects_shell_metacharacters(
         launch_pod.load_config(config)
 
 
-def test_created_pod_accepts_runpodctl_dropped_fields(
-    capsys: pytest.CaptureFixture[str],
-):
-    observed_cli_payload = {
-        "id": "pod-one",
-        "imageName": "",
-        "gpuCount": 0,
-        "costPerHr": 0.74,
-        "machine": {"gpuDisplayName": "NVIDIA GeForce RTX 4090"},
+def deployment_config() -> dict[str, str]:
+    return {
+        "OLLAMA_VERSION": "0.33.2",
+        "OLLAMA_INSTALLER_SHA256": "a" * 64,
+        "RUNPOD_IMAGE_REF": "runpod/pytorch:pinned",
+        "RUNPOD_DATACENTER_ID": "EUR-IS-1",
+        "RUNPOD_EXPECTED_GPU_COST_USD": "0.74",
+        "RUNPOD_CONTAINER_DISK_GIB": "20",
+        "RUNPOD_VOLUME_GIB": "40",
+        "RUNPOD_VOLUME_NAME": "thesis-overnight",
+        "RUNPOD_POD_NAME": "thesis-overnight",
+        "MIN_RAM_GIB": "24",
     }
-    assert launch_pod.validate_created_pod(
-        observed_cli_payload,
-        "runpod/pytorch:pinned",
-    ) == ("pod-one", pytest.approx(0.74))
-    warnings = capsys.readouterr().err
-    assert "did not preserve imageName/image" in warnings
-    assert "did not preserve a positive GPU count" in warnings
 
 
-@pytest.mark.parametrize(
-    "payload",
-    (
-        {
-            "id": "pod-one",
-            "image": "runpod/pytorch:pinned",
-            "gpu": {"count": 1},
-            "costPerHr": 0.74,
-            "machine": {"gpuDisplayName": "NVIDIA GeForce RTX 4090"},
-        },
-        {
-            "id": "pod-one",
-            "imageName": "runpod/pytorch:pinned",
-            "gpuCount": 0,
-            "costPerHr": 0.74,
-            "machine": {
-                "gpuDisplayName": "NVIDIA GeForce RTX 4090",
-                "gpuType": {"count": 1},
-            },
-        },
-    ),
-)
-def test_created_pod_accepts_raw_rest_alternative_fields(payload: dict[str, object]):
-    assert launch_pod.validate_created_pod(
-        payload,
-        "runpod/pytorch:pinned",
-    ) == ("pod-one", pytest.approx(0.74))
-
-
-def test_created_pod_rejects_usable_mismatches_and_missing_core_fields():
-    payload = {
-        "id": "pod-one",
+def captured_authoritative_pod(
+    *,
+    status: str = "RUNNING",
+) -> dict[str, object]:
+    return {
+        "id": "uuflwzqascqjie",
+        "name": "thesis-overnight",
+        "desiredStatus": status,
         "imageName": "runpod/pytorch:pinned",
         "gpuCount": 1,
         "costPerHr": 0.74,
-        "machine": {"gpuDisplayName": "NVIDIA GeForce RTX 4090"},
+        "containerDiskInGb": 20,
+        "memoryInGb": 125,
+        "vcpuCount": 16,
+        "volumeMountPath": "/workspace",
+        "ports": ["22/tcp"],
+        "networkVolumeId": "bvw9vqpqua",
+        "networkVolume": {
+            "id": "bvw9vqpqua",
+            "name": "thesis-overnight",
+            "size": 40,
+            "dataCenterId": "EUR-IS-1",
+        },
+        "machine": {
+            "dataCenterId": "EUR-IS-1",
+            "gpuId": "NVIDIA GeForce RTX 4090",
+            "secureCloud": True,
+        },
     }
-    for update, match in (
-        ({"imageName": "other:image"}, "differs"),
-        ({"imageName": "", "image": "other:image"}, "differs"),
-        ({"gpuCount": 2}, "exactly one GPU"),
-        ({"gpuCount": 0, "gpu": {"count": 2}}, "exactly one"),
-        (
-            {
-                "gpuCount": 0,
-                "machine": {
-                    "gpuDisplayName": "NVIDIA GeForce RTX 4090",
-                    "gpuType": {"count": 2},
-                },
-            },
-            "exactly one",
-        ),
-        ({"machine": {}}, "RTX 4090"),
-        ({"costPerHr": None}, "hourly cost"),
+
+
+def test_authoritative_pod_accepts_captured_live_payload():
+    assert launch_pod.validate_authoritative_pod(
+        captured_authoritative_pod(),
+        deployment_config(),
+        expected_pod_id="uuflwzqascqjie",
+        expected_volume_id="bvw9vqpqua",
+        expected_status="RUNNING",
+    ) == pytest.approx(0.74)
+
+
+def test_authoritative_pod_accepts_gpu_display_name_and_image_alias():
+    payload = captured_authoritative_pod()
+    payload["image"] = payload.pop("imageName")
+    machine = payload["machine"]
+    assert isinstance(machine, dict)
+    machine["gpuDisplayName"] = machine.pop("gpuId")
+    assert launch_pod.validate_authoritative_pod(
+        payload,
+        deployment_config(),
+        expected_pod_id="uuflwzqascqjie",
+        expected_volume_id="bvw9vqpqua",
+        expected_status="RUNNING",
+    ) == pytest.approx(0.74)
+
+
+@pytest.mark.parametrize(
+    ("mutation", "match"),
+    (
+        (("imageName", "other:image"), "image differs"),
+        (("gpuCount", 2), "exactly one GPU"),
+        (("costPerHr", 0.75), "cost"),
+        (("networkVolumeId", "other-volume"), "network volume ID"),
+        (("volumeMountPath", "/root"), "mount path"),
+        (("ports", ["22/tcp", "11434/http"]), "ports"),
+        (("desiredStatus", "EXITED"), "status"),
+    ),
+)
+def test_authoritative_pod_rejects_top_level_mismatches(
+    mutation: tuple[str, object],
+    match: str,
+):
+    payload = captured_authoritative_pod()
+    payload[mutation[0]] = mutation[1]
+    with pytest.raises(ValueError, match=match):
+        launch_pod.validate_authoritative_pod(
+            payload,
+            deployment_config(),
+            expected_pod_id="uuflwzqascqjie",
+            expected_volume_id="bvw9vqpqua",
+            expected_status="RUNNING",
+        )
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "match"),
+    (
+        ("gpuId", "NVIDIA A40", "RTX 4090"),
+        ("secureCloud", False, "Secure Cloud"),
+        ("dataCenterId", "OTHER-DC", "data center"),
+    ),
+)
+def test_authoritative_pod_rejects_machine_mismatches(
+    key: str,
+    value: object,
+    match: str,
+):
+    payload = captured_authoritative_pod()
+    machine = payload["machine"]
+    assert isinstance(machine, dict)
+    machine[key] = value
+    with pytest.raises(ValueError, match=match):
+        launch_pod.validate_authoritative_pod(
+            payload,
+            deployment_config(),
+            expected_pod_id="uuflwzqascqjie",
+            expected_volume_id="bvw9vqpqua",
+            expected_status="RUNNING",
+        )
+
+
+def test_authoritative_pod_rejects_missing_included_machine():
+    payload = captured_authoritative_pod()
+    payload.pop("machine")
+    with pytest.raises(ValueError, match="machine metadata"):
+        launch_pod.validate_authoritative_pod(
+            payload,
+            deployment_config(),
+            expected_pod_id="uuflwzqascqjie",
+            expected_volume_id="bvw9vqpqua",
+            expected_status="RUNNING",
+        )
+
+
+def test_authoritative_pod_rejects_network_volume_mismatches():
+    for key, value, match in (
+        ("id", "other-volume", "included network volume ID"),
+        ("size", 80, "volume size"),
+        ("dataCenterId", "OTHER-DC", "volume data center"),
     ):
+        payload = captured_authoritative_pod()
+        volume = payload["networkVolume"]
+        assert isinstance(volume, dict)
+        volume[key] = value
         with pytest.raises(ValueError, match=match):
-            launch_pod.validate_created_pod(
-                {**payload, **update},
-                "runpod/pytorch:pinned",
+            launch_pod.validate_authoritative_pod(
+                payload,
+                deployment_config(),
+                expected_pod_id="uuflwzqascqjie",
+                expected_volume_id="bvw9vqpqua",
+                expected_status="RUNNING",
             )
 
 
@@ -671,12 +764,28 @@ def test_one_command_launch_arms_guard_before_private_transfer(
             ),
             "runpodctl pod list --all": "[]\n",
             "runpodctl network-volume list": "[]\n",
-            "runpodctl network-volume create": '{"id":"volume-one"}\n',
+            "runpodctl network-volume create": (
+                '{"id":"volume-one","name":"thesis-overnight",'
+                '"size":40,"dataCenterId":"EUR-IS-1"}\n'
+            ),
             "runpodctl pod create --name": (
                 '{"id":"pod-one","imageName":"","gpuCount":0,'
-                '"costPerHr":"0.74",'
-                '"machine":{"gpuDisplayName":"NVIDIA GeForce RTX 4090"}}\n'
+                '"costPerHr":"0.74"}\n'
             ),
+            "runpodctl pod get pod-one": json.dumps(
+                {
+                    **captured_authoritative_pod(),
+                    "id": "pod-one",
+                    "networkVolumeId": "volume-one",
+                    "networkVolume": {
+                        "id": "volume-one",
+                        "name": "thesis-overnight",
+                        "size": 40,
+                        "dataCenterId": "EUR-IS-1",
+                    },
+                }
+            )
+            + "\n",
             "runpodctl ssh info pod-one": (
                 '{"ssh_command":"ssh root@203.0.113.10 -p 2222"}\n'
             ),
@@ -704,14 +813,149 @@ def test_one_command_launch_arms_guard_before_private_transfer(
         "push",
         lambda *_args, **_kwargs: events.append("push-private"),
     )
+    monkeypatch.setattr(
+        launch_pod,
+        "attest_gpu",
+        lambda *_args, **_kwargs: events.append("attest-gpu"),
+    )
     monkeypatch.setenv("RUNPOD_API_KEY", "dummy-not-a-real-key")
     monkeypatch.setattr(
         "sys.argv",
         ["launch_pod.py", "--config", str(config)],
     )
     assert launch_pod.main() == 0
-    assert events.index("arm-guard") < events.index("push-private")
+    assert events.index("arm-guard") < events.index("attest-gpu")
+    assert events.index("attest-gpu") < events.index("push-private")
     assert "dummy-not-a-real-key" not in capsys.readouterr().out
+
+
+def test_resume_provisioning_reuses_exact_stopped_live_resources(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    config = tmp_path / "deployment.env"
+    config.write_text(
+        "\n".join(
+            (
+                "OLLAMA_VERSION=0.33.2",
+                "OLLAMA_INSTALLER_SHA256=" + "a" * 64,
+                "RUNPOD_IMAGE_REF=runpod/pytorch:pinned",
+                "RUNPOD_DATACENTER_ID=EUR-IS-1",
+                "RUNPOD_EXPECTED_GPU_COST_USD=0.74",
+            )
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    events: list[str] = []
+    pod_get_calls = 0
+
+    def fake_run(
+        command: list[str],
+        *,
+        input_text: str | None = None,
+        capture: bool = True,
+    ) -> subprocess.CompletedProcess[str]:
+        nonlocal pod_get_calls
+        del input_text, capture
+        joined = " ".join(command)
+        events.append(joined)
+        if joined == "runpodctl version":
+            output = "runpodctl 2.12.0-test\n"
+        elif joined == "runpodctl user":
+            output = (
+                '{"clientBalance":19.99,"currentSpendPerHr":0.004,'
+                '"spendLimit":20}\n'
+            )
+        elif joined == "runpodctl pod list --all":
+            output = '[{"id":"uuflwzqascqjie"}]\n'
+        elif joined == "runpodctl network-volume list":
+            output = (
+                '[{"id":"bvw9vqpqua","name":"thesis-overnight",'
+                '"size":40,"dataCenterId":"EUR-IS-1"}]\n'
+            )
+        elif joined.startswith("runpodctl pod get uuflwzqascqjie"):
+            pod_get_calls += 1
+            output = json.dumps(
+                captured_authoritative_pod(
+                    status="EXITED" if pod_get_calls == 1 else "RUNNING"
+                )
+            )
+        elif joined == "runpodctl pod start uuflwzqascqjie":
+            output = '{"id":"uuflwzqascqjie"}\n'
+        elif joined == "runpodctl ssh info uuflwzqascqjie":
+            output = '{"ssh_command":"ssh root@203.0.113.10 -p 2222"}\n'
+        elif joined.startswith("ssh root@203.0.113.10 -p 2222"):
+            output = ""
+        else:
+            raise AssertionError(f"unexpected command: {command}")
+        return subprocess.CompletedProcess(command, 0, output, "")
+
+    monkeypatch.setattr(launch_pod, "run", fake_run)
+    monkeypatch.setattr(
+        launch_pod,
+        "install_stop_guard",
+        lambda *_args: events.append("install-guard")
+        or "/workspace/runpod-state/guard",
+    )
+    monkeypatch.setattr(
+        launch_pod,
+        "arm_stop_watcher",
+        lambda *_args, **_kwargs: events.append("arm-guard"),
+    )
+    monkeypatch.setattr(
+        launch_pod,
+        "attest_gpu",
+        lambda *_args, **_kwargs: events.append("attest-gpu"),
+    )
+    monkeypatch.setattr(
+        launch_pod,
+        "push",
+        lambda *_args, **_kwargs: events.append("push-private"),
+    )
+    monkeypatch.setenv("RUNPOD_API_KEY", "dummy-not-a-real-key")
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "launch_pod.py",
+            "--config",
+            str(config),
+            "--resume-provisioning",
+            "--pod-id",
+            "uuflwzqascqjie",
+            "--volume-id",
+            "bvw9vqpqua",
+        ],
+    )
+    assert launch_pod.main() == 0
+    assert pod_get_calls == 2
+    assert not any("network-volume create" in event for event in events)
+    assert not any("pod create" in event for event in events)
+    assert events.index("arm-guard") < events.index("attest-gpu")
+    assert events.index("attest-gpu") < events.index("push-private")
+
+
+def test_resume_provisioning_requires_exact_single_resources():
+    launch_pod.require_resume_resources(
+        [{"id": "pod-one"}],
+        [{"id": "volume-one"}],
+        "pod-one",
+        "volume-one",
+    )
+    with pytest.raises(ValueError, match="exactly one"):
+        launch_pod.require_resume_resources(
+            [{"id": "pod-one"}, {"id": "pod-two"}],
+            [{"id": "volume-one"}],
+            "pod-one",
+            "volume-one",
+        )
+    with pytest.raises(ValueError, match="--pod-id"):
+        launch_pod.require_resume_resources(
+            [{"id": "other"}],
+            [{"id": "volume-one"}],
+            "pod-one",
+            "volume-one",
+        )
 
 
 def test_freeze_recovery_survives_every_durable_boundary(tmp_path: Path):

@@ -194,7 +194,7 @@
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "5a4cc5cdf617131b6b07ce58d30511cf54cc9737af0e63882abe576eec090c54",
+      "sha256": "ff4fd9c6eb3419f78c38004c923794f4c684ed03a527e7ef54fab403e74ead23",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -302,13 +302,13 @@
     {
       "name": "runpod_launcher",
       "path": "scripts/runpod/launch_pod.py",
-      "sha256": "9864d83609eb726a6412852b83bee43780913512b2bbd3e354da35af35f72067",
+      "sha256": "acdbe56999ac8b310632a547d6554ad2d2e53b845a544849b92db5445e526558",
       "purpose": "one-command Secure Cloud pod setup"
     },
     {
       "name": "runpod_bootstrap",
       "path": "scripts/runpod/bootstrap.sh",
-      "sha256": "82fec966026de7db614796a3ed37873da14c7199d1a6bc4f97149889f3309c32",
+      "sha256": "656a6708b9eaa330e5f2ee3fc9cbcdf6e947eb5c5de250bd2a9a902f2e763a2b",
       "purpose": "pinned local-only Ollama runtime bootstrap"
     },
     {
@@ -320,7 +320,7 @@
     {
       "name": "runpod_transfer",
       "path": "scripts/runpod/transfer.py",
-      "sha256": "cf0aad6378cf809645ffd96e7ec5710201615af51227d358d574b0776679e2bd",
+      "sha256": "adef28030dbef26a249d0826e6315ed48b481f9f84f2f48feb09cdfe0771c168",
       "purpose": "allowlisted SSH transfer and return sync"
     },
     {
@@ -372,6 +372,12 @@
       "purpose": "persistent cumulative GPU stop deadline"
     },
     {
+      "name": "runpod_gpu_attestation",
+      "path": "scripts/runpod/gpu_attest.sh",
+      "sha256": "9239a9d35645a72040990cf578d869137f6d2a7d1c8f7fa9ee0eca666be37e10",
+      "purpose": "pre-transfer exact GPU hard gate"
+    },
+    {
       "name": "runpod_stop_supervisor",
       "path": "scripts/runpod/stop_supervisor.sh",
       "sha256": "90f3d7d514ca265c51b68f75fd8739e3729afe7f0ed42d5474d340169e2b681b",
@@ -380,7 +386,7 @@
     {
       "name": "runpod_runbook",
       "path": "docs/runpod-overnight-runbook.md",
-      "sha256": "4e1cb7062b793de32010c1eadc5f556c04125b6f5ef3e679d89aa3f98d7ced68",
+      "sha256": "d9a97e07b0c17f9b565b398d5c24f3b7957e5d2a48cc3789b050510e6b3c02b4",
       "purpose": "production transfer and overnight operations"
     }
   ],

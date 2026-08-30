@@ -23,6 +23,7 @@ STOP_GUARD_FILES = (
     Path(__file__).with_name("common.sh"),
     Path(__file__).with_name("arm_stop_watcher.sh"),
     Path(__file__).with_name("cost_deadline.py"),
+    Path(__file__).with_name("gpu_attest.sh"),
     Path(__file__).with_name("stop_pod.sh"),
     Path(__file__).with_name("stop_supervisor.sh"),
 )
@@ -238,6 +239,8 @@ def install_stop_guard(ssh: SshCommand, state_root: str) -> str:
             (
                 "set -eu\n"
                 "command -v curl >/dev/null\n"
+                "command -v awk >/dev/null\n"
+                "command -v nvidia-smi >/dev/null\n"
                 "command -v python3 >/dev/null\n"
                 "command -v sha256sum >/dev/null\n"
                 'mkdir -p "$1"\n'
@@ -263,6 +266,20 @@ def install_stop_guard(ssh: SshCommand, state_root: str) -> str:
             guard_root,
         )
     return guard_root
+
+
+def attest_gpu(ssh: SshCommand, guard_root: str, state_root: str) -> None:
+    """Require exact on-pod RTX 4090/24GB facts before private transfer."""
+
+    guard = validate_remote_path(guard_root)
+    output = validate_remote_path(f"{state_root}/gpu-attestation.txt")
+    _ssh_script(
+        ssh,
+        'set -eu\ncd "$1"\nbash gpu_attest.sh "$2"\n',
+        guard,
+        output,
+    )
+    print("Remote NVIDIA GeForce RTX 4090 24GB attestation succeeded")
 
 
 def push(ssh: SshCommand, remote_root: str, state_root: str, dry_run: bool) -> None:

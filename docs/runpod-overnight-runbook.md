@@ -59,19 +59,23 @@ resolved transitive package version.
 ## 2. Dry-run and one-command launch
 
 The launch creates a 40 GB network volume in the selected DC, creates one
-on-demand Secure Cloud 4090 pod with `--wait`, exposes only SSH TCP, transfers
-and hash-verifies a minimal stop guard, immediately arms its 18-hour absolute
-deadline, then transfers the allowlisted snapshot and bootstraps the runtime. It
-never exposes `11434`, pulls a model, or starts scored inference.
+on-demand Secure Cloud 4090 pod with `--wait`, exposes only SSH TCP, then calls
+`pod get --include-machine --include-network-volume`. It strictly checks the
+image, GPU count, hourly cost, `machine.gpuId`/`gpuDisplayName`,
+`machine.secureCloud`, data center, network-volume ID/name/DC/size, mount, ports,
+RAM, vCPU, and status. Next it transfers only the minimal tracked stop/attestation
+guard, arms its 18-hour deadline, and runs an exact `nvidia-smi` check for one
+`NVIDIA GeForce RTX 4090` with 23–26 GB VRAM. Only after that hard gate can the
+four private artifacts move. It never exposes `11434`, pulls a model, or starts
+scored inference.
 
 Before creation it refuses to proceed if **any** pod or network volume already
 exists, enforcing the one-pod authorization. After creation it reads the price
-and recalculates the cap. It validates any usable non-empty `imageName`/`image`
-and positive `gpuCount`/nested count, but current runpodctl 2.12 may emit
-`imageName:""` and `gpuCount:0` after `--wait`; those dropped fields produce
-explicit warnings rather than a false mismatch. The exact
-`machine.gpuDisplayName` RTX 4090 and positive hourly cost remain mandatory, and
-bootstrap independently verifies/freezes the configured image. The budget includes
+and recalculates the cap. runpodctl 2.12's immediate `create --wait` payload may
+drop machine or typed image/count fields; the launcher therefore uses only its
+pod ID, then validates the separate enriched `pod get` response fail-closed.
+Bootstrap independently repeats the local GPU and configured-image gates. The
+budget includes
 18 requested GPU hours, two hours for repeated stop attempts, 20 GB container
 storage over that GPU window, 40 GB network storage through an extra 24-hour
 result-sync window, and a `$1` unspent reserve. At `$0.74/h`, the projected
@@ -140,6 +144,43 @@ supervisor restarts an unexpectedly exited stop worker until
 If setup fails after creation, the launcher requests `runpodctl pod stop`; it
 retains the pod and volume and prints their IDs. Follow any printed `URGENT`
 command immediately.
+
+### Recover the safely stopped live provisioning attempt
+
+The first live attempt stopped pod `uuflwzqascqjie` before transfer and retained
+empty volume `bvw9vqpqua`. The default launcher still refuses any pre-existing
+resource. Recovery is explicit and accepts only those exact IDs; it validates
+the stopped pod and volume before starting, waits for SSH, validates the running
+enriched payload again, arms the guard, attests the physical GPU, and only then
+transfers private data:
+
+```bash
+python scripts/runpod/launch_pod.py \
+  --config scripts/runpod/deployment.env \
+  --hard-stop-hours 18 \
+  --resume-provisioning \
+  --pod-id uuflwzqascqjie \
+  --volume-id bvw9vqpqua \
+  --dry-run
+
+/bin/bash -c '
+  printf "Fresh RunPod API key: " >&2
+  IFS= read -r -s key
+  printf "\n" >&2
+  printf "%s\n" "$key" |
+    python scripts/runpod/launch_pod.py \
+      --config scripts/runpod/deployment.env \
+      --hard-stop-hours 18 \
+      --resume-provisioning \
+      --pod-id uuflwzqascqjie \
+      --volume-id bvw9vqpqua \
+      --api-key-fd 0
+'
+```
+
+No other existing pod/volume set is accepted. If those resources are deliberately
+deleted instead, delete the stopped pod first and then the empty volume; confirm
+both lists are empty before using the ordinary create command.
 
 ## 3. Exact transfer boundary and hashes
 

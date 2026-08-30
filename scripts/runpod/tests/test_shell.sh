@@ -9,6 +9,7 @@ RUNPOD_DIR="${REPO_ROOT}/scripts/runpod"
 for script in \
   common.sh \
   bootstrap.sh \
+  gpu_attest.sh \
   arm_stop_watcher.sh \
   preflight_and_freeze.sh \
   overnight_run.sh \
@@ -18,6 +19,7 @@ for script in \
   bash -n "${RUNPOD_DIR}/${script}"
 done
 bash -n "${SCRIPT_DIR}/test_stop.sh"
+bash -n "${SCRIPT_DIR}/test_gpu_attest.sh"
 
 bootstrap_output="$(
   OLLAMA_VERSION=0.11.0 \
@@ -34,5 +36,6 @@ freeze_output="$(bash "${RUNPOD_DIR}/preflight_and_freeze.sh" --dry-run)"
 grep -q "no scored private inference would run" <<<"${freeze_output}"
 
 bash "${SCRIPT_DIR}/test_stop.sh"
+bash "${SCRIPT_DIR}/test_gpu_attest.sh"
 
 printf 'RunPod shell tests passed\n'

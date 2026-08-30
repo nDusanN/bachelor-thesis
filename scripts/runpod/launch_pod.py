@@ -21,6 +21,7 @@ sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from scripts.runpod.transfer import (  # noqa: E402
     arm_stop_watcher,
+    attest_gpu,
     install_stop_guard,
     parse_ssh_command,
     push,
@@ -263,8 +264,6 @@ def parse_account_budget(value: str) -> AccountBudget:
             "account balance exceeds the fixed $20 authorization; reduce it "
             "or obtain new consent before launch"
         )
-    if budget.current_spend_per_hour != 0:
-        raise ValueError("RunPod reports existing hourly spend; refusing launch")
     return budget
 
 
@@ -355,67 +354,143 @@ def hourly_cost(pod: dict[str, object]) -> float:
     return value
 
 
-def validate_created_pod(
-    pod: dict[str, object],
-    expected_image: str,
-) -> tuple[str, float]:
-    """Validate authoritative pod fields and tolerate runpodctl's dropped fields."""
+def _exact_resource_id(value: object, field: str) -> str:
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", value):
+        raise ValueError(f"{field} must be a non-empty resource ID")
+    return value
 
-    raw_id = pod.get("id")
-    if not isinstance(raw_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", raw_id):
-        raise ValueError("created pod output lacks a valid id")
-    machine = pod.get("machine")
-    if (
-        not isinstance(machine, dict)
-        or machine.get("gpuDisplayName") != "NVIDIA GeForce RTX 4090"
-    ):
-        raise ValueError("created pod output does not confirm an RTX 4090")
-    observed_cost = hourly_cost(pod)
+
+def validate_authoritative_pod(
+    pod: dict[str, object],
+    config: dict[str, str],
+    *,
+    expected_pod_id: str,
+    expected_volume_id: str,
+    expected_status: str,
+) -> float:
+    """Fail closed on the enriched authoritative `runpodctl pod get` payload."""
+
+    if _exact_resource_id(pod.get("id"), "pod.id") != expected_pod_id:
+        raise ValueError("authoritative pod ID differs from the requested pod")
+    if pod.get("name") != config.get("RUNPOD_POD_NAME", "thesis-overnight"):
+        raise ValueError("authoritative pod name differs from the deployment config")
+    if pod.get("desiredStatus") != expected_status:
+        raise ValueError(
+            f"authoritative pod status is {pod.get('desiredStatus')!r}, "
+            f"expected {expected_status!r}"
+        )
 
     images = [
         value
         for value in (pod.get("imageName"), pod.get("image"))
         if isinstance(value, str) and value
     ]
-    if images:
-        if any(image != expected_image for image in images):
-            raise ValueError(
-                f"created pod image {images!r} differs from configured image"
-            )
-    else:
-        print(
-            "WARNING: runpodctl did not preserve imageName/image; "
-            "bootstrap will verify and freeze the configured image",
-            file=sys.stderr,
+    if not images or any(image != config["RUNPOD_IMAGE_REF"] for image in images):
+        raise ValueError("authoritative pod image differs from the deployment config")
+    if pod.get("gpuCount") != 1:
+        raise ValueError("authoritative pod does not have exactly one GPU")
+
+    machine = pod.get("machine")
+    if not isinstance(machine, dict):
+        raise ValueError("authoritative pod lacks included machine metadata")
+    gpu_names = [
+        value
+        for value in (machine.get("gpuId"), machine.get("gpuDisplayName"))
+        if isinstance(value, str) and value
+    ]
+    if not gpu_names or any(
+        value != "NVIDIA GeForce RTX 4090" for value in gpu_names
+    ):
+        raise ValueError("authoritative machine is not an RTX 4090")
+    if machine.get("secureCloud") is not True:
+        raise ValueError("authoritative machine is not Secure Cloud")
+    if machine.get("dataCenterId") != config["RUNPOD_DATACENTER_ID"]:
+        raise ValueError("authoritative machine data center differs from config")
+
+    observed_cost = hourly_cost(pod)
+    expected_cost = _finite_number(
+        config["RUNPOD_EXPECTED_GPU_COST_USD"],
+        "RUNPOD_EXPECTED_GPU_COST_USD",
+    )
+    if not math.isclose(observed_cost, expected_cost, rel_tol=0.0, abs_tol=0.001):
+        raise ValueError(
+            f"authoritative pod cost ${observed_cost:.3f}/h differs from "
+            f"expected ${expected_cost:.3f}/h"
         )
 
-    gpu = pod.get("gpu")
-    gpu_type = machine.get("gpuType")
-    raw_counts = [
-        pod.get("gpuCount"),
-        gpu.get("count") if isinstance(gpu, dict) else None,
-        gpu_type.get("count") if isinstance(gpu_type, dict) else None,
-    ]
-    counts = [
-        int(value)
-        for value in raw_counts
-        if not isinstance(value, bool)
-        and isinstance(value, (int, float))
-        and value > 0
-        and float(value).is_integer()
-    ]
-    if counts:
-        if any(count != 1 for count in counts):
-            raise ValueError(
-                f"created pod GPU count {counts!r} differs from exactly one GPU"
-            )
-    else:
-        print(
-            "WARNING: runpodctl did not preserve a positive GPU count; "
-            "the exact RTX 4090 machine identity remains verified",
-            file=sys.stderr,
+    if pod.get("containerDiskInGb") != int(
+        config.get("RUNPOD_CONTAINER_DISK_GIB", "20")
+    ):
+        raise ValueError("authoritative container disk size differs from config")
+    if pod.get("volumeMountPath") != "/workspace":
+        raise ValueError("authoritative volume mount path is not /workspace")
+    ports = pod.get("ports")
+    if not isinstance(ports, list) or sorted(ports) != ["22/tcp"]:
+        raise ValueError("authoritative pod ports differ from SSH-only config")
+    if pod.get("networkVolumeId") != expected_volume_id:
+        raise ValueError("authoritative top-level network volume ID differs")
+    network_volume = pod.get("networkVolume")
+    if not isinstance(network_volume, dict):
+        raise ValueError("authoritative pod lacks included network volume")
+    if _exact_resource_id(
+        network_volume.get("id"),
+        "networkVolume.id",
+    ) != expected_volume_id:
+        raise ValueError("authoritative included network volume ID differs")
+    if network_volume.get("name") != config.get(
+        "RUNPOD_VOLUME_NAME",
+        "thesis-overnight",
+    ):
+        raise ValueError("authoritative network volume name differs from config")
+    if network_volume.get("size") != int(config.get("RUNPOD_VOLUME_GIB", "40")):
+        raise ValueError("authoritative network volume size differs from config")
+    if network_volume.get("dataCenterId") != config["RUNPOD_DATACENTER_ID"]:
+        raise ValueError("authoritative network volume data center differs")
+    minimum_ram = int(config.get("MIN_RAM_GIB", "24"))
+    if not isinstance(pod.get("memoryInGb"), int) or pod["memoryInGb"] < minimum_ram:
+        raise ValueError("authoritative pod RAM is below the configured minimum")
+    if not isinstance(pod.get("vcpuCount"), int) or pod["vcpuCount"] < 1:
+        raise ValueError("authoritative pod lacks a positive vCPU count")
+    return observed_cost
+
+
+def validate_existing_spend(
+    account: AccountBudget,
+    config: dict[str, str],
+    *,
+    resume_provisioning: bool,
+) -> None:
+    if not resume_provisioning:
+        if account.current_spend_per_hour != 0:
+            raise ValueError("RunPod reports existing hourly spend; refusing launch")
+        return
+    expected_storage = (
+        int(config.get("RUNPOD_VOLUME_GIB", "40"))
+        * NETWORK_STORAGE_USD_PER_GB_MONTH
+        / BILLING_HOURS_PER_MONTH
+    )
+    if account.current_spend_per_hour > expected_storage + 0.001:
+        raise ValueError(
+            "existing hourly spend exceeds the retained network-volume allowance"
         )
-    return raw_id, observed_cost
+
+
+def validate_network_volume(
+    volume: dict[str, object],
+    config: dict[str, str],
+    *,
+    expected_id: str | None = None,
+) -> str:
+    volume_id = _exact_resource_id(volume.get("id"), "network volume id")
+    if expected_id is not None and volume_id != expected_id:
+        raise ValueError("network volume ID differs from the requested volume")
+    if volume.get("name") != config.get("RUNPOD_VOLUME_NAME", "thesis-overnight"):
+        raise ValueError("network volume name differs from config")
+    if volume.get("size") != int(config.get("RUNPOD_VOLUME_GIB", "40")):
+        raise ValueError("network volume size differs from config")
+    if volume.get("dataCenterId") != config["RUNPOD_DATACENTER_ID"]:
+        raise ValueError("network volume data center differs from config")
+    return volume_id
 
 
 def volume_command(config: dict[str, str]) -> list[str]:
@@ -466,6 +541,72 @@ def create_command(config: dict[str, str], network_volume_id: str) -> list[str]:
     ]
 
 
+def authoritative_pod(
+    pod_id: str,
+) -> dict[str, object]:
+    return parse_json_output(
+        run(
+            [
+                "runpodctl",
+                "pod",
+                "get",
+                pod_id,
+                "--include-machine",
+                "--include-network-volume",
+            ]
+        ).stdout,
+        "runpodctl pod get --include-machine --include-network-volume",
+    )
+
+
+def _duration_seconds(value: str) -> float:
+    match = re.fullmatch(r"([1-9][0-9]*)([smh])", value)
+    if match is None:
+        raise ValueError("RUNPOD_WAIT_TIMEOUT must use positive s, m, or h units")
+    scale = {"s": 1, "m": 60, "h": 3600}[match.group(2)]
+    return int(match.group(1)) * scale
+
+
+def wait_for_ssh(pod_id: str, timeout: str) -> dict[str, object]:
+    deadline = time.monotonic() + _duration_seconds(timeout)
+    while True:
+        completed = run(["runpodctl", "ssh", "info", pod_id])
+        try:
+            info = json.loads(completed.stdout)
+        except json.JSONDecodeError as error:
+            raise ValueError("runpodctl ssh info returned invalid JSON") from error
+        if not isinstance(info, dict):
+            raise ValueError("runpodctl ssh info returned a non-object")
+        if isinstance(info.get("ssh_command"), str) and not info.get("error"):
+            return info
+        error_message = info.get("error")
+        if not isinstance(error_message, str) or not error_message.startswith(
+            "pod not ready"
+        ):
+            raise ValueError(f"runpodctl ssh info failed: {error_message!r}")
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"SSH did not become ready for pod {pod_id}")
+        time.sleep(5)
+
+
+def require_resume_resources(
+    pods: list[object],
+    volumes: list[object],
+    pod_id: str,
+    volume_id: str,
+) -> None:
+    if len(pods) != 1 or len(volumes) != 1:
+        raise ValueError(
+            "resume-provisioning requires exactly one existing pod and one volume"
+        )
+    pod = pods[0]
+    volume = volumes[0]
+    if not isinstance(pod, dict) or pod.get("id") != pod_id:
+        raise ValueError("existing pod does not match --pod-id")
+    if not isinstance(volume, dict) or volume.get("id") != volume_id:
+        raise ValueError("existing network volume does not match --volume-id")
+
+
 def stop_after_failure(
     pod_id: str,
     *,
@@ -510,6 +651,9 @@ def main() -> int:
     parser.add_argument("--remote-root", default="/workspace/bachelor-thesis")
     parser.add_argument("--state-root", default="/workspace/runpod-state")
     parser.add_argument("--hard-stop-hours", type=int, default=18)
+    parser.add_argument("--resume-provisioning", action="store_true")
+    parser.add_argument("--pod-id")
+    parser.add_argument("--volume-id")
     parser.add_argument(
         "--api-key-fd",
         type=int,
@@ -519,6 +663,16 @@ def main() -> int:
     args = parser.parse_args()
     if not 1 <= args.hard_stop_hours <= 24:
         raise ValueError("--hard-stop-hours must be between 1 and 24")
+    if args.resume_provisioning:
+        pod_argument = _exact_resource_id(args.pod_id, "--pod-id")
+        volume_argument = _exact_resource_id(args.volume_id, "--volume-id")
+    else:
+        if args.pod_id is not None or args.volume_id is not None:
+            raise ValueError(
+                "--pod-id/--volume-id require --resume-provisioning"
+            )
+        pod_argument = ""
+        volume_argument = ""
     config = load_config(args.config)
     remote_root = validate_remote_path(args.remote_root)
     state_root = validate_remote_path(args.state_root)
@@ -534,13 +688,39 @@ def main() -> int:
     )
 
     if args.dry_run:
-        print(shlex.join(volume_create))
-        print(shlex.join(command))
+        if args.resume_provisioning:
+            print(
+                shlex.join(
+                    [
+                        "runpodctl",
+                        "pod",
+                        "get",
+                        pod_argument,
+                        "--include-machine",
+                        "--include-network-volume",
+                    ]
+                )
+            )
+            print(shlex.join(["runpodctl", "pod", "start", pod_argument]))
+            print(f"Would wait for SSH on exact stopped pod {pod_argument}.")
+            print(f"Would reuse exact network volume {volume_argument}.")
+        else:
+            print(shlex.join(volume_create))
+            print(shlex.join(command))
         print("Port 11434 is intentionally absent; only SSH TCP is exposed.")
         print(
-            f"Would create a dedicated {config.get('RUNPOD_VOLUME_GIB', '40')} GiB "
-            f"network volume, then transfer the tracked snapshot plus four locked private "
-            f"artifacts to {remote_root} and verify SHA-256."
+            "Would validate authoritative Secure Cloud/image/GPU/cost/DC/volume/"
+            "mount/port fields, install and arm the stop guard, and attest one "
+            "RTX 4090 with nominal 24 GB VRAM before any private transfer."
+        )
+        if not args.resume_provisioning:
+            print(
+                f"Would create a dedicated "
+                f"{config.get('RUNPOD_VOLUME_GIB', '40')} GiB network volume."
+            )
+        print(
+            "Only after GPU attestation would the tracked snapshot plus four "
+            f"locked private artifacts move to {remote_root} with SHA-256 checks."
         )
         print(
             f"Would bootstrap Ollama {config['OLLAMA_VERSION']} and arm an "
@@ -561,6 +741,11 @@ def main() -> int:
             f"expected {EXPECTED_RUNPODCTL_VERSION}, found {version!r}"
         )
     account = parse_account_budget(run(["runpodctl", "user"]).stdout)
+    validate_existing_spend(
+        account,
+        config,
+        resume_provisioning=args.resume_provisioning,
+    )
     enforce_budget(account, expected_projection)
     existing_pods = parse_collection_output(
         run(["runpodctl", "pod", "list", "--all"]).stdout,
@@ -570,55 +755,96 @@ def main() -> int:
         run(["runpodctl", "network-volume", "list"]).stdout,
         "runpodctl network-volume list",
     )
-    if existing_pods or existing_volumes:
+    if args.resume_provisioning:
+        require_resume_resources(
+            existing_pods,
+            existing_volumes,
+            pod_argument,
+            volume_argument,
+        )
+    elif existing_pods or existing_volumes:
         raise ValueError(
             "refusing to create resources while any pod or network volume exists"
         )
 
     pod_id = ""
     volume_id = ""
+    may_be_running = False
     completed = False
     try:
-        volume = parse_json_output(
-            run(volume_create).stdout,
-            "runpodctl network-volume create",
-        )
-        raw_volume_id = volume.get("id")
-        if not isinstance(raw_volume_id, str) or not re.fullmatch(
-            r"[A-Za-z0-9_-]+", raw_volume_id
-        ):
-            raise ValueError("created network volume output lacks a valid id")
-        volume_id = raw_volume_id
-        command = create_command(config, volume_id)
-        try:
-            pod_result = run(command)
-        except CommandError as error:
-            pod_id = resource_id_from_error(error)
-            raise
-        pod = parse_json_output(
-            pod_result.stdout,
-            "runpodctl pod create --wait",
-        )
-        candidate_id = pod.get("id")
-        if not isinstance(candidate_id, str) or not re.fullmatch(
-            r"[A-Za-z0-9_-]+",
-            candidate_id,
-        ):
-            raise ValueError("created pod output lacks a valid id")
-        pod_id = candidate_id
-        pod_id, observed_hourly_cost = validate_created_pod(
-            pod,
-            config["RUNPOD_IMAGE_REF"],
+        if args.resume_provisioning:
+            pod_id = pod_argument
+            volume_id = volume_argument
+            existing_volume = next(
+                item for item in existing_volumes if isinstance(item, dict)
+            )
+            validate_network_volume(
+                existing_volume,
+                config,
+                expected_id=volume_id,
+            )
+            stopped = authoritative_pod(pod_id)
+            observed_hourly_cost = validate_authoritative_pod(
+                stopped,
+                config,
+                expected_pod_id=pod_id,
+                expected_volume_id=volume_id,
+                expected_status="EXITED",
+            )
+            enforce_budget(
+                account,
+                project_cost(
+                    observed_hourly_cost,
+                    args.hard_stop_hours,
+                    config,
+                ),
+            )
+            may_be_running = True
+            run(["runpodctl", "pod", "start", pod_id])
+            ssh_info = wait_for_ssh(
+                pod_id,
+                config.get("RUNPOD_WAIT_TIMEOUT", "15m"),
+            )
+        else:
+            volume = parse_json_output(
+                run(volume_create).stdout,
+                "runpodctl network-volume create",
+            )
+            volume_id = validate_network_volume(volume, config)
+            command = create_command(config, volume_id)
+            try:
+                pod_result = run(command)
+            except CommandError as error:
+                pod_id = resource_id_from_error(error)
+                may_be_running = bool(pod_id)
+                raise
+            pod = parse_json_output(
+                pod_result.stdout,
+                "runpodctl pod create --wait",
+            )
+            pod_id = _exact_resource_id(
+                pod.get("id"),
+                "created pod output id",
+            )
+            may_be_running = True
+            ssh_info = wait_for_ssh(
+                pod_id,
+                config.get("RUNPOD_WAIT_TIMEOUT", "15m"),
+            )
+
+        authoritative = authoritative_pod(pod_id)
+        observed_hourly_cost = validate_authoritative_pod(
+            authoritative,
+            config,
+            expected_pod_id=pod_id,
+            expected_volume_id=volume_id,
+            expected_status="RUNNING",
         )
         enforce_budget(
             account,
             project_cost(observed_hourly_cost, args.hard_stop_hours, config),
         )
 
-        ssh_info = parse_json_output(
-            run(["runpodctl", "ssh", "info", pod_id]).stdout,
-            "runpodctl ssh info",
-        )
         raw_ssh = ssh_info.get("ssh_command")
         if not isinstance(raw_ssh, str):
             raise ValueError("runpodctl ssh info lacks ssh_command")
@@ -634,6 +860,7 @@ def main() -> int:
             args.hard_stop_hours * 3600,
             dry_run=False,
         )
+        attest_gpu(ssh, guard_root, state_root)
         push(ssh, remote_root, state_root, dry_run=False)
         bootstrap_script = """
 set -eu
@@ -686,7 +913,7 @@ bash scripts/runpod/bootstrap.sh
         print("No scored inference was started.")
         return 0
     finally:
-        if pod_id and not completed:
+        if pod_id and may_be_running and not completed:
             if stop_after_failure(pod_id):
                 print(
                     f"Setup failed after pod creation; requested a safe stop for {pod_id}.",

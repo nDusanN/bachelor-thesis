@@ -53,6 +53,7 @@ def test_committed_lock_template_verifies_static_methodology():
         "runpod_launcher",
         "runpod_bootstrap",
         "runpod_freeze_recovery",
+        "runpod_gpu_attestation",
         "runpod_overnight",
         "runpod_stop_hook",
     } <= {artifact.name for artifact in lock.static_artifacts}
