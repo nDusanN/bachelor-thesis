@@ -85,6 +85,12 @@ def test_committed_experiment_configs_follow_manageable_design():
     assert len(configs["smoke.yaml"].variants) == 3
     assert configs["hardware_benchmark.yaml"].sample_selection == "length_stratified"
     assert configs["stability_subset.yaml"].execution.repetitions == 3
+    for name in (
+        "primary_matrix.yaml",
+        "stability_subset.yaml",
+        "ablation_context_reduction.yaml",
+    ):
+        assert configs[name].execution.continue_after_task_failure
     for config in configs.values():
         assert config.model_slots.model_1 == "${OLLAMA_MODEL_1}"
         assert all("qwen" not in value for value in config.model_slots.model_dump().values())

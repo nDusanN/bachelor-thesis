@@ -273,6 +273,15 @@ Za svako izvršavanje beleže se: sintaksna ispravnost JSON izlaza; prolaz kroz
 šemu; latencija; broj ulaznih i izlaznih tokena; propusnost generisanja izražena
 brojem izlaznih tokena u sekundi; i tip greške ako je došlo do otkaza.
 
+Za višesatno nenadgledano prikupljanje zamrznuta je politika
+`continue_after_task_failure=true`: očekivani otkaz jednog JSON/schema,
+transportnog ili drugog modelskog zadatka atomski se čuva, ne ulazi u metrike kao
+uspeh i ne prekida kasnije nezavisne zadatke. To nije automatski retry. Ponovni
+pokušaj zahteva `--resume --retry-failed`, a izvorni neuspeh ostaje sačuvan.
+Neslaganje digest-a, konteksta ili GPU placement-a i oštećenje manifesta,
+hash-a, storage-a, konfiguracije ili evaluatorskog invarianta prekida ceo batch.
+Svaki neuspešan zadatak čini sažetak nekonačnim.
+
 Razdvajanje sintaksne ispravnosti od prolaza kroz šemu je namerno: to su različiti
 načini otkaza, sa različitim posledicama po proizvod (poglavlje 6.4.1).
 
@@ -346,6 +355,7 @@ Pre izvršavanja se zamrzavaju i beleže:
 - verzije upita, šeme predviđanja, šeme reference i algoritma uparivanja;
 - temperatura i seme;
 - verzije Pythona, Ollame i `pylint`-a, i opis hardvera;
+- za RunPod: tačan image tag/digest, network volume, driver i CUDA verziju;
 - SHA-256 sažeci uzoraka i referenci;
 - konfiguraciona YAML datoteka i izlazni CSV.
 
@@ -358,3 +368,7 @@ otkaz umesto kao pogodnost:
    plan ne pokreće merenje.
 
 Potpuna kontrolna lista reproducibilnosti nalazi se u Prilogu A.
+
+RunPod Secure Cloud je izvršna infrastruktura, ne eksperimentalni tretman. Svi
+primarni uslovi, podskup stabilnosti i ablacija izvršavaju se na istom
+RTX 4090 podu i zamrznutom runtime-u; hardware smoke je neocenjena dijagnostika.

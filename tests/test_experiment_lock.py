@@ -10,6 +10,7 @@ from src.reviewer.experiment_lock import (
     load_experiment_lock,
     verify_experiment_lock,
 )
+from src.reviewer.experiment import CONTINUABLE_TASK_FAILURES
 from src.reviewer.schemas.lock import ExperimentLock
 from src.reviewer.preflight import preflight_experiment
 
@@ -22,6 +23,7 @@ def test_committed_lock_template_verifies_static_methodology():
     lock = load_experiment_lock(LOCK_PATH)
     unresolved = verify_experiment_lock(lock, require_frozen=False)
     assert lock.status == "template"
+    assert lock.experiment_version == "thesis-experiment-v1.2.0"
     assert set(unresolved) == {
         "lock.environment.runtime",
         *(
@@ -44,6 +46,15 @@ def test_committed_lock_template_verifies_static_methodology():
     assert subsets["stability_sample_ids"]
     assert subsets["context_reduction_sample_ids"]
     assert subsets["few_shot_exemplars"]["exemplar_count"] == 3
+    execution = lock.methodology["execution"]
+    assert execution["continue_after_task_failure"] is True
+    assert set(execution["continuable_failure_types"]) == CONTINUABLE_TASK_FAILURES
+    assert {
+        "runpod_launcher",
+        "runpod_bootstrap",
+        "runpod_overnight",
+        "runpod_stop_hook",
+    } <= {artifact.name for artifact in lock.static_artifacts}
     with pytest.raises(ValueError, match="scored inference requires"):
         verify_experiment_lock(lock, require_frozen=True)
 

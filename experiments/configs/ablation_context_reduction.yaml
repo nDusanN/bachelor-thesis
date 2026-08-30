@@ -1,4 +1,4 @@
-schema_version: experiment-config-v1.2.0
+schema_version: experiment-config-v1.3.0
 name: ablation_context_reduction
 research_question: ABLATION
 description: >
@@ -38,6 +38,7 @@ execution:
   checkpoint_every: 10
   order: counterbalanced
   order_seed: 20260830
+  continue_after_task_failure: true
 variants:
   - {name: model_1_full, model_slot: model_1, preprocess: raw, prompt: zero_shot}
   - {name: model_1_reduced, model_slot: model_1, preprocess: context_reduction, prompt: zero_shot}

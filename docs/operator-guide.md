@@ -43,10 +43,17 @@ python cli.py preflight experiments/configs/smoke.yaml \
 A final scientific run requires a clean tracked worktree. `--allow-dirty` exists
 only for local diagnostics and is recorded in the manifest.
 
-Before choosing the final machine, follow the matched short/medium/long
-[hardware and Azure runbook](hardware-and-azure-runbook.md). The work PC,
-development Mac and Azure runs are capacity checks only; all final paired cells
-must execute on one frozen hardware/software environment.
+The matched short/medium/long
+[hardware and Azure runbook](hardware-and-azure-runbook.md) remains useful for
+capacity comparisons. The work PC, development Mac, and Azure rows are
+diagnostics only; the selected final paired cells execute on one frozen RunPod
+Secure Cloud RTX 4090 environment.
+
+For the selected one-pod RunPod Secure Cloud path, follow the
+[production overnight runbook](runpod-overnight-runbook.md). It pins and records
+the image/Ollama installer, uses a persistent network volume, keeps Ollama on
+loopback, transfers only an explicit private-data allowlist with SHA verification,
+and arms an official stop-API cost guard without starting scored inference.
 
 ## 3. Run smoke and estimate the matrix
 
@@ -166,7 +173,11 @@ python cli.py run experiments/configs/primary_matrix.yaml --resume
 ```
 
 Transport retries happen automatically within the configured per-sample total
-timeout. JSON/schema/context/evaluation failures are never retried
+timeout. The frozen `continue_after_task_failure: true` policy persists expected
+model JSON/schema/transport/task failures and continues later independent tasks;
+failed records never enter scoring and keep the summary non-final. Runtime
+digest/context/placement, manifest/hash/storage/configuration, evaluator, and
+record invariants still abort the batch. JSON/schema failures are never retried
 automatically. Inspect the preserved task record first; only then authorize a
 new preserved attempt:
 

@@ -597,6 +597,9 @@ replikacija nad istim podacima nije moguća; objavljuje se sve ostalo — kod,
 - *Mora li Ollama da radi na istoj mašini?* Ne. Adresa se zadaje konfiguracijom,
   pa izvršavanje može biti i na udaljenom hostu. To ne menja ugovore podataka ni
   evaluaciju, ali menja latenciju, pa se lokacija beleži uz rezultate.
+- *Da li je RunPod novi eksperimentalni tretman?* Ne. To je samo finalna izvršna
+  infrastruktura: svih devet uslova, stability podskup i ablacija koriste isti
+  Secure Cloud RTX 4090 pod, image, modele i runtime; hardware smoke je neocenjen.
 - *Zašto onda niste uporedili sa nekim velikim servisom?* Zato što su predmet
   rada modeli na sopstvenoj infrastrukturi i zato što poređenje sa modelom koji
   se menja bez najave ne bi bilo ponovljivo.

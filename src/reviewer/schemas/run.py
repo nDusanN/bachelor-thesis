@@ -45,6 +45,7 @@ class RuntimeSnapshot(StrictModel):
     cloud_region: str | None
     cloud_vm_sku: str | None
     cloud_purchase_model: str | None
+    cloud_hourly_cost_usd: float | None = Field(default=None, ge=0.0)
     python_version: str
     python_implementation: str
     operating_system: str
@@ -54,9 +55,21 @@ class RuntimeSnapshot(StrictModel):
     memory_bytes: int | None = Field(default=None, ge=1)
     accelerator: str | None
     accelerator_driver_version: str | None
+    accelerator_fingerprint_sha256: str | None = Field(
+        default=None,
+        pattern=r"^[a-f0-9]{64}$",
+    )
     accelerator_memory_total_bytes: int | None = Field(default=None, ge=1)
     accelerator_memory_free_bytes: int | None = Field(default=None, ge=0)
+    cuda_version: str | None = None
+    container_image_ref: str | None = None
+    container_template_id: str | None = None
+    network_volume_id: str | None = None
     ollama_version: str
+    ollama_installer_sha256: str | None = Field(
+        default=None,
+        pattern=r"^[a-f0-9]{64}$",
+    )
     package_versions: dict[str, str]
     hardware_probe_notes: list[str] = Field(default_factory=list)
 
@@ -72,6 +85,25 @@ class RuntimeSnapshot(StrictModel):
             value is None for value in cloud_fields
         ):
             raise ValueError("cloud runtime identity fields must be all set or all null")
+        if self.cloud_provider == "runpod":
+            if self.container_image_ref is None:
+                raise ValueError("RunPod runtime requires RUNPOD_IMAGE_REF")
+            if self.network_volume_id is None:
+                raise ValueError("RunPod runtime requires RUNPOD_NETWORK_VOLUME_ID")
+            if self.ollama_installer_sha256 is None:
+                raise ValueError(
+                    "RunPod runtime requires OLLAMA_INSTALLER_SHA256"
+                )
+            if self.accelerator_fingerprint_sha256 is None:
+                raise ValueError("RunPod runtime requires a GPU fingerprint")
+            if self.cloud_hourly_cost_usd is None:
+                raise ValueError("RunPod runtime requires its hourly cost")
+            normalized = self.container_image_ref.lower()
+            if normalized.endswith(":latest") or (
+                ":" not in self.container_image_ref
+                and "@sha256:" not in self.container_image_ref
+            ):
+                raise ValueError("RunPod image must use an explicit non-latest tag or digest")
         return self
 
 

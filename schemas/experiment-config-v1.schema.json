@@ -116,6 +116,11 @@
           "title": "Checkpoint Every",
           "type": "integer"
         },
+        "continue_after_task_failure": {
+          "default": false,
+          "title": "Continue After Task Failure",
+          "type": "boolean"
+        },
         "order": {
           "default": "counterbalanced",
           "enum": [
@@ -394,9 +399,9 @@
       "type": "string"
     },
     "schema_version": {
-      "const": "experiment-config-v1.2.0",
+      "const": "experiment-config-v1.3.0",
       "enum": [
-        "experiment-config-v1.2.0"
+        "experiment-config-v1.3.0"
       ],
       "title": "Schema Version",
       "type": "string"

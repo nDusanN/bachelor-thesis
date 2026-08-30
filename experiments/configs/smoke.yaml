@@ -1,4 +1,4 @@
-schema_version: experiment-config-v1.2.0
+schema_version: experiment-config-v1.3.0
 name: smoke_three_models
 research_question: SMOKE
 description: Public three-sample smoke run for model and latency preflight.

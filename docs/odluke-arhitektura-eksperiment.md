@@ -224,44 +224,49 @@ ponavljanje ili prazna zamena mogu promeniti uzorak rezultata.
 transport/server grešaka.
 
 **Izbor.** Bounded exponential retry važi samo za timeout/connection i unapred
-definisane tranzijentne HTTP statuse, unutar ukupnog sample timeout-a. Invalid
-JSON, prediction schema, koordinate, context budget i evaluator greške se
-sačuvaju i odmah zaustavljaju run. Novi pokušaj zahteva eksplicitni
-`--resume --retry-failed`.
+definisane tranzijentne HTTP statuse, unutar ukupnog sample timeout-a. Zamrznuta
+politika `continue_after_task_failure=true` čuva invalid JSON/schema, očekivanu
+transportnu, koordinatnu, context-budget ili completion grešku kao neuspešan
+zadatak, ne ocenjuje je kao uspeh i nastavlja kasnije nezavisne zadatke. To nije
+retry. Digest/context/placement mismatch i oštećen manifest/hash/storage/config,
+evaluator ili record invariant odmah zaustavljaju batch. Novi pokušaj zahteva
+eksplicitni `--resume --retry-failed`.
 
 **Zašto.** Infrastrukturni šum se amortizuje bez „popravljanja” naučno relevantnog
 neuspeha strukturisanog izlaza.
 
-**Kompromis/pretnja.** Jedan loš izlaz zaustavlja batch i zahteva pregled, ali
-sprečava tihi bias i success-shaped fallback.
+**Kompromis/pretnja.** Unattended batch može završiti sa neuspešnim zadacima, ali
+summary tada ostaje nekonačan i analiza odbija rezultat. Time jedan loš odgovor
+ne baca preostale nezavisne opservacije, bez tihog bias-a ili success fallback-a.
 
 **Kako objasniti usmeno.** „Retryujem samo ono što nije odgovor modela. Ako je
 model dao nevažeći odgovor, to je rezultat koji moram sačuvati i prijaviti, ne
 sakriti novim automatskim pokušajem.”
 
-## ODL-11 — Izbor hardvera i Azure fallback
+## ODL-11 — Izbor hardvera i RunPod finalna infrastruktura
 
 **Problem.** M2 sa 8 GB je već pokazao swap i vreme preko šest minuta, dok T400
 ima samo 4 GB VRAM; nepoznata parcijalna offload putanja može učiniti punu
 matricu vremenski nepraktičnom.
 
 **Razmatrane alternative.** Mac kao finalna mašina; overnight T400 workstation;
-Azure PAYG T4 16 GB; Azure Spot.
+Azure PAYG T4 16 GB; RunPod Secure Cloud RTX 4090 24 GB on-demand.
 
 **Izbor.** Isti deterministički i neocenjeni short/medium/long smoke iz
 calibration pool-a, isti model
 digest/quantization, 8k kontekst, output cap, seed i warm-up prvo meri placement i
-p50/p90 na kandidatu. Azure `Standard_NC4as_T4_v3` on-demand je primarni cloud
-fallback. Spot se razmatra samo kao cost/reliability opcija. Konačna uparena
-matrica koristi jednu fiksnu mašinu/SKU i runtime; Mac može ostati development.
+p50/p90 na kandidatu. Izabrana finalna infrastruktura je jedan RunPod Secure
+Cloud RTX 4090 24 GB on-demand pod sa pinovanim image/Ollama runtime-om i
+network volume-om. Konačna uparena matrica koristi taj jedan pod, fizički GPU i
+runtime; Mac i Azure/T4 ostaju samo razvojna ili fallback procena kapaciteta.
 
 **Zašto.** Hardware-report otkriva full/partial CPU-GPU offload pre skupog run-a,
 a p90 estimator daje realan rok i trošak. Jedinstveno okruženje sprečava da
 hardver postane confounder.
 
-**Kompromis/pretnja.** Cloud cena i kapacitet se menjaju; T400 parcijalni offload
-može biti spor. Cross-hardware latency je dijagnostika kapaciteta, ne rezultat
-modelskog poređenja.
+**Kompromis/pretnja.** Cloud cena i kapacitet se menjaju, a stop/start može
+dodeliti drugi fizički GPU; zato fingerprint mismatch blokira resume. Cross-
+hardware latency je dijagnostika kapaciteta, ne rezultat modelskog poređenja.
 
 **Kako objasniti usmeno.** „Hardver sam birao pre eksperimenta na potpuno istom
 smoke stimulus-u. Kada zamrznem finalnu mašinu, više ne mešam okruženja u

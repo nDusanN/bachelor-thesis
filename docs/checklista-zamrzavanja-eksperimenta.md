@@ -6,7 +6,7 @@ razrešeni**: benchmark, finalna referenca, kalibracioni skup, few-shot
 exemplari, njihovi rendered metapodaci i izvedeni `core`/stability/context
 podskupovi upisani su kao tačni SHA-256 i liste identifikatora. Nerazrešeni
 ostaju samo tri modela (tag, digest, quantization, context) i konačni runtime,
-jer se oni prvi put vide tek na Azure preflight-u. Nijedan
+jer se oni prvi put vide tek na finalnom RunPod preflight-u. Nijedan
 RQ/stability/ablation run ne može početi online dok lock nije potpuno razrešen
 i zamrznut.
 
@@ -17,7 +17,8 @@ i zamrznut.
 - [x] Poseban stability poduzorak, broj ponavljanja i seed.
 - [x] Warm-up, counterbalanced redosled i random seed.
 - [x] Context/output limit, zabrana tihog truncation-a i paired exclusion.
-- [x] Timeout, retry samo za transport i exact-manifest resume.
+- [x] Timeout, retry samo za transport, nastavak posle očekivanog task failure-a
+  bez automatskog retry-a i exact-manifest resume.
 - [x] Prediction/reference schema, taksonomija i severity.
 - [x] Zero-shot prompt i kompaktni few-shot format: tačno tri balansirana,
   provenance-proverena calibration snippet-a uz fiksan size limit.
@@ -54,7 +55,7 @@ python scripts/experiment_lock.py verify --allow-unresolved \
 - [ ] Tri Ollama taga, digest-a, quantization nivoa i advertised context window-a
   (12 polja).
 - [ ] Konačni hardware/software runtime (`lock.environment.runtime`; jedan
-  lokalni host ili jedan Azure SKU).
+  jedan RunPod Secure Cloud RTX 4090 pod/runtime).
 
 Ukupno 13 placeholder-a. Ovo nisu dozvoljene odluke „posle rezultata”: moraju
 biti razrešene, pregledane i commit-ovane **pre prvog scored inference poziva**.
@@ -73,10 +74,11 @@ finalizacije lock-a.
 1. Proveri da finalni privatni artefakti postoje na zaključanim putanjama, da
    preflight potvrđuje 200/15 disjunktnih programa i da `resolve-inputs` prolazi
    bez izmene već upisanih hash-eva.
-2. Zamrzni model slotove u `.env`; proveri digest/quantization kroz neocenjeni
-   calibration-only matched hardware smoke i izaberi jednu finalnu okolinu.
-3. Na finalnoj okolini instaliraj tačno `requirements.txt`, Ollama/driver/OS koji
-   će se koristiti za sve uslove.
+2. Preko `scripts/runpod/preflight_and_freeze.sh --pull-models` eksplicitno
+   preuzmi tri kandidata; proveri digest/quantization/placement kroz neocenjeni
+   calibration-only hardware smoke na finalnom podu.
+3. Zabeleži tačan RunPod image, network volume, CUDA/driver/GPU, pinovanu Ollama
+   verziju i installer SHA-256; port 11434 ostaje samo na loopback-u.
 4. Commit-uj sav kod i konfiguracije. `git status --short` mora biti prazan.
 5. Finalizuj lock:
 
@@ -100,6 +102,8 @@ finalizacije lock-a.
    unresolved placeholder, dirty worktree, drugačiji hash fajla, model,
    quantization/context, OS/CPU/GPU/driver/Ollama/Python/package verziju ili
    konfiguraciju koja nije deo lock-a.
+9. Pre scored run-a prenesi `frozen-lock.bundle`, proveri njegov SHA-256 i potvrdi
+   da `frozen-lock-commit.txt` odgovara `git rev-parse HEAD` iz bundle-a.
 
 ## Post-freeze politika
 

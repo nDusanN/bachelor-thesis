@@ -55,12 +55,14 @@ ljudsku odluku. Statistika je paired bootstrap + Wilcoxon + Holm + effect size.�
 - **Kako sprečavaš HARKing/metodološku promenu posle rezultata?** Scored runner
   zahteva frozen experiment-lock koji unapred hashira prompt, schema-e,
   preprocessore, matricu, matcher, statistiku i plan tabela/figura.
-- **Šta se desi sa lošim JSON-om?** Raw izlaz se atomski sačuva, run se
-  zaustavlja i nema praznog success fallback-a.
+- **Šta se desi sa lošim JSON-om?** Raw izlaz se atomski sačuva kao neuspešan
+  zadatak i nikad se ne ocenjuje kao uspeh. Unattended politika nastavlja sledeće
+  nezavisne zadatke bez retry-a, a summary ostaje nekonačan.
 - **Kako sprečavaš context bias?** Isti limiti i decoding; overflow se eksplicitno
   i upareno isključuje, bez tihog skraćivanja.
-- **Zašto Azure?** Tek kao fallback posle identičnog hardware smoke-a i p90
-  procene. Konačna matrica ostaje na jednom fiksnom SKU/runtime-u.
+- **Zašto RunPod?** Samo kao izvršna infrastruktura posle hardware smoke-a i p90
+  procene, ne kao tretman. Svih devet uslova, stability i ablacija ostaju na
+  jednom Secure Cloud 4090 podu i zamrznutom runtime-u.
 - **Zašto baseline samo jednom?** Isti model/raw/zero poziv je ista condition
   definicija; RQ pogledi dele opservaciju, dok stabilnost meri poseban repeated
   subset.

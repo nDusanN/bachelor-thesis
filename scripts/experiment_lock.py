@@ -16,6 +16,7 @@ from src.reviewer.experiment_lock import (
     create_lock_template,
     finalize_experiment_lock,
     load_experiment_lock,
+    refresh_lock_template,
     resolve_lock_inputs,
     verify_experiment_lock,
 )
@@ -25,13 +26,19 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "operation",
-        choices=("create-template", "resolve-inputs", "verify", "finalize"),
+        choices=(
+            "create-template",
+            "refresh-template",
+            "resolve-inputs",
+            "verify",
+            "finalize",
+        ),
     )
     parser.add_argument("--path", type=Path, default=DEFAULT_LOCK_PATH)
     parser.add_argument("--allow-unresolved", action="store_true")
     parser.add_argument(
         "--experiment-version",
-        default="thesis-experiment-v1.1.0",
+        default="thesis-experiment-v1.2.0",
     )
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
@@ -42,6 +49,11 @@ def main() -> None:
             args.path,
             lock.model_dump_json(indent=2) + "\n",
             exclusive=not args.overwrite,
+        )
+    elif args.operation == "refresh-template":
+        lock = refresh_lock_template(
+            args.path,
+            experiment_version=args.experiment_version,
         )
     elif args.operation == "resolve-inputs":
         lock = resolve_lock_inputs(args.path)

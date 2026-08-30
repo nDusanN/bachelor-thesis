@@ -1,0 +1,533 @@
+#!/usr/bin/env python3
+"""Transfer an allowlisted experiment snapshot over an exact RunPod SSH command."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+PRIVATE_ALLOWLIST = Path(__file__).with_name("private-artifacts.txt")
+STOP_GUARD_FILES = (
+    Path(__file__).with_name("common.sh"),
+    Path(__file__).with_name("arm_stop_watcher.sh"),
+    Path(__file__).with_name("stop_pod.sh"),
+)
+EXCLUDED_TRACKED_PREFIXES = (
+    "archive/",
+    "data/dataset/human_audit/",
+    "experiments/results/",
+)
+SSH_OPTIONS_WITH_VALUE = frozenset(
+    {
+        "-B",
+        "-b",
+        "-c",
+        "-D",
+        "-E",
+        "-e",
+        "-F",
+        "-I",
+        "-i",
+        "-J",
+        "-L",
+        "-l",
+        "-m",
+        "-O",
+        "-o",
+        "-p",
+        "-Q",
+        "-R",
+        "-S",
+        "-W",
+        "-w",
+    }
+)
+
+
+@dataclass(frozen=True)
+class SshCommand:
+    tokens: tuple[str, ...]
+    destination: str
+    remote_shell: str
+
+
+def parse_ssh_command(value: str) -> SshCommand:
+    tokens = shlex.split(value)
+    if not tokens or Path(tokens[0]).name != "ssh":
+        raise ValueError("SSH command must start with ssh")
+    destination_index: int | None = None
+    consume_next = False
+    for index, token in enumerate(tokens[1:], start=1):
+        if consume_next:
+            consume_next = False
+            continue
+        if token in SSH_OPTIONS_WITH_VALUE:
+            consume_next = True
+            continue
+        if token.startswith("-"):
+            continue
+        if destination_index is None:
+            destination_index = index
+            continue
+        raise ValueError("SSH command must not contain a remote command")
+    if consume_next or destination_index is None:
+        raise ValueError("SSH command is missing an option value or destination")
+    destination = tokens[destination_index]
+    if not re.fullmatch(r"(?:[A-Za-z0-9._-]+@)?[A-Za-z0-9._:-]+", destination):
+        raise ValueError("SSH destination contains unsupported characters")
+    shell_tokens = [*tokens[:destination_index], *tokens[destination_index + 1 :]]
+    return SshCommand(
+        tokens=tuple(tokens),
+        destination=destination,
+        remote_shell=shlex.join(shell_tokens),
+    )
+
+
+def validate_remote_path(value: str) -> str:
+    if not re.fullmatch(r"/[A-Za-z0-9._/-]+", value):
+        raise ValueError("remote path contains unsupported characters")
+    path = PurePosixPath(value)
+    if not path.is_absolute() or path.parts[:2] != ("/", "workspace"):
+        raise ValueError("remote path must be under /workspace")
+    if ".." in path.parts:
+        raise ValueError("remote path cannot contain '..'")
+    return str(path)
+
+
+def _run(
+    command: list[str],
+    *,
+    input_text: str | None = None,
+    allowed_codes: tuple[int, ...] = (0,),
+) -> subprocess.CompletedProcess[str]:
+    completed = subprocess.run(
+        command,
+        input=input_text,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if completed.returncode not in allowed_codes:
+        message = completed.stderr.strip() or completed.stdout.strip()
+        raise RuntimeError(
+            f"command failed ({completed.returncode}): {shlex.join(command)}\n{message}"
+        )
+    return completed
+
+
+def _git(*args: str) -> str:
+    return _run(["git", "-C", str(REPOSITORY_ROOT), *args]).stdout.strip()
+
+
+def _private_paths() -> tuple[str, ...]:
+    paths = tuple(
+        line.strip()
+        for line in PRIVATE_ALLOWLIST.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    )
+    if len(paths) != len(set(paths)):
+        raise ValueError("private artifact allowlist contains duplicates")
+    return paths
+
+
+def _tracked_paths() -> tuple[str, ...]:
+    value = subprocess.run(
+        ["git", "-C", str(REPOSITORY_ROOT), "ls-files", "-z"],
+        check=True,
+        capture_output=True,
+    ).stdout
+    paths = value.decode("utf-8").split("\0")
+    return tuple(
+        path
+        for path in paths
+        if path
+        and not any(path.startswith(prefix) for prefix in EXCLUDED_TRACKED_PREFIXES)
+    )
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def validate_private_artifacts() -> tuple[str, ...]:
+    lock = json.loads(
+        (REPOSITORY_ROOT / "experiments/experiment-lock-v1.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    locked = {
+        artifact["path"]: artifact["sha256"]
+        for artifact in lock["private_artifacts"]
+    }
+    allowlisted = _private_paths()
+    if set(allowlisted) != set(locked):
+        raise ValueError("private transfer allowlist differs from experiment lock")
+    for relative in allowlisted:
+        path = REPOSITORY_ROOT / relative
+        if not path.is_file():
+            raise FileNotFoundError(f"required private artifact is missing: {relative}")
+        expected = locked[relative]
+        actual = _sha256(path)
+        if expected.startswith("UNRESOLVED_"):
+            raise ValueError(f"private artifact hash is unresolved: {relative}")
+        if actual != expected:
+            raise ValueError(f"private artifact hash differs from lock: {relative}")
+    return allowlisted
+
+
+def _copy_snapshot(stage: Path, paths: tuple[str, ...]) -> None:
+    for relative in paths:
+        source = REPOSITORY_ROOT / relative
+        if source.is_symlink():
+            raise ValueError(f"symbolic links are not accepted in transfer: {relative}")
+        destination = stage / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+
+
+def _write_hash_manifest(stage: Path, paths: tuple[str, ...], output: Path) -> None:
+    lines = [f"{_sha256(stage / relative)}  {relative}\n" for relative in sorted(paths)]
+    output.write_text("".join(lines), encoding="utf-8")
+
+
+def _ssh_script(
+    ssh: SshCommand,
+    script: str,
+    *args: str,
+    allowed_codes: tuple[int, ...] = (0,),
+) -> subprocess.CompletedProcess[str]:
+    return _run(
+        [*ssh.tokens, "bash", "-s", "--", *args],
+        input_text=script,
+        allowed_codes=allowed_codes,
+    )
+
+
+def install_stop_guard(ssh: SshCommand, state_root: str) -> str:
+    """Install the minimal cost guard before any long-running setup."""
+
+    guard_root = validate_remote_path(f"{state_root}/guard")
+    with tempfile.TemporaryDirectory(prefix="runpod-stop-guard-") as temporary:
+        manifest = Path(temporary) / "SHA256SUMS"
+        manifest.write_text(
+            "".join(
+                f"{_sha256(path)}  {path.name}\n" for path in STOP_GUARD_FILES
+            ),
+            encoding="utf-8",
+        )
+        _ssh_script(
+            ssh,
+            (
+                "set -eu\n"
+                "command -v curl >/dev/null\n"
+                "command -v python3 >/dev/null\n"
+                "command -v sha256sum >/dev/null\n"
+                'mkdir -p "$1"\n'
+                'chmod 700 "$1"\n'
+            ),
+            guard_root,
+        )
+        _run(
+            [
+                "rsync",
+                "--archive",
+                "-e",
+                ssh.remote_shell,
+                "--",
+                *(str(path) for path in STOP_GUARD_FILES),
+                str(manifest),
+                f"{ssh.destination}:{guard_root}/",
+            ]
+        )
+        _ssh_script(
+            ssh,
+            'set -eu\ncd "$1"\nsha256sum --check SHA256SUMS\nsync\n',
+            guard_root,
+        )
+    return guard_root
+
+
+def push(ssh: SshCommand, remote_root: str, state_root: str, dry_run: bool) -> None:
+    tracked = _tracked_paths()
+    private = _private_paths() if dry_run else validate_private_artifacts()
+    source_commit = _git("rev-parse", "HEAD")
+    if _git("status", "--porcelain", "--untracked-files=no"):
+        raise ValueError("tracked worktree must be clean before transfer")
+    print(f"source commit: {source_commit}")
+    print(f"tracked files: {len(tracked)}")
+    print(f"private allowlisted files: {len(private)}")
+    print("excluded tracked prefixes: " + ", ".join(EXCLUDED_TRACKED_PREFIXES))
+    print(f"destination: {ssh.destination}:{remote_root}")
+    if dry_run:
+        missing = [
+            relative for relative in private if not (REPOSITORY_ROOT / relative).is_file()
+        ]
+        if missing:
+            print("missing private artifacts: " + ", ".join(missing))
+        print(f"rsync remote shell: {ssh.remote_shell}")
+        return
+
+    with tempfile.TemporaryDirectory(prefix="runpod-transfer-") as temporary:
+        temporary_path = Path(temporary)
+        stage = temporary_path / "snapshot"
+        stage.mkdir()
+        selected = tuple(dict.fromkeys((*tracked, *private)))
+        _copy_snapshot(stage, selected)
+        manifest = temporary_path / "transfer-manifest.sha256"
+        _write_hash_manifest(stage, selected, manifest)
+
+        _ssh_script(
+            ssh,
+            """
+set -eu
+remote_root=$1
+state_root=$2
+if [ -e "$remote_root" ] &&
+   [ -n "$(find "$remote_root" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
+  echo "remote repository destination is not empty: $remote_root" >&2
+  exit 1
+fi
+mkdir -p "$remote_root" "$state_root/transfer"
+chmod 700 "$state_root"
+""",
+            remote_root,
+            state_root,
+        )
+        _run(
+            [
+                "rsync",
+                "--archive",
+                "-e",
+                ssh.remote_shell,
+                "--",
+                f"{stage}/",
+                f"{ssh.destination}:{remote_root}/",
+            ]
+        )
+        _run(
+            [
+                "rsync",
+                "--archive",
+                "-e",
+                ssh.remote_shell,
+                "--",
+                str(manifest),
+                f"{ssh.destination}:{state_root}/transfer/transfer-manifest.sha256",
+            ]
+        )
+        _ssh_script(
+            ssh,
+            """
+set -eu
+remote_root=$1
+state_root=$2
+source_commit=$3
+cd "$remote_root"
+sha256sum --check "$state_root/transfer/transfer-manifest.sha256"
+git init -q -b runpod-source
+git add -A
+git -c user.name='RunPod Experiment' \
+    -c user.email='runpod-experiment@localhost' \
+    commit -q -m "Import experiment source $source_commit"
+git diff --quiet --
+git diff --cached --quiet --
+printf '%s\n' "$source_commit" > "$state_root/transfer/local-source-commit.txt"
+git rev-parse HEAD > "$state_root/transfer/pod-source-commit.txt"
+sync
+""",
+            remote_root,
+            state_root,
+            source_commit,
+        )
+    print("transfer and remote SHA-256 verification succeeded")
+
+
+def fetch(
+    ssh: SshCommand,
+    remote_root: str,
+    state_root: str,
+    runs_root: str,
+    run_id: str,
+    local_output: Path,
+    dry_run: bool,
+) -> None:
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", run_id):
+        raise ValueError("run ID contains unsupported characters")
+    print(f"source: {ssh.destination}:{runs_root}/{run_id}")
+    print(f"destination: {local_output}")
+    if dry_run:
+        return
+    if local_output.exists() and any(local_output.iterdir()):
+        raise FileExistsError(f"local output must be empty: {local_output}")
+    local_output.mkdir(parents=True, exist_ok=True)
+    remote_state = f"{state_root}/runs/{run_id}"
+    verify = _ssh_script(
+        ssh,
+        """
+set -u
+remote_root=$1
+runs_root=$2
+state_root=$3
+run_id=$4
+cd "$remote_root"
+.venv/bin/python scripts/runpod/verify_outputs.py \
+  --runs-root "$runs_root/$run_id" --write-hashes
+status=$?
+set -e
+mkdir -p "$state_root/runs/$run_id"
+git bundle create "$state_root/runs/$run_id/frozen-lock.bundle" HEAD
+(
+  cd "$state_root/runs/$run_id"
+  sha256sum frozen-lock.bundle > frozen-lock.bundle.sha256
+)
+sync
+exit "$status"
+""",
+        remote_root,
+        runs_root,
+        state_root,
+        run_id,
+        allowed_codes=(0, 2),
+    )
+    nonfinal = verify.returncode == 2
+    for remote, local in (
+        (f"{runs_root}/{run_id}/", local_output / "runs"),
+        (f"{remote_state}/", local_output / "state"),
+        (f"{state_root}/runtime-manifest.json", local_output / "runtime-manifest.json"),
+    ):
+        _run(
+            [
+                "rsync",
+                "--archive",
+                "--partial",
+                "--checksum",
+                "-e",
+                ssh.remote_shell,
+                "--",
+                f"{ssh.destination}:{remote}",
+                str(local),
+            ]
+        )
+    _run(
+        [
+            sys.executable,
+            str(Path(__file__).with_name("verify_outputs.py")),
+            "--runs-root",
+            str(local_output / "runs"),
+        ],
+        allowed_codes=(0, 2),
+    )
+    bundle = local_output / "state/frozen-lock.bundle"
+    expected = (
+        local_output / "state/frozen-lock.bundle.sha256"
+    ).read_text(encoding="utf-8").split()[0]
+    if _sha256(bundle) != expected:
+        raise ValueError("frozen-lock.bundle hash verification failed")
+    print("return sync and local SHA-256 verification succeeded")
+    if nonfinal:
+        print("warning: outputs are complete but non-final due to task failures")
+
+
+def arm_stop_watcher(
+    ssh: SshCommand,
+    scripts_root: str,
+    state_root: str,
+    api_key: str,
+    pod_id: str,
+    max_seconds: int,
+    dry_run: bool,
+) -> None:
+    if not api_key:
+        raise ValueError("RUNPOD_API_KEY must be supplied via environment")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", pod_id):
+        raise ValueError("RUNPOD_POD_ID must be supplied via environment")
+    if not 1 <= max_seconds <= 24 * 60 * 60:
+        raise ValueError("max seconds must be between 1 and 86400")
+    print(
+        f"Would arm a detached stop watcher at {ssh.destination} "
+        f"with a {max_seconds}-second deadline."
+    )
+    print("The API key is sent on standard input and is never written or printed.")
+    if dry_run:
+        return
+    command = (
+        f"cd {shlex.quote(scripts_root)} && "
+        f"RUNPOD_STATE_ROOT={shlex.quote(state_root)} "
+        f"bash arm_stop_watcher.sh {max_seconds}"
+    )
+    _run(
+        [*ssh.tokens, command],
+        input_text=f"{api_key}\n{pod_id}\n",
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--ssh-command",
+        required=True,
+        help="Exact ssh command copied from `runpodctl ssh info`.",
+    )
+    parser.add_argument("--remote-root", default="/workspace/bachelor-thesis")
+    parser.add_argument("--state-root", default="/workspace/runpod-state")
+    parser.add_argument("--dry-run", action="store_true")
+    subparsers = parser.add_subparsers(dest="operation", required=True)
+    subparsers.add_parser("push")
+    fetch_parser = subparsers.add_parser("fetch")
+    fetch_parser.add_argument("--run-id", required=True)
+    fetch_parser.add_argument("--runs-root", default="/workspace/thesis-runs")
+    fetch_parser.add_argument("--local-output", type=Path, required=True)
+    arm_parser = subparsers.add_parser("arm-stop")
+    arm_parser.add_argument("--max-seconds", type=int, default=43200)
+    args = parser.parse_args()
+
+    ssh = parse_ssh_command(args.ssh_command)
+    remote_root = validate_remote_path(args.remote_root)
+    state_root = validate_remote_path(args.state_root)
+    if args.operation == "push":
+        push(ssh, remote_root, state_root, args.dry_run)
+    elif args.operation == "fetch":
+        fetch(
+            ssh,
+            remote_root,
+            state_root,
+            validate_remote_path(args.runs_root),
+            args.run_id,
+            args.local_output,
+            args.dry_run,
+        )
+    else:
+        arm_stop_watcher(
+            ssh,
+            validate_remote_path(f"{remote_root}/scripts/runpod"),
+            state_root,
+            os.environ.get("RUNPOD_API_KEY", ""),
+            os.environ.get("RUNPOD_POD_ID", ""),
+            args.max_seconds,
+            args.dry_run,
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+        print(f"{type(error).__name__}: {error}", file=sys.stderr)
+        raise SystemExit(1) from error

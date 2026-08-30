@@ -32,7 +32,19 @@ from .schemas.run import (
 
 
 class ExperimentRunError(RuntimeError):
-    """A durable failure record was written and the batch stopped."""
+    """A fatal batch invariant or incompatible durable state stopped execution."""
+
+
+CONTINUABLE_TASK_FAILURES = frozenset(
+    {
+        "CompletionTruncatedError",
+        "ContextBudgetError",
+        "JSONDecodeError",
+        "OllamaTransportError",
+        "PredictionSchemaError",
+        "SourceCoordinateError",
+    }
+)
 
 
 CSV_COLUMNS = [
@@ -428,6 +440,15 @@ def run_experiment(
                     progress(task.index, total_tasks, f"resume-skip {existing.status}")
                 continue
             if not retry_failed:
+                if preflight.config.execution.continue_after_task_failure:
+                    if existing.failure_type not in CONTINUABLE_TASK_FAILURES:
+                        raise ExperimentRunError(
+                            f"{task.task_id} contains non-continuable failure "
+                            f"{existing.failure_type}"
+                        )
+                    if progress is not None:
+                        progress(task.index, total_tasks, "resume-skip failed")
+                    continue
                 raise ExperimentRunError(
                     f"{task.task_id} previously failed with "
                     f"{existing.failure_type}; resume with --retry-failed to "
@@ -495,9 +516,16 @@ def run_experiment(
                 _checkpoint(store, manifest)
                 if progress is not None:
                     progress(task.index, total_tasks, f"failed {failure_type}")
-                raise ExperimentRunError(
-                    f"{task.task_id} failed closed ({failure_type}): {failure_message}"
-                )
+                if (
+                    not preflight.config.execution.continue_after_task_failure
+                    or failure_type not in CONTINUABLE_TASK_FAILURES
+                ):
+                    raise ExperimentRunError(
+                        f"{task.task_id} failed closed "
+                        f"({failure_type}): {failure_message}"
+                    )
+                completed_since_checkpoint = 0
+                continue
             if task.kind == "warmup":
                 record = RunRecord(
                     schema_version="run-record-v1.0.0",

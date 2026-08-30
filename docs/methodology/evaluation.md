@@ -89,6 +89,17 @@ unresolved candidate pairs. JSONL and CSV are atomically rebuilt convenience
 projections, never the source of truth. Invalid responses remain explicit
 failed records and never become empty successful predictions.
 
+For the unattended acquisition, the frozen execution policy is
+`continue_after_task_failure=true`. An expected per-task JSON, prediction-schema,
+transport, coordinate, context-budget, or completion-truncation failure is
+persisted and later independent scheduled tasks continue. This is continuation,
+not retry: the failed attempt stays current and no schema/model output is called
+again unless the operator later supplies `--resume --retry-failed`. Runtime
+model digest/context/placement mismatches and manifest, hash, storage,
+configuration, evaluator, or record corruption remain fatal because continuing
+would mix treatments or damage provenance. Any failed record makes the summary
+non-final and blocks final analysis.
+
 Repeatability is measured on repeated identical runs by mean pairwise Jaccard
 similarity of primary structured signatures
 `(issue_type, severity, line_start, line_end)`. Secondary quality findings are
@@ -147,6 +158,8 @@ call. Freeze and record:
 - prompt, prediction schema, reference schema, and matcher versions;
 - temperature and seed;
 - Python, Ollama, pylint, and hardware versions;
+- RunPod image, network volume identity, driver and CUDA compatibility version
+  when RunPod is the execution host;
 - sample/reference SHA-256 values;
 - experiment YAML hash, deterministic schedule, per-sample source/reference
   hashes, and atomic task-record contract.
@@ -184,3 +197,5 @@ permitted. Context reduction preserves original line coordinates.
   short/medium/long hardware smoke may compare VRAM fit and actual CPU/GPU
   placement on candidate machines. Its cross-hardware latency is diagnostic only.
   Every paired final condition must run on one fixed hardware/software environment.
+  RunPod is only execution infrastructure, not an experimental factor. The
+  public/calibration hardware smoke is not included in scored research results.

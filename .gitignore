@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 .env
+scripts/runpod/deployment.env
 experiments/results/**
 !experiments/results/.gitkeep
 .ipynb_checkpoints/

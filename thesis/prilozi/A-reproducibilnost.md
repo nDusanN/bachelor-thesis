@@ -17,6 +17,7 @@ neispunjenom.
 | 6 | Verzija Ollame | `[HW]` | ☐ |
 | 7 | Verzija `pylint`-a | `[HW]` | ☐ |
 | 8 | Zamrznute verzije zavisnosti (`pip freeze`) | `[HW: sačuvati kao artefakt]` | ☐ |
+| 8a | RunPod image, network volume, driver i CUDA verzija | `[HW]` | ☐ |
 
 ## A.2 Modeli
 
@@ -67,6 +68,7 @@ neispunjenom.
 | 36 | Nivo poverenja | `0,95` | ☑ |
 | 37 | Broj ponavljanja za merenje ponovljivosti | `[TODO]` | ☐ |
 | 38 | Sastav operativnog podskupa za ponovljivost | `[TODO]` | ☐ |
+| 38a | `continue_after_task_failure=true`; bez automatskog schema retry-a | konfiguracija + lock | ☑ |
 
 ## A.6 Izvršavanje i rezultati
 

@@ -333,6 +333,7 @@ validnost merenja**.
 | `tests/test_preprocessing_and_config.py` | očuvanje koordinata pri redukciji, zamrznut dizajn konfiguracija, aktuelnost izvezenih šema |
 | `tests/test_few_shot_exemplars.py` | parent/span/snippet poreklo, clean/correctness/runtime balans i size limit kompaktnih demonstracija |
 | `tests/test_runner_hardening.py` | atomski resume, counterbalanced redosled, fail-closed izlaz i hardware diagnostic režim |
+| `tests/test_runpod_automation.py` | tačan SSH parser, image/runtime manifest, privatni allowlist i dry-run bez provisioning-a |
 | `tests/test_experiment_lock.py` | hash površina metode i zabrana scored run-a sa unresolved lock-om |
 | `tests/test_methodology_freeze.py` | zamrznute verzije uputstva i upita, očuvano poreklo pilota, agregatnost izveštaja o kalibraciji |
 | `apps/vscode-extension/test/reviewAdapter.test.ts` | granice proizvodnog adaptera: neispravan izlaz modela, linije van opsega, izvedeni verdikt i težina, omotač odgovora i provera adrese, umetanje HTML-a |

@@ -15,7 +15,7 @@ from .schemas.common import StrictModel
 from .schemas.reference import EvaluationScope
 
 
-EXPERIMENT_CONFIG_VERSION = "experiment-config-v1.2.0"
+EXPERIMENT_CONFIG_VERSION = "experiment-config-v1.3.0"
 EVALUATOR_VERSION = "deterministic-matcher-v1.0.0"
 EVALUATION_PROMPT_VERSION = "evaluation-review-v1.0.0"
 CALIBRATION_POOL_ID = "private-drive-calibration-15-v1"
@@ -130,6 +130,7 @@ class ExecutionSettings(StrictModel):
     checkpoint_every: int = Field(default=1, ge=1, le=1000)
     order: ExecutionOrder = "counterbalanced"
     order_seed: int = 20260830
+    continue_after_task_failure: bool = False
 
 
 class RunVariant(StrictModel):
@@ -140,7 +141,7 @@ class RunVariant(StrictModel):
 
 
 class ExperimentConfig(StrictModel):
-    schema_version: Literal["experiment-config-v1.2.0"]
+    schema_version: Literal["experiment-config-v1.3.0"]
     name: str = Field(min_length=2, pattern=r"^[a-z0-9][a-z0-9_-]*$")
     research_question: ResearchQuestion
     description: str = ""

@@ -16,6 +16,7 @@ from src.reviewer.ollama_client import (
     OllamaModel,
     OllamaPlacement,
     OllamaResponse,
+    OllamaTransportError,
 )
 from src.reviewer.preflight import preflight_experiment
 from src.reviewer.preflight import _selected_samples
@@ -226,6 +227,162 @@ def test_invalid_json_fails_closed_and_retry_preserves_attempt(tmp_path: Path):
     assert retried_variant["mean_prompt_tokens"] == 10
     assert retried_variant["mean_completion_tokens"] == 5
     assert retried_variant["mean_latency_s"] == pytest.approx(0.1)
+
+
+def test_frozen_policy_continues_after_expected_task_failure_without_retry(
+    tmp_path: Path,
+):
+    config = yaml.safe_load(
+        (ROOT / "experiments" / "configs" / "smoke.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    config["output_dir"] = str(tmp_path / "run")
+    config["model_slots"] = {
+        "model_1": "fake-one:latest",
+        "model_2": "fake-two:latest",
+        "model_3": "fake-three:latest",
+    }
+    config["execution"]["warmup_runs"] = 0
+    config["execution"]["continue_after_task_failure"] = True
+    config_path = tmp_path / "continue.yaml"
+    config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
+
+    client = FakeClient(["not-json"])
+    outcome = run_experiment(
+        config_path,
+        client=client,
+        allow_dirty=True,
+    )
+    assert outcome.summary is not None
+    assert outcome.summary.failed_tasks == 1
+    assert outcome.summary.completed_measured_tasks == 8
+    assert not outcome.summary.final_metrics_ready
+    assert client.calls == 9
+
+    records = [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted((tmp_path / "run" / "records").glob("*.json"))
+    ]
+    assert len(records) == 9
+    assert sum(record["status"] == "failed" for record in records) == 1
+    failed = next(record for record in records if record["status"] == "failed")
+    assert failed["failure_type"] == "JSONDecodeError"
+    assert failed["attempt_index"] == 1
+
+    resumed_client = FakeClient()
+    resumed = run_experiment(
+        config_path,
+        client=resumed_client,
+        allow_dirty=True,
+        resume=True,
+    )
+    assert resumed.summary is not None
+    assert resumed.summary.failed_tasks == 1
+    assert resumed_client.calls == 0
+    assert not (tmp_path / "run" / "failed_attempts").exists()
+
+
+def test_frozen_policy_aborts_on_runtime_invariant_failure(tmp_path: Path):
+    config = yaml.safe_load(
+        (ROOT / "experiments" / "configs" / "smoke.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    config["output_dir"] = str(tmp_path / "run")
+    config["model_slots"] = {
+        "model_1": "fake-one:latest",
+        "model_2": "fake-two:latest",
+        "model_3": "fake-three:latest",
+    }
+    config["execution"]["warmup_runs"] = 0
+    config["execution"]["continue_after_task_failure"] = True
+    config_path = tmp_path / "abort-invariant.yaml"
+    config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
+
+    class WrongDigestClient(FakeClient):
+        def chat_json(self, *args, **kwargs) -> OllamaResponse:
+            response = super().chat_json(*args, **kwargs)
+            assert response.placement is not None
+            return replace(
+                response,
+                placement=replace(response.placement, digest="unexpected-digest"),
+            )
+
+    client = WrongDigestClient()
+    with pytest.raises(ExperimentRunError, match="RuntimeModelDigestMismatchError"):
+        run_experiment(
+            config_path,
+            client=client,
+            allow_dirty=True,
+        )
+    assert client.calls == 1
+    record = next((tmp_path / "run" / "records").glob("*.json"))
+    persisted = json.loads(record.read_text(encoding="utf-8"))
+    assert persisted["status"] == "failed"
+    assert persisted["failure_type"] == "RuntimeModelDigestMismatchError"
+
+
+@pytest.mark.parametrize(
+    ("failure_kind", "expected_type"),
+    (
+        ("schema", "PredictionSchemaError"),
+        ("transport", "OllamaTransportError"),
+    ),
+)
+def test_frozen_policy_continues_schema_and_transport_failures_without_retry(
+    tmp_path: Path,
+    failure_kind: str,
+    expected_type: str,
+):
+    config = yaml.safe_load(
+        (ROOT / "experiments" / "configs" / "smoke.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    config["output_dir"] = str(tmp_path / "run")
+    config["model_slots"] = {
+        "model_1": "fake-one:latest",
+        "model_2": "fake-two:latest",
+        "model_3": "fake-three:latest",
+    }
+    config["execution"]["warmup_runs"] = 0
+    config["execution"]["continue_after_task_failure"] = True
+    config_path = tmp_path / f"{failure_kind}.yaml"
+    config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
+
+    if failure_kind == "schema":
+        client = FakeClient(["{}"])
+    else:
+        class OneTransportFailureClient(FakeClient):
+            def chat_json(self, *args, **kwargs) -> OllamaResponse:
+                if self.calls == 0:
+                    self.calls += 1
+                    raise OllamaTransportError(
+                        "bounded transport attempts exhausted",
+                        attempts=3,
+                    )
+                return super().chat_json(*args, **kwargs)
+
+        client = OneTransportFailureClient()
+
+    outcome = run_experiment(
+        config_path,
+        client=client,
+        allow_dirty=True,
+    )
+    assert outcome.summary is not None
+    assert outcome.summary.failed_tasks == 1
+    assert outcome.summary.completed_measured_tasks == 8
+    assert not outcome.summary.final_metrics_ready
+    assert client.calls == 9
+    failed = next(
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in (tmp_path / "run" / "records").glob("*.json")
+        if json.loads(path.read_text(encoding="utf-8"))["status"] == "failed"
+    )
+    assert failed["failure_type"] == expected_type
+    assert not (tmp_path / "run" / "failed_attempts").exists()
 
 
 def test_prediction_outside_source_coordinates_is_invalid():

@@ -43,8 +43,12 @@ Every real run:
   record before rebuilding convenience JSONL/CSV checkpoints;
 - excludes warm-ups from metrics, supports deterministic repetitions and
   counterbalanced order, and resumes only against an identical manifest;
-- retries only transient transport/server failures and stops after persisting
-  any invalid JSON, schema, coordinate, context-budget, or evaluation failure.
+- retries only configured transient transport/server failures; with the frozen
+  unattended policy, persists expected JSON/schema/transport/task failures and
+  continues later independent tasks without scoring a failed record as success;
+- aborts on manifest/hash/storage/configuration or runtime-invariant corruption,
+  keeps summaries non-final while failures exist, and retries failed records
+  only after explicit `--resume --retry-failed`.
 
 No invalid response is converted into an empty successful prediction.
 
@@ -99,6 +103,9 @@ python cli.py run experiments/configs/smoke.yaml
 See [the operator guide](docs/operator-guide.md) for frozen-data preflight,
 resume/retry handling, runtime estimation, full matrix commands, and artifact
 interpretation.
+For the production Secure Cloud RTX 4090 workflow, use the
+[RunPod overnight runbook](docs/runpod-overnight-runbook.md). It provisions
+nothing during development and never exposes Ollama's port.
 
 Author-facing rationale is captured in the Serbian-Latin
 [decision log](docs/odluke-arhitektura-eksperiment.md) and
@@ -123,7 +130,8 @@ experiments/results/**
 ```
 
 Do not commit or publish these artifacts. Cloud processing is permitted only
-under the author-reported approval and ordinary controls in the Azure runbook.
+under the author-reported approval and the transfer/access/cleanup controls in
+the RunPod runbook (or the older Azure fallback runbook).
 The reference artifact is an **LLM-assisted, tri-model-adjudicated reference
 dataset**, never human ground truth: the planned 30-item blind author audit was
 not performed, so `human_audit_status` is `not_performed` and no independent

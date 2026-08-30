@@ -10,12 +10,12 @@ import json
 import os
 import platform
 import random
+import re
 import shutil
 import subprocess
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from functools import lru_cache
 from pathlib import Path
 
 from .artifacts import canonical_json
@@ -206,8 +206,8 @@ def _processor(notes: list[str]) -> str | None:
     return None
 
 
-@lru_cache(maxsize=1)
 def _accelerator_probe() -> tuple[
+    str | None,
     str | None,
     str | None,
     int | None,
@@ -240,6 +240,7 @@ def _accelerator_probe() -> tuple[
                     None,
                     None,
                     None,
+                    None,
                     tuple(notes),
                 )
         except (PreflightError, ValueError, TypeError) as error:
@@ -249,21 +250,27 @@ def _accelerator_probe() -> tuple[
             value = _run_command(
                 [
                     "nvidia-smi",
-                    "--query-gpu=name,driver_version,memory.total,memory.free",
+                    "--query-gpu=name,driver_version,memory.total,memory.free,uuid",
                     "--format=csv,noheader,nounits",
                 ]
             )
             if value:
                 rows = list(csv.reader(io.StringIO(value)))
-                if any(len(row) != 4 for row in rows):
+                if any(len(row) != 5 for row in rows):
                     raise ValueError("unexpected nvidia-smi CSV shape")
                 names = [row[0].strip() for row in rows]
                 drivers = {row[1].strip() for row in rows}
                 total_mib = sum(int(row[2].strip()) for row in rows)
                 free_mib = sum(int(row[3].strip()) for row in rows)
+                fingerprint = sha256_bytes(
+                    "\n".join(sorted(row[4].strip() for row in rows)).encode(
+                        "utf-8"
+                    )
+                )
                 return (
                     "; ".join(names),
                     ", ".join(sorted(drivers)),
+                    fingerprint,
                     total_mib * 1024 * 1024,
                     free_mib * 1024 * 1024,
                     tuple(notes),
@@ -271,7 +278,22 @@ def _accelerator_probe() -> tuple[
         except (PreflightError, ValueError) as error:
             notes.append(f"accelerator probe failed: {error}")
     notes.append("accelerator metadata unavailable")
-    return None, None, None, None, tuple(notes)
+    return None, None, None, None, None, tuple(notes)
+
+
+def _cuda_version(notes: list[str]) -> str | None:
+    if not shutil.which("nvidia-smi"):
+        return None
+    try:
+        output = _run_command(["nvidia-smi"])
+    except PreflightError as error:
+        notes.append(f"CUDA version probe failed: {error}")
+        return None
+    match = re.search(r"CUDA Version:\s*([0-9.]+)", output)
+    if match is None:
+        notes.append("CUDA version unavailable in nvidia-smi output")
+        return None
+    return match.group(1)
 
 
 def runtime_snapshot(
@@ -282,26 +304,37 @@ def runtime_snapshot(
 ) -> RuntimeSnapshot:
     environment = os.environ if environ is None else environ
     notes: list[str] = []
-    versions: dict[str, str] = {}
+    versions = {
+        str(distribution.metadata["Name"]): distribution.version
+        for distribution in importlib.metadata.distributions()
+        if distribution.metadata.get("Name")
+    }
+    normalized_versions = {
+        name.lower().replace("_", "-"): version
+        for name, version in versions.items()
+    }
     for package in VERSIONED_PACKAGES:
-        try:
-            versions[package] = importlib.metadata.version(package)
-        except importlib.metadata.PackageNotFoundError:
+        normalized = package.lower().replace("_", "-")
+        if normalized not in normalized_versions:
             versions[package] = "not-installed"
     if probe_accelerator:
         (
             accelerator,
             accelerator_driver,
+            accelerator_fingerprint,
             accelerator_memory_total,
             accelerator_memory_free,
             accelerator_notes,
         ) = _accelerator_probe()
         notes.extend(accelerator_notes)
+        cuda_version = _cuda_version(notes)
     else:
         accelerator = None
         accelerator_driver = None
+        accelerator_fingerprint = None
         accelerator_memory_total = None
         accelerator_memory_free = None
+        cuda_version = None
         notes.append("accelerator not probed in offline mode")
     return RuntimeSnapshot(
         execution_environment_id=(
@@ -311,6 +344,11 @@ def runtime_snapshot(
         cloud_region=environment.get("CLOUD_REGION") or None,
         cloud_vm_sku=environment.get("CLOUD_VM_SKU") or None,
         cloud_purchase_model=environment.get("CLOUD_PURCHASE_MODEL") or None,
+        cloud_hourly_cost_usd=(
+            float(environment["RUNPOD_HOURLY_COST_USD"])
+            if environment.get("RUNPOD_HOURLY_COST_USD")
+            else None
+        ),
         python_version=platform.python_version(),
         python_implementation=platform.python_implementation(),
         operating_system=platform.platform(),
@@ -320,10 +358,18 @@ def runtime_snapshot(
         memory_bytes=_memory_bytes(notes),
         accelerator=accelerator,
         accelerator_driver_version=accelerator_driver,
+        accelerator_fingerprint_sha256=accelerator_fingerprint,
         accelerator_memory_total_bytes=accelerator_memory_total,
         accelerator_memory_free_bytes=accelerator_memory_free,
+        cuda_version=cuda_version,
+        container_image_ref=environment.get("RUNPOD_IMAGE_REF") or None,
+        container_template_id=environment.get("RUNPOD_TEMPLATE_ID") or None,
+        network_volume_id=environment.get("RUNPOD_NETWORK_VOLUME_ID") or None,
         ollama_version=ollama_version,
-        package_versions=versions,
+        ollama_installer_sha256=(
+            environment.get("OLLAMA_INSTALLER_SHA256") or None
+        ),
+        package_versions=dict(sorted(versions.items(), key=lambda item: item[0].lower())),
         hardware_probe_notes=notes,
     )
 

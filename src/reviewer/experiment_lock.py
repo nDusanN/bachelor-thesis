@@ -84,6 +84,18 @@ STATIC_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
     ("schema_registry", "src/reviewer/schemas/__init__.py", "runtime schema export dispatch"),
     ("evaluation_protocol", "docs/methodology/evaluation.md", "human-readable frozen evaluation protocol"),
     ("reference_protocol", "docs/methodology/reference-annotation.md", "human-readable reference construction protocol"),
+    ("runpod_common", "scripts/runpod/common.sh", "shared persistent-path and safety helpers"),
+    ("runpod_launcher", "scripts/runpod/launch_pod.py", "one-command Secure Cloud pod setup"),
+    ("runpod_bootstrap", "scripts/runpod/bootstrap.sh", "pinned local-only Ollama runtime bootstrap"),
+    ("runpod_runtime_state", "scripts/runpod/runtime_state.py", "runtime manifest and terminal markers"),
+    ("runpod_transfer", "scripts/runpod/transfer.py", "allowlisted SSH transfer and return sync"),
+    ("runpod_private_allowlist", "scripts/runpod/private-artifacts.txt", "exact restricted transfer boundary"),
+    ("runpod_freeze", "scripts/runpod/preflight_and_freeze.sh", "model pull, smoke, and lock finalization"),
+    ("runpod_overnight", "scripts/runpod/overnight_run.sh", "detached canonical acquisition orchestration"),
+    ("runpod_output_verifier", "scripts/runpod/verify_outputs.py", "manifest, record, summary, and hash verification"),
+    ("runpod_stop_hook", "scripts/runpod/stop_pod.sh", "official stop API cost containment"),
+    ("runpod_stop_watcher", "scripts/runpod/arm_stop_watcher.sh", "detached terminal/deadline stop watcher"),
+    ("runpod_runbook", "docs/runpod-overnight-runbook.md", "production transfer and overnight operations"),
 )
 
 PRIVATE_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
@@ -164,6 +176,19 @@ METHODOLOGY = {
         "transport_retries": 2,
         "retry_backoff_seconds": 1,
         "resume": "exact-manifest-only",
+        "continue_after_task_failure": True,
+        "continuable_failure_types": [
+            "CompletionTruncatedError",
+            "ContextBudgetError",
+            "JSONDecodeError",
+            "OllamaTransportError",
+            "PredictionSchemaError",
+            "SourceCoordinateError",
+        ],
+        "retry_policy": (
+            "Only configured transient transport retries are automatic; failed "
+            "task records are never retried without --retry-failed."
+        ),
     },
     "context": {
         "num_ctx": 8192,
@@ -218,7 +243,10 @@ METHODOLOGY = {
     "outputs": {
         "source_of_truth": "immutable manifest plus atomic per-task JSON records",
         "derived": ["records.jsonl", "metrics.csv", "summary.json"],
-        "invalid_output": "persist raw response and fail closed",
+        "invalid_output": (
+            "persist raw response, never score it as success, and continue later "
+            "independent tasks only for the frozen continuable failure types"
+        ),
     },
     "resolved_subsets": "UNRESOLVED_FINAL_REFERENCE_SUBSETS",
 }
@@ -239,7 +267,7 @@ def _artifact(name: str, path: str, purpose: str, *, unresolved: bool) -> Locked
 
 
 def create_lock_template(
-    experiment_version: str = "thesis-experiment-v1.1.0",
+    experiment_version: str = "thesis-experiment-v1.2.0",
 ) -> ExperimentLock:
     return ExperimentLock(
         schema_version="experiment-lock-v1.0.0",
@@ -310,6 +338,41 @@ def verify_experiment_lock(
     return lock.unresolved_fields
 
 
+def refresh_lock_template(
+    path: str | Path = DEFAULT_LOCK_PATH,
+    *,
+    experiment_version: str | None = None,
+) -> ExperimentLock:
+    """Refresh pre-results static hashes and methodology without private data."""
+
+    lock_path = Path(path)
+    lock = load_experiment_lock(lock_path)
+    if lock.status != "template":
+        raise ValueError("only an unfrozen lock template may be refreshed")
+    resolved_subsets = lock.methodology.get("resolved_subsets")
+    if not isinstance(resolved_subsets, dict):
+        raise ValueError("lock template does not contain resolved input subsets")
+    methodology = dict(METHODOLOGY)
+    methodology["resolved_subsets"] = resolved_subsets
+    refreshed = ExperimentLock(
+        schema_version=lock.schema_version,
+        experiment_version=experiment_version or lock.experiment_version,
+        status="template",
+        frozen_at=None,
+        change_policy=CHANGE_POLICY,
+        static_artifacts=[
+            _artifact(name, artifact_path, purpose, unresolved=False)
+            for name, artifact_path, purpose in STATIC_ARTIFACTS
+        ],
+        private_artifacts=lock.private_artifacts,
+        models=lock.models,
+        environment=lock.environment,
+        methodology=methodology,
+    )
+    atomic_write_text(lock_path, refreshed.model_dump_json(indent=2) + "\n")
+    return refreshed
+
+
 def _fixed_environment(runtime: RuntimeSnapshot) -> dict[str, object]:
     return {
         "python_version": runtime.python_version,
@@ -318,6 +381,7 @@ def _fixed_environment(runtime: RuntimeSnapshot) -> dict[str, object]:
         "cloud_region": runtime.cloud_region,
         "cloud_vm_sku": runtime.cloud_vm_sku,
         "cloud_purchase_model": runtime.cloud_purchase_model,
+        "cloud_hourly_cost_usd": runtime.cloud_hourly_cost_usd,
         "python_implementation": runtime.python_implementation,
         "operating_system": runtime.operating_system,
         "machine": runtime.machine,
@@ -326,8 +390,16 @@ def _fixed_environment(runtime: RuntimeSnapshot) -> dict[str, object]:
         "memory_bytes": runtime.memory_bytes,
         "accelerator": runtime.accelerator,
         "accelerator_driver_version": runtime.accelerator_driver_version,
+        "accelerator_fingerprint_sha256": (
+            runtime.accelerator_fingerprint_sha256
+        ),
         "accelerator_memory_total_bytes": runtime.accelerator_memory_total_bytes,
+        "cuda_version": runtime.cuda_version,
+        "container_image_ref": runtime.container_image_ref,
+        "container_template_id": runtime.container_template_id,
+        "network_volume_id": runtime.network_volume_id,
         "ollama_version": runtime.ollama_version,
+        "ollama_installer_sha256": runtime.ollama_installer_sha256,
         "package_versions": runtime.package_versions,
     }
 

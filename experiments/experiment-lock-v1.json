@@ -1,6 +1,6 @@
 {
   "schema_version": "experiment-lock-v1.0.0",
-  "experiment_version": "thesis-experiment-v1.1.0",
+  "experiment_version": "thesis-experiment-v1.2.0",
   "status": "template",
   "frozen_at": null,
   "change_policy": "After status=frozen, any substantive change to a locked artifact, model, condition, exclusion rule, metric, statistical test, runtime, or output contract requires a new experiment_version and rerunning every affected condition. No methodological choice may be changed after inspecting scored predictions or results.",
@@ -20,7 +20,7 @@
     {
       "name": "experiment_config_schema",
       "path": "schemas/experiment-config-v1.schema.json",
-      "sha256": "c7ec2df0aabb6dfc53ed4dfa5e0a79e9848e2121538090b17c6e06b5a1e0305c",
+      "sha256": "aaedd6abf7137bd25a61fa8f34b825cddf08c0c0db8b6c3470e99cbcbe27ba47",
       "purpose": "experiment configuration contract"
     },
     {
@@ -44,7 +44,7 @@
     {
       "name": "run_manifest_schema",
       "path": "schemas/run-manifest-v1.schema.json",
-      "sha256": "6cc41b6fd9fd02c5c1f1f30ee90e35cd5c371cb45f7262ad130b33c9f019cf08",
+      "sha256": "47ae58a1cc13482482bbf405a8fa8e12abd277c61951eba8dc95be684f770cfd",
       "purpose": "immutable run provenance contract"
     },
     {
@@ -74,7 +74,7 @@
     {
       "name": "run_contract_model",
       "path": "src/reviewer/schemas/run.py",
-      "sha256": "9fc6865b22ed9221d80028373f096b90339917c6d04287e1e019d6355a47b575",
+      "sha256": "662bb5beaecbbf5b2c3ccf247ed535b3d4063277c43d42e20a1aa3f4ad5135ce",
       "purpose": "manifest and task validation implementation"
     },
     {
@@ -128,7 +128,7 @@
     {
       "name": "configuration_model",
       "path": "src/reviewer/config.py",
-      "sha256": "362889c82f0fc9aecf88585ae527a3b069ef2220e2355382ce7d048626063e5d",
+      "sha256": "b8079abb4e2367669687f8dc7b7b742d6aeadaa6758d2521f6c61e74546a1d7f",
       "purpose": "condition and execution validation"
     },
     {
@@ -182,19 +182,19 @@
     {
       "name": "batch_runner",
       "path": "src/reviewer/experiment.py",
-      "sha256": "a78125a48a2ba77d77389e10b4ec28e30ac066ac5ec5c4fd6076243390448c8e",
+      "sha256": "6b83c7ea5b54f31a7df87f1f607e7190cbfd151eae49f28687dd5152a94c9c55",
       "purpose": "timeout, checkpoint, resume, and output behavior"
     },
     {
       "name": "preflight",
       "path": "src/reviewer/preflight.py",
-      "sha256": "85c9f9adfc36e7de887edc118dd183f3e19f7e4bfa7bd0c86f56628f84241c86",
+      "sha256": "e824713da2becd1893ff2e45d758ad61bad747b310472b0182c173514f637405",
       "purpose": "dataset, model, environment, and schedule validation"
     },
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "eebe3b3adfead88bc3a26a2cb61517718faea521a973ad9e5d5b13963b42273e",
+      "sha256": "bcb3627a58023fc83309fa2b971ced7eac5e5993a19e2d54d0dce6e6e1360a4d",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -248,7 +248,7 @@
     {
       "name": "primary_config",
       "path": "experiments/configs/primary_matrix.yaml",
-      "sha256": "a61f12b85ac11142c1c5782b878522fcaa55abaf1d2376889276af8644a0202b",
+      "sha256": "a74723cde3a53c0a34caa7dcd178abe8476b1797840d8fa249b418360de8ed04",
       "purpose": "deduplicated nine-condition acquisition matrix"
     },
     {
@@ -260,13 +260,13 @@
     {
       "name": "stability_config",
       "path": "experiments/configs/stability_subset.yaml",
-      "sha256": "0b69c2ff652cf21b724e61a64e6e3377f386ad9fd94d5f3fcea8b435d359c84d",
+      "sha256": "832105fae52155dd92fd1b38b2edc1d99cbccad16afa4c6ab53662ce21285364",
       "purpose": "repeatability subset and repetitions"
     },
     {
       "name": "ablation_config",
       "path": "experiments/configs/ablation_context_reduction.yaml",
-      "sha256": "2ec99f15938097e09f54bc93c067582fc9194985050c3792eb85f60b9c530d9b",
+      "sha256": "654673bf91268f25613b58af8b4fc5c71172a3e5888e071b8edaa3bb34385204",
       "purpose": "focused context-reduction ablation"
     },
     {
@@ -284,7 +284,7 @@
     {
       "name": "evaluation_protocol",
       "path": "docs/methodology/evaluation.md",
-      "sha256": "7defe276f02e8d2cc86778eb53ac09a1f45d702a5ad6ddb665a306a7d39bf07e",
+      "sha256": "355edb58eb8e64c875c3471bf8115b5eac5dd35325a5101b6e5025345346f5d5",
       "purpose": "human-readable frozen evaluation protocol"
     },
     {
@@ -292,6 +292,78 @@
       "path": "docs/methodology/reference-annotation.md",
       "sha256": "b0e8f0e75797c36e743c7d2cb0644a554631994af02a664f2bf76540a2c0d8bd",
       "purpose": "human-readable reference construction protocol"
+    },
+    {
+      "name": "runpod_common",
+      "path": "scripts/runpod/common.sh",
+      "sha256": "4f4ff695aa797fa84be41745f5796c7a8401376f6341c5d6079dcaa65d14f5e4",
+      "purpose": "shared persistent-path and safety helpers"
+    },
+    {
+      "name": "runpod_launcher",
+      "path": "scripts/runpod/launch_pod.py",
+      "sha256": "fc4acf1252f8eae532c91dc978d04ca420b47a8a40fc8cc421f3cddcc715de52",
+      "purpose": "one-command Secure Cloud pod setup"
+    },
+    {
+      "name": "runpod_bootstrap",
+      "path": "scripts/runpod/bootstrap.sh",
+      "sha256": "486ead7ee9e62802e318f33f4906efdcc2703449b3dc3572bb3c1ff48d8749c6",
+      "purpose": "pinned local-only Ollama runtime bootstrap"
+    },
+    {
+      "name": "runpod_runtime_state",
+      "path": "scripts/runpod/runtime_state.py",
+      "sha256": "0e4eb1ff6049862e66495299b6fdad6e9ba9aabd10579808c642c2e993885169",
+      "purpose": "runtime manifest and terminal markers"
+    },
+    {
+      "name": "runpod_transfer",
+      "path": "scripts/runpod/transfer.py",
+      "sha256": "1248945926c4fea1ce5d816d679d2cde176230d16a3d3423eee21bba39a45f2e",
+      "purpose": "allowlisted SSH transfer and return sync"
+    },
+    {
+      "name": "runpod_private_allowlist",
+      "path": "scripts/runpod/private-artifacts.txt",
+      "sha256": "92299a19dc113c1641622bcb9ef36e63402365715629c28359bc3a610d85ba71",
+      "purpose": "exact restricted transfer boundary"
+    },
+    {
+      "name": "runpod_freeze",
+      "path": "scripts/runpod/preflight_and_freeze.sh",
+      "sha256": "e4e7377272a9b6aac5c43246e784d799b430386844d4ecde270bc03e8e0f1be6",
+      "purpose": "model pull, smoke, and lock finalization"
+    },
+    {
+      "name": "runpod_overnight",
+      "path": "scripts/runpod/overnight_run.sh",
+      "sha256": "17fa4c930d2a8d2c92bacece7450719858b4370d8ab7ab821bd8f7691667d7eb",
+      "purpose": "detached canonical acquisition orchestration"
+    },
+    {
+      "name": "runpod_output_verifier",
+      "path": "scripts/runpod/verify_outputs.py",
+      "sha256": "80e9a938cf26137b4007e6505f586f295a7d75aa9455b9d8fab68fab72340354",
+      "purpose": "manifest, record, summary, and hash verification"
+    },
+    {
+      "name": "runpod_stop_hook",
+      "path": "scripts/runpod/stop_pod.sh",
+      "sha256": "279323afc8e51f8b9009f87beea5f09a9bfb9c7e6b4a435774d32a020f93b8b5",
+      "purpose": "official stop API cost containment"
+    },
+    {
+      "name": "runpod_stop_watcher",
+      "path": "scripts/runpod/arm_stop_watcher.sh",
+      "sha256": "581c45f8ee85d3f7cc5bf0fe007c0f6d3d8687656cd4157f3fcd417bbb460fb1",
+      "purpose": "detached terminal/deadline stop watcher"
+    },
+    {
+      "name": "runpod_runbook",
+      "path": "docs/runpod-overnight-runbook.md",
+      "sha256": "2b9344dfcb01ea3e0205dd5f472097cbf15b0e5eb76737357fe748b55a46c5e7",
+      "purpose": "production transfer and overnight operations"
     }
   ],
   "private_artifacts": [
@@ -411,7 +483,17 @@
       "timeout_seconds": 300,
       "transport_retries": 2,
       "retry_backoff_seconds": 1,
-      "resume": "exact-manifest-only"
+      "resume": "exact-manifest-only",
+      "continue_after_task_failure": true,
+      "continuable_failure_types": [
+        "CompletionTruncatedError",
+        "ContextBudgetError",
+        "JSONDecodeError",
+        "OllamaTransportError",
+        "PredictionSchemaError",
+        "SourceCoordinateError"
+      ],
+      "retry_policy": "Only configured transient transport retries are automatic; failed task records are never retried without --retry-failed."
     },
     "context": {
       "num_ctx": 8192,
@@ -470,7 +552,7 @@
         "metrics.csv",
         "summary.json"
       ],
-      "invalid_output": "persist raw response and fail closed"
+      "invalid_output": "persist raw response, never score it as success, and continue later independent tasks only for the frozen continuable failure types"
     },
     "resolved_subsets": {
       "benchmark_sample_order": [

@@ -572,6 +572,19 @@
           ],
           "title": "Accelerator Driver Version"
         },
+        "accelerator_fingerprint_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accelerator Fingerprint Sha256"
+        },
         "accelerator_memory_free_bytes": {
           "anyOf": [
             {
@@ -597,6 +610,19 @@
           ],
           "default": null,
           "title": "Accelerator Memory Total Bytes"
+        },
+        "cloud_hourly_cost_usd": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cloud Hourly Cost Usd"
         },
         "cloud_provider": {
           "anyOf": [
@@ -642,6 +668,42 @@
           ],
           "title": "Cloud Vm Sku"
         },
+        "container_image_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Container Image Ref"
+        },
+        "container_template_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Container Template Id"
+        },
+        "cuda_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cuda Version"
+        },
         "execution_environment_id": {
           "title": "Execution Environment Id",
           "type": "string"
@@ -682,6 +744,31 @@
           ],
           "default": null,
           "title": "Memory Bytes"
+        },
+        "network_volume_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Network Volume Id"
+        },
+        "ollama_installer_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ollama Installer Sha256"
         },
         "ollama_version": {
           "title": "Ollama Version",
