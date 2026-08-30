@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import sys
 import tempfile
@@ -24,6 +25,7 @@ EXPECTED_RUNS = (
     "ablation_context_reduction",
 )
 HASH_FILE = "SHA256SUMS"
+SEAL_SCHEMA = "runpod-overnight-marker-v1.0.0"
 
 
 def sha256_file(path: Path) -> str:
@@ -167,10 +169,33 @@ def verify_run(path: Path) -> tuple[int, bool]:
     return failed, summary.final_metrics_ready
 
 
+def verify_seal(
+    root: Path,
+    expected_status: str,
+    expected_run_id: str,
+) -> None:
+    """Require the run-local marker that was included before SHA publication."""
+
+    seal_path = root / "seal.json"
+    seal = json.loads(seal_path.read_text(encoding="utf-8"))
+    if not isinstance(seal, dict):
+        raise ValueError("run seal must be a JSON object")
+    if (
+        seal.get("schema_version") != SEAL_SCHEMA
+        or seal.get("run_id") != expected_run_id
+        or seal.get("status") != expected_status
+        or not isinstance(seal.get("updated_at"), str)
+    ):
+        raise ValueError("run seal differs from the completed output state")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--runs-root", type=Path, required=True)
-    parser.add_argument("--write-hashes", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--write-hashes", action="store_true")
+    mode.add_argument("--structure-only", action="store_true")
+    parser.add_argument("--expected-run-id")
     args = parser.parse_args()
     root = args.runs_root.resolve()
     if not root.is_dir():
@@ -187,10 +212,16 @@ def main() -> int:
         all_final = all_final and final
         print(f"{name}: complete; failed_tasks={failed}; final_metrics_ready={final}")
 
+    if not args.structure_only:
+        verify_seal(
+            root,
+            "complete" if total_failed == 0 and all_final else "failed",
+            args.expected_run_id or root.name,
+        )
     if args.write_hashes:
         write_hashes(root)
         print(f"wrote {root / HASH_FILE}")
-    else:
+    elif not args.structure_only:
         verify_hashes(root)
         print(f"verified {root / HASH_FILE}")
 

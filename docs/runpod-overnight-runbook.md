@@ -13,9 +13,9 @@ runs `launch_pod.py` without `--dry-run`. Model pulls require a separate explici
 ## 1. Account and deployment inputs
 
 Use only a fresh API key. Never put it in `deployment.env`, `.env`, a command
-argument, a log, or the repository. `launch_pod.py` requires the key in its
-process environment because it passes it over SSH standard input to the detached
-stop watcher; the watcher retains it only in process environment.
+argument, a log, or the repository. The launch command below reads it silently
+in Bash and pipes it to `launch_pod.py --api-key-fd 0`; the launcher passes it
+over SSH standard input to the detached stop watcher. It is never exported.
 
 ```bash
 runpodctl version
@@ -28,10 +28,16 @@ cp scripts/runpod/deployment.env.example scripts/runpod/deployment.env
 # Confirm or change RUNPOD_DATACENTER_ID to a Secure DC that currently stocks a 4090.
 ```
 
-On 2026-08-30 the account showed `$20` balance, `$0` spend, and Secure Cloud
+On 2026-08-30 the account showed `$20` balance, `$0` hourly spend, and Secure Cloud
 4090 pricing of `$0.74/h`; stock was low in `EUR-IS-1`, `EUR-IS-2`, and
 `EUR-NO-1`. Recheck immediately before launch. `$20` is an account-level ceiling,
 not a guarantee: storage continues billing after a pod stops.
+The launcher validates the exact `runpodctl 2.12.0` fields `clientBalance`,
+`currentSpendPerHr`, and `spendLimit`; it refuses a balance above the authorized
+`$20`, any existing hourly spend, malformed/missing budget fields, or an
+insufficient remaining balance. `spendLimit` is checked against projected peak
+hourly spend, while `clientBalance` is checked against the total guarded window.
+Do not enable automatic balance top-up.
 RunPod currently documents that network volumes do not offer the volume-disk
 encryption toggle. Keep the volume account-scoped, expose no data service, and
 delete it promptly after verified local sync.
@@ -52,38 +58,55 @@ resolved transitive package version.
 
 ## 2. Dry-run and one-command launch
 
-The launch creates an 80 GiB network volume in the selected DC, creates one
+The launch creates a 40 GB network volume in the selected DC, creates one
 on-demand Secure Cloud 4090 pod with `--wait`, exposes only SSH TCP, transfers
-and hash-verifies a minimal stop guard, immediately arms its 12-hour absolute
+and hash-verifies a minimal stop guard, immediately arms its 18-hour absolute
 deadline, then transfers the allowlisted snapshot and bootstraps the runtime. It
 never exposes `11434`, pulls a model, or starts scored inference.
 
 Before creation it refuses to proceed if **any** pod or network volume already
 exists, enforcing the one-pod authorization. After creation it reads the price
-returned by RunPod and rejects/stops a guarded window projected above `$18`,
-leaving at least `$2` under the fixed `$20` account ceiling for storage and
-operational margin. The default observed projection is `12 × $0.74 = $8.88`
-plus storage.
+and recalculates the cap. It validates any usable non-empty `imageName`/`image`
+and positive `gpuCount`/nested count, but current runpodctl 2.12 may emit
+`imageName:""` and `gpuCount:0` after `--wait`; those dropped fields produce
+explicit warnings rather than a false mismatch. The exact
+`machine.gpuDisplayName` RTX 4090 and positive hourly cost remain mandatory, and
+bootstrap independently verifies/freezes the configured image. The budget includes
+18 requested GPU hours, two hours for repeated stop attempts, 20 GB container
+storage over that GPU window, 40 GB network storage through an extra 24-hour
+result-sync window, and a `$1` unspent reserve. At `$0.74/h`, the projected
+billable amount is about `$15.02` and the required balance is `$16.02`, below the
+hard `$20` authorization.
+
+The 40 GB capacity is evidence-based. The three exact official Ollama manifests
+total 13,429,750,048 bytes (4,683,087,074 + 3,825,910,133 +
+4,920,752,841). Tracked files are about 2.2 MiB and the four private inputs total
+6,442,672 bytes. This leaves over 26.5 GB decimal for the Python environment,
+manifests, 1,500-task raw records, logs, checkpoints, and return-sync hashes.
 
 ```bash
 python scripts/runpod/launch_pod.py \
   --config scripts/runpod/deployment.env \
-  --hard-stop-hours 12 \
+  --hard-stop-hours 18 \
   --dry-run
 
-read -rsp 'Fresh RunPod API key: ' RUNPOD_API_KEY && echo
-export RUNPOD_API_KEY
-python scripts/runpod/launch_pod.py \
-  --config scripts/runpod/deployment.env \
-  --hard-stop-hours 12
-unset RUNPOD_API_KEY
+/bin/bash -c '
+  printf "Fresh RunPod API key: " >&2
+  IFS= read -r -s key
+  printf "\n" >&2
+  printf "%s\n" "$key" |
+    python scripts/runpod/launch_pod.py \
+      --config scripts/runpod/deployment.env \
+      --hard-stop-hours 18 \
+      --api-key-fd 0
+'
 ```
 
 The underlying live-compatible creation shape is:
 
 ```bash
 runpodctl network-volume create \
-  --name thesis-overnight --size 80 --data-center-id "$RUNPOD_DATACENTER_ID"
+  --name thesis-overnight --size 40 --data-center-id "$RUNPOD_DATACENTER_ID"
 
 runpodctl pod create \
   --name thesis-overnight \
@@ -106,7 +129,13 @@ the current official `POST /v1/pods` schema has no scheduled-termination field.
 This runbook therefore does not invent that flag. Instead, an on-pod watcher
 calls the verified official `POST /v1/pods/{podId}/stop` endpoint when a terminal
 marker appears or the absolute deadline expires. Stop releases the GPU and keeps
-the network volume. It never terminates/deletes the pod.
+the network volume. Each request is bounded by 10-second connect/30-second total
+timeouts; an outer backoff loop persists across DNS, 429, 5xx, bad-ID, and
+401/403 failures until a 200 acknowledgement. Persistent failures create
+`/workspace/runpod-state/stop-retry.json`, emit repeated `URGENT` log lines, and
+never silently end the watcher while compute may still run. A lightweight
+supervisor restarts an unexpectedly exited stop worker until
+`stop-acknowledged.json` exists. It never terminates/deletes the pod.
 
 If setup fails after creation, the launcher requests `runpodctl pod stop`; it
 retains the pod and volume and prints their IDs. Follow any printed `URGENT`
@@ -155,6 +184,10 @@ ssh -i /exact/key/from/runpodctl root@HOST -p PORT \
 ssh -i /exact/key/from/runpodctl root@HOST -p PORT \
   'cd /workspace/bachelor-thesis && \
    bash scripts/runpod/preflight_and_freeze.sh --pull-models'
+
+# The command above detaches. Follow the durable workflow log:
+ssh -i /exact/key/from/runpodctl root@HOST -p PORT \
+  'tail -f /workspace/runpod-state/freeze/freeze.log'
 ```
 
 The second command is the only workflow that pulls:
@@ -171,6 +204,14 @@ tag/digest/quantization/context metadata and `/api/ps` placement, finalizes all
 runtime/model fields, rejects every unresolved placeholder, and commits the
 frozen lock before any scored inference. It then runs online preflight for all
 three canonical acquisitions.
+
+The freeze workflow uses stable `freeze/current` smoke directories and derives
+recovery from their manifest/summary, the lock, Git, and the published bundle.
+Rerunning the same `--pull-models` command resumes an interrupted smoke, commits
+a completely finalized-but-dirty lock, reuses an existing frozen commit, and
+atomically republishes its verified bundle. It never finalizes a second lock.
+Only an inspected smoke failure may be retried, with explicit
+`--retry-failed`.
 
 Fetch and verify the exact frozen commit before launching acquisition:
 
@@ -208,8 +249,17 @@ SSH connection does not stop it. It uses separate immutable directories:
 /workspace/thesis-runs/final-20260830/stability_subset/
 /workspace/thesis-runs/final-20260830/ablation_context_reduction/
 /workspace/thesis-runs/final-20260830/logs/
-/workspace/thesis-runs/final-20260830/terminal.json
+/workspace/thesis-runs/final-20260830/seal.json
+/workspace/thesis-runs/final-20260830/SHA256SUMS
 ```
+
+Completion is ordered: write the run-local `seal.json`, hash the complete tree,
+fsync storage, then atomically publish the watcher-visible
+`/workspace/runpod-state/terminal.json`. The stop watcher cannot observe a
+terminal state while sealing is still in progress. If sealing itself fails
+(including `ENOSPC`), no terminal marker is published; an independent
+`stop-request.json` triggers immediate cost containment while preserving the
+partial tree for diagnosis.
 
 Each canonical CLI run revalidates the same frozen lock/runtime. Expected
 model JSON/schema/transport/task failures are persisted as `failed`, never
@@ -238,9 +288,9 @@ ssh -i /exact/key/from/runpodctl root@HOST -p PORT \
 runpodctl pod stop "$RUNPOD_POD_ID"
 ```
 
-If the deadline stops an incomplete run, start the same pod, obtain a fresh SSH
-command (IP/port may change), restore the container-disk tooling from the
-persistent runtime record, and resume without retrying failures:
+If the pod stopped **before** the absolute deadline and an inspected retry is
+approved, start the same pod, obtain a fresh SSH command (IP/port may change),
+restore the container-disk tooling, and use only the remaining authorized time:
 
 ```bash
 runpodctl pod start "$RUNPOD_POD_ID"
@@ -252,13 +302,23 @@ ssh -i /new/exact/key root@NEW_HOST -p NEW_PORT \
 RUNPOD_API_KEY="$RUNPOD_API_KEY" RUNPOD_POD_ID="$RUNPOD_POD_ID" \
 python scripts/runpod/transfer.py \
   --ssh-command 'ssh -i /new/exact/key root@NEW_HOST -p NEW_PORT' \
-  arm-stop --max-seconds 43200
+  arm-stop --max-seconds 64800
 
 ssh -i /new/exact/key root@NEW_HOST -p NEW_PORT \
   'cd /workspace/bachelor-thesis && \
    bash scripts/runpod/overnight_run.sh \
      --run-id final-20260830 --resume'
 ```
+
+`stop-deadline.epoch` is created once on the persistent volume. Rearming after a
+restart reuses that absolute timestamp and **does not grant another 18 hours**;
+if it is already past, stopping begins immediately. A fresh time window requires
+new explicit spending consent, not deletion of this deadline during the current
+experiment.
+
+If the absolute deadline itself stops an incomplete run, do not resume GPU work
+under the current authorization. Leave the network volume intact, report the
+partial state, and obtain new consent before any further paid execution.
 
 Bootstrap and online preflight compare a SHA-256 fingerprint of the GPU UUID as
 well as model, VRAM, driver, CUDA, image, and package facts. If RunPod reallocates
@@ -278,10 +338,15 @@ python scripts/runpod/transfer.py \
   --local-output experiments/results/runpod-return/final-20260830
 ```
 
-The pod first validates all manifests/records/summaries and fsyncs `SHA256SUMS`.
+The pod first validates all manifests/records/summaries and the existing
+`SHA256SUMS`; fetch does not rewrite the completion hash manifest.
 `rsync --checksum` returns all three run trees, the runtime manifest, and an
 exact frozen Git bundle; the local side revalidates file hashes and structures.
 A structurally complete run with task failures remains explicitly non-final.
+
+If `SHA256SUMS` is missing after an independently diagnosed sealing interruption,
+`fetch --recover-hashes` is the explicit recovery path. Never use it for a hash
+mismatch: rebuilding in that case would mask post-run corruption.
 
 Only after that command succeeds and the copied bytes are backed up:
 
@@ -303,3 +368,6 @@ Official references:
 - [Official `POST /pods/{podId}/stop`](https://docs.runpod.io/api-reference/pods/POST/pods/podId/stop)
 - [RunPod storage persistence](https://docs.runpod.io/pods/storage/types)
 - [Ollama v0.33.2 release](https://github.com/ollama/ollama/releases/tag/v0.33.2)
+- [Qwen 2.5 Coder 7B registry manifest](https://registry.ollama.ai/v2/library/qwen2.5-coder/manifests/7b)
+- [Code Llama 7B Instruct registry manifest](https://registry.ollama.ai/v2/library/codellama/manifests/7b-instruct)
+- [Llama 3.1 8B registry manifest](https://registry.ollama.ai/v2/library/llama3.1/manifests/8b)

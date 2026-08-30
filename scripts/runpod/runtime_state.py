@@ -22,7 +22,11 @@ from urllib.request import urlopen
 
 RUNTIME_SCHEMA = "runpod-runtime-v1.0.0"
 MARKER_SCHEMA = "runpod-overnight-marker-v1.0.0"
+STOP_REQUEST_SCHEMA = "runpod-emergency-stop-v1.0.0"
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPOSITORY_ROOT))
+
+from scripts.runpod.verify_outputs import write_hashes  # noqa: E402
 
 
 def _command(*args: str) -> str:
@@ -314,6 +318,53 @@ def write_marker(path: Path, status: str, run_id: str, message: str) -> None:
     )
 
 
+def write_stop_request(path: Path, run_id: str, message: str) -> None:
+    """Publish an emergency stop signal without claiming the run was sealed."""
+
+    try:
+        _atomic_json(
+            path,
+            {
+                "schema_version": STOP_REQUEST_SCHEMA,
+                "run_id": run_id,
+                "message": message,
+                "requested_at": datetime.now(UTC).isoformat(),
+            },
+        )
+    except OSError:
+        reserve = path.parent / ".stop-request-reserve.json"
+        if not reserve.is_file():
+            raise
+        os.replace(reserve, path)
+
+
+def seal_run(
+    run_root: Path,
+    terminal_path: Path,
+    stop_request_path: Path,
+    status: str,
+    run_id: str,
+    message: str,
+) -> None:
+    """Hash and fsync the run before publishing its watcher-visible marker."""
+
+    try:
+        write_marker(run_root / "seal.json", status, run_id, message)
+        write_hashes(run_root)
+        if hasattr(os, "sync"):
+            os.sync()
+    except BaseException as error:
+        write_stop_request(
+            stop_request_path,
+            run_id,
+            f"run sealing failed: {type(error).__name__}",
+        )
+        if hasattr(os, "sync"):
+            os.sync()
+        raise
+    write_marker(terminal_path, status, run_id, message)
+
+
 def show_status(state_dir: Path, runs_root: Path, tail_lines: int) -> None:
     marker = state_dir / "terminal.json"
     running = state_dir / "running.json"
@@ -323,6 +374,10 @@ def show_status(state_dir: Path, runs_root: Path, tail_lines: int) -> None:
         print(selected.read_text(encoding="utf-8").rstrip())
     else:
         print("No marker found.")
+    retry_status = state_dir / "stop-retry.json"
+    if retry_status.exists():
+        print("\n== stop retry alert ==")
+        print(retry_status.read_text(encoding="utf-8").rstrip())
     for progress in sorted(runs_root.glob("*/*/progress.json")):
         label = progress.parent.relative_to(runs_root).as_posix()
         print(f"\n== {label} ==")
@@ -347,6 +402,14 @@ def main() -> int:
     marker.add_argument("--run-id", required=True)
     marker.add_argument("--message", required=True)
 
+    seal = subparsers.add_parser("seal")
+    seal.add_argument("--run-root", type=Path, required=True)
+    seal.add_argument("--terminal-path", type=Path, required=True)
+    seal.add_argument("--stop-request-path", type=Path, required=True)
+    seal.add_argument("--status", required=True)
+    seal.add_argument("--run-id", required=True)
+    seal.add_argument("--message", required=True)
+
     status = subparsers.add_parser("status")
     status.add_argument("--state-dir", type=Path, required=True)
     status.add_argument("--runs-root", type=Path, required=True)
@@ -358,6 +421,15 @@ def main() -> int:
         print(json.dumps(manifest, indent=2, sort_keys=True))
     elif args.command == "marker":
         write_marker(args.path, args.status, args.run_id, args.message)
+    elif args.command == "seal":
+        seal_run(
+            args.run_root,
+            args.terminal_path,
+            args.stop_request_path,
+            args.status,
+            args.run_id,
+            args.message,
+        )
     else:
         show_status(args.state_dir, args.runs_root, args.tail)
     return 0

@@ -22,7 +22,9 @@ PRIVATE_ALLOWLIST = Path(__file__).with_name("private-artifacts.txt")
 STOP_GUARD_FILES = (
     Path(__file__).with_name("common.sh"),
     Path(__file__).with_name("arm_stop_watcher.sh"),
+    Path(__file__).with_name("cost_deadline.py"),
     Path(__file__).with_name("stop_pod.sh"),
+    Path(__file__).with_name("stop_supervisor.sh"),
 )
 EXCLUDED_TRACKED_PREFIXES = (
     "archive/",
@@ -366,6 +368,7 @@ def fetch(
     run_id: str,
     local_output: Path,
     dry_run: bool,
+    recover_hashes: bool = False,
 ) -> None:
     if not re.fullmatch(r"[A-Za-z0-9._-]+", run_id):
         raise ValueError("run ID contains unsupported characters")
@@ -385,9 +388,15 @@ remote_root=$1
 runs_root=$2
 state_root=$3
 run_id=$4
+recover_hashes=$5
 cd "$remote_root"
-.venv/bin/python scripts/runpod/verify_outputs.py \
-  --runs-root "$runs_root/$run_id" --write-hashes
+if [ "$recover_hashes" = true ]; then
+  .venv/bin/python scripts/runpod/verify_outputs.py \
+    --runs-root "$runs_root/$run_id" --write-hashes
+else
+  .venv/bin/python scripts/runpod/verify_outputs.py \
+    --runs-root "$runs_root/$run_id"
+fi
 status=$?
 set -e
 mkdir -p "$state_root/runs/$run_id"
@@ -403,6 +412,7 @@ exit "$status"
         runs_root,
         state_root,
         run_id,
+        "true" if recover_hashes else "false",
         allowed_codes=(0, 2),
     )
     nonfinal = verify.returncode == 2
@@ -430,6 +440,8 @@ exit "$status"
             str(Path(__file__).with_name("verify_outputs.py")),
             "--runs-root",
             str(local_output / "runs"),
+            "--expected-run-id",
+            run_id,
         ],
         allowed_codes=(0, 2),
     )
@@ -493,8 +505,13 @@ def main() -> int:
     fetch_parser.add_argument("--run-id", required=True)
     fetch_parser.add_argument("--runs-root", default="/workspace/thesis-runs")
     fetch_parser.add_argument("--local-output", type=Path, required=True)
+    fetch_parser.add_argument(
+        "--recover-hashes",
+        action="store_true",
+        help="Explicitly rebuild a missing hash manifest before fetch.",
+    )
     arm_parser = subparsers.add_parser("arm-stop")
-    arm_parser.add_argument("--max-seconds", type=int, default=43200)
+    arm_parser.add_argument("--max-seconds", type=int, default=64800)
     args = parser.parse_args()
 
     ssh = parse_ssh_command(args.ssh_command)
@@ -511,6 +528,7 @@ def main() -> int:
             args.run_id,
             args.local_output,
             args.dry_run,
+            args.recover_hashes,
         )
     else:
         arm_stop_watcher(

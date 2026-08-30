@@ -194,7 +194,7 @@
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "bcb3627a58023fc83309fa2b971ced7eac5e5993a19e2d54d0dce6e6e1360a4d",
+      "sha256": "5a4cc5cdf617131b6b07ce58d30511cf54cc9737af0e63882abe576eec090c54",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -302,25 +302,25 @@
     {
       "name": "runpod_launcher",
       "path": "scripts/runpod/launch_pod.py",
-      "sha256": "fc4acf1252f8eae532c91dc978d04ca420b47a8a40fc8cc421f3cddcc715de52",
+      "sha256": "9864d83609eb726a6412852b83bee43780913512b2bbd3e354da35af35f72067",
       "purpose": "one-command Secure Cloud pod setup"
     },
     {
       "name": "runpod_bootstrap",
       "path": "scripts/runpod/bootstrap.sh",
-      "sha256": "486ead7ee9e62802e318f33f4906efdcc2703449b3dc3572bb3c1ff48d8749c6",
+      "sha256": "82fec966026de7db614796a3ed37873da14c7199d1a6bc4f97149889f3309c32",
       "purpose": "pinned local-only Ollama runtime bootstrap"
     },
     {
       "name": "runpod_runtime_state",
       "path": "scripts/runpod/runtime_state.py",
-      "sha256": "0e4eb1ff6049862e66495299b6fdad6e9ba9aabd10579808c642c2e993885169",
+      "sha256": "2e776f9cd69f34492df975819de6ec85d1901909dd88f3269193ae5642cab3ed",
       "purpose": "runtime manifest and terminal markers"
     },
     {
       "name": "runpod_transfer",
       "path": "scripts/runpod/transfer.py",
-      "sha256": "1248945926c4fea1ce5d816d679d2cde176230d16a3d3423eee21bba39a45f2e",
+      "sha256": "cf0aad6378cf809645ffd96e7ec5710201615af51227d358d574b0776679e2bd",
       "purpose": "allowlisted SSH transfer and return sync"
     },
     {
@@ -332,37 +332,55 @@
     {
       "name": "runpod_freeze",
       "path": "scripts/runpod/preflight_and_freeze.sh",
-      "sha256": "e4e7377272a9b6aac5c43246e784d799b430386844d4ecde270bc03e8e0f1be6",
+      "sha256": "8608632eabf6151d7c00bf1795ed4efe482a8b53f46d9c8bb58321794a53ed14",
       "purpose": "model pull, smoke, and lock finalization"
+    },
+    {
+      "name": "runpod_freeze_recovery",
+      "path": "scripts/runpod/freeze_recovery.py",
+      "sha256": "e83647a2ddfd7707d886f63e7a6776fe5cad7ac5666abc36415dcd04cefdc14e",
+      "purpose": "interruption-safe lock and bundle recovery"
     },
     {
       "name": "runpod_overnight",
       "path": "scripts/runpod/overnight_run.sh",
-      "sha256": "17fa4c930d2a8d2c92bacece7450719858b4370d8ab7ab821bd8f7691667d7eb",
+      "sha256": "a607874d2dedfb24fe0bb484cd48e3dd92b3740fb29d331905a7308f6d4e56f9",
       "purpose": "detached canonical acquisition orchestration"
     },
     {
       "name": "runpod_output_verifier",
       "path": "scripts/runpod/verify_outputs.py",
-      "sha256": "80e9a938cf26137b4007e6505f586f295a7d75aa9455b9d8fab68fab72340354",
+      "sha256": "594962bd3021e3fe0cbad2404775483b559d467d52834ae71ac44ae261cd4cb3",
       "purpose": "manifest, record, summary, and hash verification"
     },
     {
       "name": "runpod_stop_hook",
       "path": "scripts/runpod/stop_pod.sh",
-      "sha256": "279323afc8e51f8b9009f87beea5f09a9bfb9c7e6b4a435774d32a020f93b8b5",
+      "sha256": "08d13fd45bc4da85f70c9c241cce6b8e64e25a31331bcb76a6fd0af1aae0c1da",
       "purpose": "official stop API cost containment"
     },
     {
       "name": "runpod_stop_watcher",
       "path": "scripts/runpod/arm_stop_watcher.sh",
-      "sha256": "581c45f8ee85d3f7cc5bf0fe007c0f6d3d8687656cd4157f3fcd417bbb460fb1",
+      "sha256": "af9b1cddd618429889233193a413e42c83f7c9cb49b08d9a00550f184c4d2acc",
       "purpose": "detached terminal/deadline stop watcher"
+    },
+    {
+      "name": "runpod_cost_deadline",
+      "path": "scripts/runpod/cost_deadline.py",
+      "sha256": "4f1158578db19b69a67278f4a36710dcad89857820743dcc1fb9eae25f3d1546",
+      "purpose": "persistent cumulative GPU stop deadline"
+    },
+    {
+      "name": "runpod_stop_supervisor",
+      "path": "scripts/runpod/stop_supervisor.sh",
+      "sha256": "90f3d7d514ca265c51b68f75fd8739e3729afe7f0ed42d5474d340169e2b681b",
+      "purpose": "restart supervision for the stop worker"
     },
     {
       "name": "runpod_runbook",
       "path": "docs/runpod-overnight-runbook.md",
-      "sha256": "2b9344dfcb01ea3e0205dd5f472097cbf15b0e5eb76737357fe748b55a46c5e7",
+      "sha256": "4e1cb7062b793de32010c1eadc5f556c04125b6f5ef3e679d89aa3f98d7ced68",
       "purpose": "production transfer and overnight operations"
     }
   ],

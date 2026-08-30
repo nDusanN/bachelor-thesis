@@ -110,31 +110,20 @@ run_root="${RUNPOD_RUNS_ROOT}/${RUN_ID}"
 mkdir -p "${run_root}/logs" "${RUNPOD_STATE_ROOT}"
 python_bin="${RUNPOD_VENV_DIR}/bin/python"
 terminal_marker="${RUNPOD_STATE_ROOT}/terminal.json"
+stop_request="${RUNPOD_STATE_ROOT}/stop-request.json"
 running_marker="${RUNPOD_STATE_ROOT}/running.json"
 
 finish() {
   local exit_code=$1
   local status=$2
   local message=$3
-  "${python_bin}" "${SCRIPT_DIR}/runtime_state.py" marker \
-    --path "${terminal_marker}" \
+  "${python_bin}" "${SCRIPT_DIR}/runtime_state.py" seal \
+    --run-root "${run_root}" \
+    --terminal-path "${terminal_marker}" \
+    --stop-request-path "${stop_request}" \
     --status "${status}" \
     --run-id "${RUN_ID}" \
     --message "${message}"
-  "${python_bin}" "${SCRIPT_DIR}/runtime_state.py" marker \
-    --path "${run_root}/terminal.json" \
-    --status "${status}" \
-    --run-id "${RUN_ID}" \
-    --message "${message}"
-  PYTHONPATH="${REPO_ROOT}" "${python_bin}" - "${run_root}" <<'PY'
-import sys
-from pathlib import Path
-
-from scripts.runpod.verify_outputs import write_hashes
-
-write_hashes(Path(sys.argv[1]))
-PY
-  sync
   if "${AUTO_STOP}"; then
     "${SCRIPT_DIR}/stop_pod.sh" --marker "${terminal_marker}" || true
   fi
@@ -172,7 +161,7 @@ done
 verify_status=0
 "${python_bin}" "${SCRIPT_DIR}/verify_outputs.py" \
   --runs-root "${run_root}" \
-  --write-hashes || verify_status=$?
+  --structure-only || verify_status=$?
 trap - EXIT
 case "${verify_status}" in
   0)

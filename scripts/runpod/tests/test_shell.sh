@@ -13,9 +13,11 @@ for script in \
   preflight_and_freeze.sh \
   overnight_run.sh \
   status.sh \
-  stop_pod.sh; do
+  stop_pod.sh \
+  stop_supervisor.sh; do
   bash -n "${RUNPOD_DIR}/${script}"
 done
+bash -n "${SCRIPT_DIR}/test_stop.sh"
 
 bootstrap_output="$(
   OLLAMA_VERSION=0.11.0 \
@@ -29,43 +31,8 @@ bootstrap_output="$(
 grep -q "No model would be pulled" <<<"${bootstrap_output}"
 
 freeze_output="$(bash "${RUNPOD_DIR}/preflight_and_freeze.sh" --dry-run)"
-grep -q "No scored private inference would run" <<<"${freeze_output}"
+grep -q "no scored private inference would run" <<<"${freeze_output}"
 
-temporary="$(mktemp -d)"
-trap 'rm -rf -- "${temporary}"' EXIT
-mkdir -p "${temporary}/bin" "${temporary}/state"
-cat >"${temporary}/bin/curl" <<'SH'
-#!/usr/bin/env bash
-set -eu
-printf '%s\n' "$@" >"${FAKE_CURL_ARGS}"
-cat >"${FAKE_CURL_STDIN}"
-output=""
-while (($#)); do
-  if [[ "$1" == "--output" ]]; then
-    shift
-    output=$1
-  fi
-  shift
-done
-: >"${output}"
-printf '200'
-SH
-chmod +x "${temporary}/bin/curl"
-cat >"${temporary}/state/terminal.json" <<'JSON'
-{"schema_version":"runpod-overnight-marker-v1.0.0","run_id":"test","status":"complete","message":"done","updated_at":"2026-08-30T20:00:00+00:00"}
-JSON
-
-PATH="${temporary}/bin:${PATH}" \
-FAKE_CURL_ARGS="${temporary}/curl.args" \
-FAKE_CURL_STDIN="${temporary}/curl.stdin" \
-RUNPOD_STATE_ROOT="${temporary}/state" \
-RUNPOD_API_KEY="dummy-test-key" \
-RUNPOD_POD_ID="test-pod" \
-bash "${RUNPOD_DIR}/stop_pod.sh"
-
-! grep -q "dummy-test-key" "${temporary}/curl.args"
-grep -q "Authorization: Bearer dummy-test-key" "${temporary}/curl.stdin"
-grep -q "https://rest.runpod.io/v1/pods/test-pod/stop" "${temporary}/curl.stdin"
-test ! -e "${temporary}/state/API_KEY"
+bash "${SCRIPT_DIR}/test_stop.sh"
 
 printf 'RunPod shell tests passed\n'

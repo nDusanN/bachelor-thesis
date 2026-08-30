@@ -91,10 +91,13 @@ STATIC_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
     ("runpod_transfer", "scripts/runpod/transfer.py", "allowlisted SSH transfer and return sync"),
     ("runpod_private_allowlist", "scripts/runpod/private-artifacts.txt", "exact restricted transfer boundary"),
     ("runpod_freeze", "scripts/runpod/preflight_and_freeze.sh", "model pull, smoke, and lock finalization"),
+    ("runpod_freeze_recovery", "scripts/runpod/freeze_recovery.py", "interruption-safe lock and bundle recovery"),
     ("runpod_overnight", "scripts/runpod/overnight_run.sh", "detached canonical acquisition orchestration"),
     ("runpod_output_verifier", "scripts/runpod/verify_outputs.py", "manifest, record, summary, and hash verification"),
     ("runpod_stop_hook", "scripts/runpod/stop_pod.sh", "official stop API cost containment"),
     ("runpod_stop_watcher", "scripts/runpod/arm_stop_watcher.sh", "detached terminal/deadline stop watcher"),
+    ("runpod_cost_deadline", "scripts/runpod/cost_deadline.py", "persistent cumulative GPU stop deadline"),
+    ("runpod_stop_supervisor", "scripts/runpod/stop_supervisor.sh", "restart supervision for the stop worker"),
     ("runpod_runbook", "docs/runpod-overnight-runbook.md", "production transfer and overnight operations"),
 )
 

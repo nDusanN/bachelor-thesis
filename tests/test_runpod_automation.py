@@ -8,7 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from scripts.runpod import launch_pod, runtime_state, transfer, verify_outputs
+from scripts.runpod import (
+    cost_deadline,
+    freeze_recovery,
+    launch_pod,
+    runtime_state,
+    transfer,
+    verify_outputs,
+)
 from src.reviewer import preflight
 
 
@@ -49,6 +56,7 @@ def test_launch_dry_run_exposes_only_ssh_and_never_calls_runpodctl(
                 "OLLAMA_INSTALLER_SHA256=" + "a" * 64,
                 "RUNPOD_IMAGE_REF=runpod/pytorch:test-pinned",
                 "RUNPOD_DATACENTER_ID=EU-TEST-1",
+                "RUNPOD_EXPECTED_GPU_COST_USD=0.74",
             )
         )
         + "\n",
@@ -68,11 +76,13 @@ def test_launch_dry_run_exposes_only_ssh_and_never_calls_runpodctl(
     assert launch_pod.main() == 0
     output = capsys.readouterr().out
     assert "network-volume create" in output
+    assert "--size 40" in output
     assert "--network-volume-id '<network-volume-id>'" in output
     assert "--cloud-type SECURE" in output
     assert "--gpu-id 'NVIDIA GeForce RTX 4090'" in output
     assert "--ports 22/tcp" in output
     assert "11434" in output and "intentionally absent" in output
+    assert "at 18 hours" in output
     assert "Would not start model pulls or scored inference." in output
 
 
@@ -189,13 +199,161 @@ def test_output_hash_manifest_detects_tampering_and_symlinks(tmp_path: Path):
     verify_outputs.verify_hashes(root)
 
     artifact.write_text('{"status":"changed"}\n', encoding="utf-8")
+    original_manifest = (root / "SHA256SUMS").read_bytes()
     with pytest.raises(ValueError, match="hash mismatch"):
         verify_outputs.verify_hashes(root)
+    assert (root / "SHA256SUMS").read_bytes() == original_manifest
 
     artifact.write_text('{"status":"complete"}\n', encoding="utf-8")
     (root / "record-link").symlink_to(artifact)
     with pytest.raises(ValueError, match="symbolic links"):
         verify_outputs.write_hashes(root)
+
+
+def test_seal_publishes_terminal_marker_only_after_hash_and_sync(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    events: list[str] = []
+    run_root = tmp_path / "run"
+    run_root.mkdir()
+    terminal = tmp_path / "state/terminal.json"
+    stop_request = tmp_path / "state/stop-request.json"
+
+    def fake_marker(
+        path: Path,
+        _status: str,
+        _run_id: str,
+        _message: str,
+    ) -> None:
+        events.append(f"marker:{path.name}")
+
+    monkeypatch.setattr(runtime_state, "write_marker", fake_marker)
+    monkeypatch.setattr(runtime_state, "write_hashes", lambda _root: events.append("hash"))
+    monkeypatch.setattr(runtime_state.os, "sync", lambda: events.append("sync"))
+    runtime_state.seal_run(
+        run_root,
+        terminal,
+        stop_request,
+        "complete",
+        "run-1",
+        "done",
+    )
+    assert events == ["marker:seal.json", "hash", "sync", "marker:terminal.json"]
+
+
+def test_seal_failure_requests_stop_without_terminal_marker(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    run_root = tmp_path / "run"
+    terminal = tmp_path / "state/terminal.json"
+    stop_request = tmp_path / "state/stop-request.json"
+    run_root.mkdir()
+    monkeypatch.setattr(
+        runtime_state,
+        "write_hashes",
+        lambda _root: (_ for _ in ()).throw(OSError("disk full")),
+    )
+    monkeypatch.setattr(runtime_state.os, "sync", lambda: None)
+    with pytest.raises(OSError, match="disk full"):
+        runtime_state.seal_run(
+            run_root,
+            terminal,
+            stop_request,
+            "complete",
+            "run-1",
+            "done",
+        )
+    assert not terminal.exists()
+    request = json.loads(stop_request.read_text(encoding="utf-8"))
+    assert request["schema_version"] == "runpod-emergency-stop-v1.0.0"
+    assert request["run_id"] == "run-1"
+
+
+def test_emergency_stop_uses_preallocated_reserve_when_storage_is_full(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    state = tmp_path / "state"
+    state.mkdir()
+    reserve = state / ".stop-request-reserve.json"
+    reserve.write_text('{"message":"reserved"}\n', encoding="utf-8")
+    monkeypatch.setattr(
+        runtime_state,
+        "_atomic_json",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(
+            OSError("no space left")
+        ),
+    )
+    request = state / "stop-request.json"
+    runtime_state.write_stop_request(request, "run-1", "seal failed")
+    assert request.read_text(encoding="utf-8") == '{"message":"reserved"}\n'
+    assert not reserve.exists()
+
+
+def test_seal_verification_accepts_explicit_return_sync_run_id(tmp_path: Path):
+    root = tmp_path / "runs"
+    root.mkdir()
+    (root / "seal.json").write_text(
+        json.dumps(
+            {
+                "schema_version": "runpod-overnight-marker-v1.0.0",
+                "run_id": "final-20260830",
+                "status": "complete",
+                "updated_at": "2026-08-30T22:00:00+00:00",
+            }
+        ),
+        encoding="utf-8",
+    )
+    verify_outputs.verify_seal(root, "complete", "final-20260830")
+    with pytest.raises(ValueError, match="seal differs"):
+        verify_outputs.verify_seal(root, "complete", root.name)
+
+
+def test_fetch_verifies_existing_hashes_unless_recovery_is_explicit(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    ssh = transfer.parse_ssh_command("ssh root@example.test -p 2222")
+    observed_recovery: list[str] = []
+
+    class StopBeforeTransfer(RuntimeError):
+        pass
+
+    def capture_remote(
+        _ssh,
+        _script,
+        *args,
+        allowed_codes=(0,),
+    ):
+        del allowed_codes
+        observed_recovery.append(args[-1])
+        raise StopBeforeTransfer
+
+    monkeypatch.setattr(transfer, "_ssh_script", capture_remote)
+    with pytest.raises(StopBeforeTransfer):
+        transfer.fetch(
+            ssh,
+            "/workspace/repo",
+            "/workspace/state",
+            "/workspace/runs",
+            "run-1",
+            tmp_path / "normal",
+            False,
+        )
+    with pytest.raises(StopBeforeTransfer):
+        transfer.fetch(
+            ssh,
+            "/workspace/repo",
+            "/workspace/state",
+            "/workspace/runs",
+            "run-1",
+            tmp_path / "recovery",
+            False,
+            recover_hashes=True,
+        )
+    assert observed_recovery == ["false", "true"]
 
 
 def test_launcher_rejects_unknown_resource_lists_and_excess_cost():
@@ -213,6 +371,240 @@ def test_launcher_rejects_unknown_resource_lists_and_excess_cost():
     assert launch_pod.hourly_cost(
         {"adjustedCostPerHr": None, "costPerHr": "0.74"}
     ) == pytest.approx(0.74)
+    account = launch_pod.parse_account_budget(
+        json.dumps(
+            {
+                "clientBalance": 20,
+                "currentSpendPerHr": 0,
+                "spendLimit": 20,
+            }
+        )
+    )
+    config = {
+        "RUNPOD_CONTAINER_DISK_GIB": "20",
+        "RUNPOD_VOLUME_GIB": "40",
+    }
+    projection = launch_pod.project_cost(0.74, 18, config)
+    assert projection.billable_usd == pytest.approx(14.98, abs=0.1)
+    launch_pod.enforce_budget(account, projection)
+    with pytest.raises(ValueError, match="available balance"):
+        launch_pod.enforce_budget(
+            launch_pod.AccountBudget(10, 0, 20),
+            projection,
+        )
+    with pytest.raises(ValueError, match="required budget fields"):
+        launch_pod.parse_account_budget('{"clientBalance":20}')
+    with pytest.raises(ValueError, match="fixed \\$20"):
+        launch_pod.parse_account_budget(
+            '{"clientBalance":21,"currentSpendPerHr":0,"spendLimit":0}'
+        )
+    with pytest.raises(ValueError, match="existing hourly spend"):
+        launch_pod.parse_account_budget(
+            '{"clientBalance":20,"currentSpendPerHr":0.74,"spendLimit":20}'
+        )
+    with pytest.raises(ValueError, match="spendLimit"):
+        launch_pod.enforce_budget(
+            launch_pod.AccountBudget(20, 0, 0.5),
+            projection,
+        )
+
+
+@pytest.mark.parametrize(
+    "unsafe_value",
+    (
+        "name;touch/tmp/x",
+        "name with space",
+        "name$(id)",
+        "name`id`",
+        "name\nEVIL=value",
+    ),
+)
+def test_deployment_config_rejects_shell_metacharacters(
+    tmp_path: Path,
+    unsafe_value: str,
+):
+    config = tmp_path / "deployment.env"
+    config.write_text(
+        "\n".join(
+            (
+                "OLLAMA_VERSION=0.33.2",
+                "OLLAMA_INSTALLER_SHA256=" + "a" * 64,
+                "RUNPOD_IMAGE_REF=runpod/pytorch:pinned",
+                "RUNPOD_DATACENTER_ID=EUR-IS-1",
+                "RUNPOD_EXPECTED_GPU_COST_USD=0.74",
+                f"RUNPOD_POD_NAME={unsafe_value}",
+            )
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError):
+        launch_pod.load_config(config)
+
+
+def test_created_pod_accepts_runpodctl_dropped_fields(
+    capsys: pytest.CaptureFixture[str],
+):
+    observed_cli_payload = {
+        "id": "pod-one",
+        "imageName": "",
+        "gpuCount": 0,
+        "costPerHr": 0.74,
+        "machine": {"gpuDisplayName": "NVIDIA GeForce RTX 4090"},
+    }
+    assert launch_pod.validate_created_pod(
+        observed_cli_payload,
+        "runpod/pytorch:pinned",
+    ) == ("pod-one", pytest.approx(0.74))
+    warnings = capsys.readouterr().err
+    assert "did not preserve imageName/image" in warnings
+    assert "did not preserve a positive GPU count" in warnings
+
+
+@pytest.mark.parametrize(
+    "payload",
+    (
+        {
+            "id": "pod-one",
+            "image": "runpod/pytorch:pinned",
+            "gpu": {"count": 1},
+            "costPerHr": 0.74,
+            "machine": {"gpuDisplayName": "NVIDIA GeForce RTX 4090"},
+        },
+        {
+            "id": "pod-one",
+            "imageName": "runpod/pytorch:pinned",
+            "gpuCount": 0,
+            "costPerHr": 0.74,
+            "machine": {
+                "gpuDisplayName": "NVIDIA GeForce RTX 4090",
+                "gpuType": {"count": 1},
+            },
+        },
+    ),
+)
+def test_created_pod_accepts_raw_rest_alternative_fields(payload: dict[str, object]):
+    assert launch_pod.validate_created_pod(
+        payload,
+        "runpod/pytorch:pinned",
+    ) == ("pod-one", pytest.approx(0.74))
+
+
+def test_created_pod_rejects_usable_mismatches_and_missing_core_fields():
+    payload = {
+        "id": "pod-one",
+        "imageName": "runpod/pytorch:pinned",
+        "gpuCount": 1,
+        "costPerHr": 0.74,
+        "machine": {"gpuDisplayName": "NVIDIA GeForce RTX 4090"},
+    }
+    for update, match in (
+        ({"imageName": "other:image"}, "differs"),
+        ({"imageName": "", "image": "other:image"}, "differs"),
+        ({"gpuCount": 2}, "exactly one GPU"),
+        ({"gpuCount": 0, "gpu": {"count": 2}}, "exactly one"),
+        (
+            {
+                "gpuCount": 0,
+                "machine": {
+                    "gpuDisplayName": "NVIDIA GeForce RTX 4090",
+                    "gpuType": {"count": 2},
+                },
+            },
+            "exactly one",
+        ),
+        ({"machine": {}}, "RTX 4090"),
+        ({"costPerHr": None}, "hourly cost"),
+    ):
+        with pytest.raises(ValueError, match=match):
+            launch_pod.validate_created_pod(
+                {**payload, **update},
+                "runpod/pytorch:pinned",
+            )
+
+
+def test_api_key_can_be_read_from_private_fd():
+    read_fd, write_fd = os.pipe()
+    try:
+        os.write(write_fd, b"dummy-test-key\n")
+    finally:
+        os.close(write_fd)
+    try:
+        assert launch_pod.read_api_key(read_fd) == "dummy-test-key"
+    finally:
+        os.close(read_fd)
+
+
+def test_local_emergency_stop_retries_transient_failures(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    return_codes = iter((1, 1, 0))
+    calls: list[list[str]] = []
+
+    def fake_run(command, **_kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, next(return_codes), "", "")
+
+    monkeypatch.setattr(launch_pod.subprocess, "run", fake_run)
+    monkeypatch.setattr(launch_pod.time, "sleep", lambda _seconds: None)
+    assert launch_pod.stop_after_failure(
+        "pod-one",
+        attempts=3,
+        delay_seconds=0,
+    )
+    assert calls == [["runpodctl", "pod", "stop", "pod-one"]] * 3
+
+    monkeypatch.setattr(
+        launch_pod.subprocess,
+        "run",
+        lambda command, **_kwargs: subprocess.CompletedProcess(
+            command,
+            1,
+            "",
+            "",
+        ),
+    )
+    assert not launch_pod.stop_after_failure(
+        "pod-one",
+        attempts=2,
+        delay_seconds=0,
+    )
+
+
+def test_wait_failure_recovers_orphaned_pod_id_from_stdout():
+    completed = subprocess.CompletedProcess(
+        ["runpodctl", "pod", "create"],
+        1,
+        '{"id":"orphan-pod","runtimeStatus":"initializing"}\n',
+        '{"error":"wait timed out","code":"wait_timeout"}\n',
+    )
+    error = launch_pod.CommandError(completed.args, completed)
+    assert launch_pod.resource_id_from_error(error) == "orphan-pod"
+    assert "wait timed out" in str(error)
+    assert "orphan-pod" in str(error)
+
+
+def test_stop_deadline_is_cumulative_across_rearms(tmp_path: Path):
+    path = tmp_path / "stop-deadline.epoch"
+    first_deadline, first_remaining = cost_deadline.ensure_deadline(
+        path,
+        64_800,
+        now=1_000,
+    )
+    second_deadline, second_remaining = cost_deadline.ensure_deadline(
+        path,
+        64_800,
+        now=4_600,
+    )
+    expired_deadline, expired_remaining = cost_deadline.ensure_deadline(
+        path,
+        64_800,
+        now=70_000,
+    )
+    assert first_deadline == second_deadline == expired_deadline == 65_800
+    assert first_remaining == 64_800
+    assert second_remaining == 61_200
+    assert expired_remaining == 0
 
 
 def test_online_accelerator_probe_is_not_cached(
@@ -255,6 +647,7 @@ def test_one_command_launch_arms_guard_before_private_transfer(
                 "OLLAMA_INSTALLER_SHA256=" + "a" * 64,
                 "RUNPOD_IMAGE_REF=runpod/pytorch:pinned",
                 "RUNPOD_DATACENTER_ID=EUR-IS-1",
+                "RUNPOD_EXPECTED_GPU_COST_USD=0.74",
             )
         )
         + "\n",
@@ -273,13 +666,16 @@ def test_one_command_launch_arms_guard_before_private_transfer(
         events.append(key)
         outputs = {
             "runpodctl version": "runpodctl 2.12.0-test\n",
-            "runpodctl user": "{}\n",
+            "runpodctl user": (
+                '{"clientBalance":20,"currentSpendPerHr":0,"spendLimit":20}\n'
+            ),
             "runpodctl pod list --all": "[]\n",
             "runpodctl network-volume list": "[]\n",
             "runpodctl network-volume create": '{"id":"volume-one"}\n',
             "runpodctl pod create --name": (
-                '{"id":"pod-one","image":"runpod/pytorch:pinned",'
-                '"costPerHr":"0.74"}\n'
+                '{"id":"pod-one","imageName":"","gpuCount":0,'
+                '"costPerHr":"0.74",'
+                '"machine":{"gpuDisplayName":"NVIDIA GeForce RTX 4090"}}\n'
             ),
             "runpodctl ssh info pod-one": (
                 '{"ssh_command":"ssh root@203.0.113.10 -p 2222"}\n'
@@ -316,3 +712,84 @@ def test_one_command_launch_arms_guard_before_private_transfer(
     assert launch_pod.main() == 0
     assert events.index("arm-guard") < events.index("push-private")
     assert "dummy-not-a-real-key" not in capsys.readouterr().out
+
+
+def test_freeze_recovery_survives_every_durable_boundary(tmp_path: Path):
+    repo = tmp_path / "repo"
+    lock_path = repo / "experiments/experiment-lock-v1.json"
+    lock_path.parent.mkdir(parents=True)
+    template = {
+        "status": "template",
+        "values": [f"UNRESOLVED_FIELD_{index}" for index in range(13)],
+    }
+    lock_path.write_text(json.dumps(template, indent=2) + "\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q", "-b", "runpod-source"], cwd=repo, check=True)
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@localhost",
+            "commit",
+            "-q",
+            "-m",
+            "template",
+        ],
+        cwd=repo,
+        check=True,
+    )
+
+    assert freeze_recovery.inspect_lock_state(repo, lock_path) == "template"
+    smoke_dir = tmp_path / "smoke"
+    assert freeze_recovery.run_mode(smoke_dir) == "new"
+    smoke_dir.mkdir()
+    (smoke_dir / "manifest.json").write_text("{}\n", encoding="utf-8")
+    assert freeze_recovery.run_mode(smoke_dir) == "resume"
+    (smoke_dir / "summary.json").write_text("{}\n", encoding="utf-8")
+    assert freeze_recovery.run_mode(smoke_dir) == "complete"
+    assert freeze_recovery.run_mode(smoke_dir, retry_failed=True) == "resume"
+
+    lock_path.write_text(
+        json.dumps({"status": "frozen", "values": list(range(13))}, indent=2)
+        + "\n",
+        encoding="utf-8",
+    )
+    assert (
+        freeze_recovery.inspect_lock_state(repo, lock_path)
+        == "frozen-uncommitted"
+    )
+    commit = freeze_recovery.commit_frozen_lock(repo, lock_path)
+    assert (
+        freeze_recovery.inspect_lock_state(repo, lock_path)
+        == "frozen-committed"
+    )
+    assert freeze_recovery.commit_frozen_lock(repo, lock_path) == commit
+
+    bundle = tmp_path / "frozen-lock.bundle"
+    bundle_hash = tmp_path / "frozen-lock.bundle.sha256"
+    commit_path = tmp_path / "frozen-lock-commit.txt"
+    assert (
+        freeze_recovery.publish_bundle(
+            repo,
+            lock_path,
+            bundle,
+            bundle_hash,
+            commit_path,
+        )
+        == commit
+    )
+    first_hash = bundle_hash.read_text(encoding="utf-8")
+    assert (
+        freeze_recovery.publish_bundle(
+            repo,
+            lock_path,
+            bundle,
+            bundle_hash,
+            commit_path,
+        )
+        == commit
+    )
+    assert bundle_hash.read_text(encoding="utf-8") == first_hash
+    assert commit_path.read_text(encoding="utf-8").strip() == commit
