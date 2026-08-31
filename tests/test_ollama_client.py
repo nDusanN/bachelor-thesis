@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 import requests
 
@@ -97,6 +99,131 @@ def test_context_overflow_is_structured_and_never_retried(monkeypatch):
     assert captured.value.context_length == 6_656
     assert captured.value.attempts == 1
     assert calls == 1
+
+
+@pytest.mark.parametrize(
+    "encoded_detail",
+    [
+        json.dumps(
+            {
+                "error": {
+                    "code": 400,
+                    "message": (
+                        "request (50223 tokens) exceeds the available context "
+                        "size (32768 tokens), try increasing it"
+                    ),
+                    "type": "exceed_context_size_error",
+                    "n_prompt_tokens": 50_223,
+                    "n_ctx": 32_768,
+                }
+            }
+        ),
+        json.dumps(
+            {
+                "code": 400,
+                "type": "exceed_context_size_error",
+                "n_prompt_tokens": 50_223,
+                "n_ctx": 32_768,
+            }
+        ),
+    ],
+)
+def test_string_encoded_context_overflow_is_structured(
+    monkeypatch,
+    encoded_detail,
+):
+    calls = 0
+
+    def overflow(*_args, **_kwargs):
+        nonlocal calls
+        calls += 1
+        return FakeResponse(400, {"error": encoded_detail})
+
+    monkeypatch.setattr("src.reviewer.ollama_client.requests.request", overflow)
+    with pytest.raises(OllamaContextOverflowError) as captured:
+        OllamaClient("http://127.0.0.1:11434")._request(
+            "POST",
+            "/api/chat",
+            timeout_s=5,
+            retries=3,
+        )
+    assert captured.value.prompt_tokens == 50_223
+    assert captured.value.context_length == 32_768
+    assert captured.value.attempts == 1
+    assert calls == 1
+
+
+@pytest.mark.parametrize(
+    ("payload", "message"),
+    [
+        ({"error": "{not-json"}, "invalid JSON error envelope"),
+        ({"error": "[]"}, "non-object JSON error envelope"),
+        (
+            {
+                "error": json.dumps(
+                    {
+                        "error": {
+                            "type": "exceed_context_size_error",
+                            "n_prompt_tokens": "50223",
+                            "n_ctx": 32_768,
+                        }
+                    }
+                )
+            },
+            "lacks valid token facts",
+        ),
+        (
+            {
+                "error": {
+                    "type": "exceed_context_size_error",
+                    "n_prompt_tokens": 50_223,
+                    "n_ctx": 0,
+                }
+            },
+            "lacks valid token facts",
+        ),
+    ],
+)
+def test_malformed_context_error_envelopes_remain_protocol_failures(
+    monkeypatch,
+    payload,
+    message,
+):
+    calls = 0
+
+    def invalid(*_args, **_kwargs):
+        nonlocal calls
+        calls += 1
+        return FakeResponse(400, payload)
+
+    monkeypatch.setattr("src.reviewer.ollama_client.requests.request", invalid)
+    with pytest.raises(OllamaProtocolError, match=message):
+        OllamaClient("http://127.0.0.1:11434")._request(
+            "POST",
+            "/api/chat",
+            timeout_s=5,
+            retries=3,
+        )
+    assert calls == 1
+
+
+def test_unrelated_and_oversized_context_error_envelopes_fail_closed(
+    monkeypatch,
+):
+    responses = [
+        FakeResponse(400, {"error": '{"error":{"type":"unrelated"}}'}),
+        FakeResponse(400, {"error": "{" + ("x" * 16_384)}),
+    ]
+
+    monkeypatch.setattr(
+        "src.reviewer.ollama_client.requests.request",
+        lambda *_args, **_kwargs: responses.pop(0),
+    )
+    client = OllamaClient("http://127.0.0.1:11434")
+    with pytest.raises(OllamaProtocolError, match="HTTP 400"):
+        client._request("POST", "/api/chat", timeout_s=5, retries=3)
+    with pytest.raises(OllamaProtocolError, match="oversized JSON error envelope"):
+        client._request("POST", "/api/chat", timeout_s=5, retries=3)
 
 
 def test_client_exhausts_transient_connection_retries(monkeypatch):

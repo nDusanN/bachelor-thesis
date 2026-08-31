@@ -290,6 +290,11 @@ before any scored inference. Online preflight for all three acquisitions must
 then reproduce the census identities, models, config/prompt hashes, and
 eligibility exclusions.
 
+At the 32k ablation boundary, Ollama 0.33.2 may JSON-encode its structured
+overflow object inside the outer `error` string. The client performs one
+bounded decode and one known `error` unwrap, then records
+`n_prompt_tokens`/`n_ctx`; malformed or unrelated HTTP 400 errors still abort.
+
 The census generator and lock finalizer sanitize cloud/runtime identity
 variables only for internal offline prompt/aggregate preparation. They retain
 model-tag and prompt/config inputs; actual Git, Ollama, inspected model, and
@@ -334,18 +339,20 @@ mv -- /workspace/runpod-state/freeze/current/token-census-progress.json \
   "/workspace/runpod-state/freeze/current/token-census-progress.stale-$(date -u +%Y%m%dT%H%M%SZ).json"
 ```
 
-If a completed pre-freeze census came from code that counted blank placeholders
-for character-excluded requests, preserve both that unscored census and its
-freeze state, then start from an empty `current` directory on the newly
-integrated commit:
+If any pre-freeze census from an older source commit completed incorrectly or
+stopped with partial progress (including an unrecognized string-encoded
+overflow), preserve its unscored census/progress and freeze state, then start
+from an empty `current` directory on the newly integrated commit:
 
 ```bash
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p /workspace/runpod-state/freeze/archived
-mv -- data/dataset/token_census/token-census-v1.json \
-  "/workspace/runpod-state/freeze/archived/token-census.blank-placeholder-${stamp}.json"
+if [[ -f data/dataset/token_census/token-census-v1.json ]]; then
+  mv -- data/dataset/token_census/token-census-v1.json \
+    "/workspace/runpod-state/freeze/archived/token-census.incompatible-${stamp}.json"
+fi
 mv -- /workspace/runpod-state/freeze/current \
-  "/workspace/runpod-state/freeze/archived/current.blank-placeholder-${stamp}"
+  "/workspace/runpod-state/freeze/archived/current.incompatible-${stamp}"
 mkdir -p /workspace/runpod-state/freeze/current
 sync
 bash scripts/runpod/preflight_and_freeze.sh --pull-models

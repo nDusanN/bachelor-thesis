@@ -306,6 +306,12 @@ METHODOLOGY = {
             "task records are never retried without --retry-failed."
         ),
         "ollama_truncate": False,
+        "ollama_context_error_envelope": (
+            "HTTP 400 context overflow accepts a direct error object or one "
+            "bounded JSON-string-encoded object with at most one nested error "
+            "object; malformed and unrelated envelopes remain permanent protocol "
+            "failures."
+        ),
         "hardware_capacity_findings": (
             "Only measured unscored SMOKE tasks in declared diagnostic overflow "
             "bands may normalize OllamaContextOverflowError or "

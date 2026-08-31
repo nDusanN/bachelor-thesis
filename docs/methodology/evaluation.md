@@ -91,7 +91,10 @@ failed records and never become empty successful predictions.
 
 Every Ollama chat sets top-level `truncate=false`. Ollama's structured
 `exceed_context_size_error` is parsed with `n_prompt_tokens` and `n_ctx` and is
-never treated as a transient transport error. Before the lock is finalized, a
+never treated as a transient transport error. Ollama 0.33.2 may return the
+detail directly or as one JSON-string-encoded nested `error` object; parsing is
+bounded to one decode and one unwrap, while malformed or unrelated envelopes
+remain permanent protocol failures. Before the lock is finalized, a
 resumable diagnostic census sends each exact rendered scored request with the
 same JSON schema at temporary `num_ctx=16384` for primary and `32768` for
 ablation, `num_predict=1`, and `truncate=false`. Its private artifact stores

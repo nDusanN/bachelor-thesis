@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from dataclasses import dataclass
@@ -14,6 +15,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 TRANSIENT_HTTP_STATUSES = {408, 425, 429, 500, 502, 503, 504}
+MAX_ERROR_ENVELOPE_CHARS = 16_384
 
 
 @dataclass(frozen=True)
@@ -129,6 +131,39 @@ class OllamaClient:
             raise OllamaProtocolError(f"{path} returned a non-object JSON response")
         return value
 
+    @staticmethod
+    def _http_400_error_detail(
+        error_payload: object,
+        path: str,
+    ) -> dict[str, Any] | None:
+        if not isinstance(error_payload, dict):
+            return None
+        detail = error_payload.get("error")
+        if isinstance(detail, str):
+            if len(detail) > MAX_ERROR_ENVELOPE_CHARS:
+                raise OllamaProtocolError(
+                    f"{path} returned an oversized JSON error envelope"
+                )
+            encoded = detail.strip()
+            if not encoded.startswith(("{", "[")):
+                return None
+            try:
+                detail = json.loads(encoded)
+            except (json.JSONDecodeError, RecursionError) as error:
+                raise OllamaProtocolError(
+                    f"{path} returned an invalid JSON error envelope"
+                ) from error
+            if not isinstance(detail, dict):
+                raise OllamaProtocolError(
+                    f"{path} returned a non-object JSON error envelope"
+                )
+        if not isinstance(detail, dict):
+            return None
+        nested = detail.get("error")
+        if isinstance(nested, dict):
+            detail = nested
+        return detail
+
     def _request(
         self,
         method: str,
@@ -174,10 +209,9 @@ class OllamaClient:
                         error_payload = response.json()
                     except ValueError:
                         error_payload = None
-                    nested_error = (
-                        error_payload.get("error")
-                        if isinstance(error_payload, dict)
-                        else None
+                    nested_error = self._http_400_error_detail(
+                        error_payload,
+                        path,
                     )
                     if (
                         isinstance(nested_error, dict)
@@ -190,9 +224,9 @@ class OllamaClient:
                         prompt_tokens = nested_error.get("n_prompt_tokens")
                         context_length = nested_error.get("n_ctx")
                         if (
-                            not isinstance(prompt_tokens, int)
+                            type(prompt_tokens) is not int
                             or prompt_tokens < 1
-                            or not isinstance(context_length, int)
+                            or type(context_length) is not int
                             or context_length < 1
                         ):
                             raise OllamaProtocolError(

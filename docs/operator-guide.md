@@ -203,6 +203,11 @@ tags remain resolved, while the census separately records live Ollama/model
 facts; lock finalization still performs the normal full online RunPod runtime
 probe before that internal derivation.
 
+Ollama 0.33.2 hard-overflow HTTP 400 responses are accepted in either observed
+form: a direct error object, or one bounded JSON-string-encoded object
+containing the nested error detail. Malformed, non-object, over-sized, or
+unrelated envelopes remain non-retryable protocol failures.
+
 Select the three snippets using calibration sources and their independent
 verification only, before any benchmark prediction/result is available.
 Benchmark access in the loader is limited to ID/SHA disjointness validation, not

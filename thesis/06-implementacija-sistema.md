@@ -291,7 +291,10 @@ podešeno merenje prekida odmah, a ne posle nekoliko sati.
 
 Svaki `/api/chat` zahtev šalje `truncate: false`. Odgovor HTTP 400 sa kodom
 `exceed_context_size_error` parsira se u tipiziran otkaz sa poljima
-`n_prompt_tokens` i `n_ctx`; ne ulazi u transport retry. Pre finalizacije lock-a
+`n_prompt_tokens` i `n_ctx`; detail može biti direktan objekat ili jedan
+JSON-string-enkodovan objekat sa ugnježdenim `error` poljem. Parser radi najviše
+jedno dekodovanje i jedno raspakivanje; neispravan ili nepovezan envelope ostaje
+fatalna protocol greška i ne ulazi u transport retry. Pre finalizacije lock-a
 alat `scripts/token_census.py` prolazi kroz 1.197 primarnih i 134 ablaciona
 tačno renderovana zahteva sa privremenim `num_ctx=16384`, odnosno `32768` za
 ablaciju, i `num_predict=1`;

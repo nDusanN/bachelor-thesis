@@ -182,7 +182,7 @@
     {
       "name": "ollama_client",
       "path": "src/reviewer/ollama_client.py",
-      "sha256": "4d05b70e6e1fdef9745c42beb6fc57672793d1a7243516b2acaeeb0eeb075789",
+      "sha256": "d9291e3d9d77987d266785b609a9347114947efe8eb7ace8a3b3b41bbc3e644d",
       "purpose": "transport, retry, and placement behavior"
     },
     {
@@ -224,7 +224,7 @@
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "2a78ed98e2e58779054c00823ff420455aeddac0acdd2cfac706d4650f27bbe1",
+      "sha256": "ea70ed77624436e8a2411be7434b797d2ed04f8da0b52854eb6579ab2be68c2d",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -314,7 +314,7 @@
     {
       "name": "evaluation_protocol",
       "path": "docs/methodology/evaluation.md",
-      "sha256": "3c119830ef41d47f46ff1a0983968a3005181b9f8d831470448f915a1337f93e",
+      "sha256": "7aae4c49e4573f8a141d865542eb275c9ec38d29e085c42c9440db34f38c143e",
       "purpose": "human-readable frozen evaluation protocol"
     },
     {
@@ -416,7 +416,7 @@
     {
       "name": "runpod_runbook",
       "path": "docs/runpod-overnight-runbook.md",
-      "sha256": "ca319dd464412970db6dfa8de95e98235b723071fa47522a1353376d184b16ef",
+      "sha256": "8994fc50f622b67489e35de450e2ecbc53e211918456ec2ec658584a914b3d69",
       "purpose": "production transfer and overnight operations"
     }
   ],
@@ -554,6 +554,7 @@
       ],
       "retry_policy": "Only configured transient transport retries are automatic; failed task records are never retried without --retry-failed.",
       "ollama_truncate": false,
+      "ollama_context_error_envelope": "HTTP 400 context overflow accepts a direct error object or one bounded JSON-string-encoded object with at most one nested error object; malformed and unrelated envelopes remain permanent protocol failures.",
       "hardware_capacity_findings": "Only measured unscored SMOKE tasks in declared diagnostic overflow bands may normalize OllamaContextOverflowError or ContextBudgetError as capacity_overflow; scored occurrences remain fatal.",
       "hardware_diagnostic_output_failures": "Only the explicitly configured hardware smoke may preserve response-present full-GPU JSON/schema/completion/coordinate failures as diagnostic_failure; public smoke and scored runs remain strict."
     },

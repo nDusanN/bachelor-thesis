@@ -10,7 +10,7 @@ import pytest
 from pydantic import ValidationError
 
 from src.reviewer.config import ContextPolicy, load_experiment_config
-from src.reviewer.ollama_client import OllamaModel
+from src.reviewer.ollama_client import OllamaClient, OllamaModel
 from src.reviewer.preflight import (
     PreflightError,
     _context_exclusions,
@@ -34,6 +34,7 @@ from src.reviewer.token_census import (
 )
 from src.reviewer.token_census_generation import (
     CENSUS_PREPARATION_RUNTIME_KEYS,
+    _count_expected_prompt,
     _preparation_environ,
     generate_token_census,
 )
@@ -94,6 +95,50 @@ def test_census_prompt_preparation_sanitizes_only_runtime_identity() -> None:
             online=False,
             environ=environment,
         )
+
+
+def test_census_records_live_string_envelope_overflow_as_capacity_fact(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    encoded = json.dumps(
+        {
+            "error": {
+                "code": 400,
+                "message": (
+                    "request (50223 tokens) exceeds the available context size "
+                    "(32768 tokens), try increasing it"
+                ),
+                "type": "exceed_context_size_error",
+                "n_prompt_tokens": 50_223,
+                "n_ctx": 32_768,
+            }
+        }
+    )
+
+    class Response:
+        status_code = 400
+        text = ""
+
+        def json(self):
+            return {"error": encoded}
+
+    monkeypatch.setattr(
+        "src.reviewer.ollama_client.requests.request",
+        lambda *_args, **_kwargs: Response(),
+    )
+
+    assert _count_expected_prompt(
+        OllamaClient("http://127.0.0.1:11434"),
+        {
+            "model_tag": MODEL_TAGS["model_1"],
+            "system": "system",
+            "user": "user",
+        },
+        options={"num_ctx": 8_192},
+        schema={"type": "object"},
+        probe_context_length=32_768,
+        timeout_s=30,
+    ) == (50_223, True)
 
 
 @pytest.mark.parametrize("preprocess", ["raw", "context_reduction"])
