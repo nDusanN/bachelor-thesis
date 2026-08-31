@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 import yaml
+from pydantic import ValidationError
 
 from src.reviewer.analysis import analyze_run
 from src.reviewer.artifacts import RunArtifactStore
@@ -15,6 +16,7 @@ from src.reviewer.artifacts import atomic_write_text
 from src.reviewer.experiment import (
     CONTINUABLE_TASK_FAILURES,
     ExperimentRunError,
+    _response_snapshot,
     _is_diagnostic_output_failure,
     run_experiment,
 )
@@ -37,6 +39,7 @@ from src.reviewer.config import DecodingSettings
 from src.reviewer.config import load_experiment_config
 from src.reviewer.dataset import Sample, load_samples
 from src.reviewer.schemas.reference import LengthBand
+from src.reviewer.schemas.run import ResponseSnapshot
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -265,6 +268,71 @@ def test_invalid_json_fails_closed_and_retry_preserves_attempt(tmp_path: Path):
     assert retried_variant["mean_latency_s"] == pytest.approx(0.1)
 
 
+def test_response_snapshot_preserves_exact_unicode_whitespace_and_hash():
+    payload = {
+        "schema_version": "review-prediction-v1.0.0",
+        "issues": [],
+        "quality_findings": [
+            {
+                "finding_type": "dead_code",
+                "line_start": 1,
+                "line_end": 1,
+                "description": "Živopisna suvišna naredba",
+                "evidence": "Vrednost se ne koristi\\nni u jednoj grani.",
+                "suggestion": "Ukloniti suvišnu naredbu.",
+            }
+        ],
+    }
+    raw = "\n\t" + json.dumps(payload, ensure_ascii=False) + "\r\n "
+    run = run_prepared_review(
+        prepare_review(
+            "value = 1\n",
+            preprocess="raw",
+            prompt="zero_shot",
+        ),
+        model="fake-one:latest",
+        decoding=DecodingSettings(),
+        timeout_s=10,
+        transport_retries=0,
+        retry_backoff_s=0,
+        client=FakeClient([raw]),
+    )
+    assert run.is_valid
+
+    snapshot = _response_snapshot(run)
+    expected_hash = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    assert snapshot.raw_response == raw
+    assert snapshot.raw_response_sha256 == expected_hash
+
+    round_trip = ResponseSnapshot.model_validate_json(snapshot.model_dump_json())
+    assert round_trip.raw_response == raw
+    assert round_trip.raw_response_sha256 == expected_hash
+
+    unicode_boundary = "\u2003raw Unicode whitespace\u2002"
+    unicode_snapshot = snapshot.model_copy(
+        update={
+            "raw_response": unicode_boundary,
+            "raw_response_sha256": hashlib.sha256(
+                unicode_boundary.encode("utf-8")
+            ).hexdigest(),
+            "prediction": None,
+            "json_valid": False,
+            "schema_valid": False,
+            "error_type": "JSONDecodeError",
+            "error_message": "invalid JSON",
+        }
+    )
+    unicode_round_trip = ResponseSnapshot.model_validate(
+        unicode_snapshot.model_dump(mode="json")
+    )
+    assert unicode_round_trip.raw_response == unicode_boundary
+
+    corrupted = snapshot.model_dump(mode="json")
+    corrupted["raw_response_sha256"] = "0" * 64
+    with pytest.raises(ValidationError, match="raw response hash"):
+        ResponseSnapshot.model_validate(corrupted)
+
+
 def test_frozen_policy_continues_after_expected_task_failure_without_retry(
     tmp_path: Path,
 ):
@@ -284,7 +352,8 @@ def test_frozen_policy_continues_after_expected_task_failure_without_retry(
     config_path = tmp_path / "continue.yaml"
     config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
 
-    client = FakeClient(["not-json"])
+    invalid_raw = "\u2003\nž-not-json\\nescaped\t "
+    client = FakeClient([invalid_raw])
     outcome = run_experiment(
         config_path,
         client=client,
@@ -305,6 +374,10 @@ def test_frozen_policy_continues_after_expected_task_failure_without_retry(
     failed = next(record for record in records if record["status"] == "failed")
     assert failed["failure_type"] == "JSONDecodeError"
     assert failed["attempt_index"] == 1
+    assert failed["response"]["raw_response"] == invalid_raw
+    assert failed["response"]["raw_response_sha256"] == hashlib.sha256(
+        invalid_raw.encode("utf-8")
+    ).hexdigest()
 
     resumed_client = FakeClient()
     resumed = run_experiment(

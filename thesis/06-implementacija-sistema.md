@@ -334,6 +334,12 @@ ne prolazi JSON/schema/completion/coordinate ugovor. Sirov odgovor, greška,
 tokeni i latencija ostaju sačuvani; public smoke i scored run ne koriste ovu
 iznimku.
 
+Polje `raw_response` jedino je tekstualno polje run ugovora koje ne primenjuje
+opšte Pydantic uklanjanje okolnih whitespace znakova. Čuva se tačan dekodovan
+Ollama message string, uključujući Unicode i granične nove redove, a SHA-256 se
+računa nad UTF-8 bajtovima upravo te vrednosti. Neslaganje sadržaja i hash-a
+ostaje fatalan dokaz korupcije.
+
 ### 6.4.6 Konfiguracija i konsolidacija koje padaju zatvoreno
 
 **Problem.** Zamrznut dizajn iz poglavlja 5.3 lako se naruši običnom izmenom

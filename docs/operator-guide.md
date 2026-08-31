@@ -265,6 +265,11 @@ record invariants still abort the batch. JSON/schema failures are never retried
 automatically. Inspect the preserved task record first; only then authorize a
 new preserved attempt:
 
+`response.raw_response` preserves the exact decoded Ollama message string,
+including leading/trailing and Unicode whitespace. Only that field opts out of
+shared schema whitespace stripping; its SHA-256 covers the exact stored UTF-8
+bytes. A mismatch is corruption and remains fatal.
+
 ```bash
 python cli.py run experiments/configs/primary_matrix.yaml \
   --resume --retry-failed

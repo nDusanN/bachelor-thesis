@@ -89,6 +89,12 @@ unresolved candidate pairs. JSONL and CSV are atomically rebuilt convenience
 projections, never the source of truth. Invalid responses remain explicit
 failed records and never become empty successful predictions.
 
+Raw model message content is persisted without leading/trailing whitespace or
+Unicode normalization. Its SHA-256 covers the exact UTF-8 encoding of that
+stored string, and record validation rejects any later content/hash drift.
+Invalid JSON/schema output retains the same exact raw string while remaining a
+failed task.
+
 Every Ollama chat sets top-level `truncate=false`. Ollama's structured
 `exceed_context_size_error` is parsed with `n_prompt_tokens` and `n_ctx` and is
 never treated as a transient transport error. Ollama 0.33.2 may return the

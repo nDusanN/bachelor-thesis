@@ -340,6 +340,11 @@ METHODOLOGY = {
             "Only configured transient transport retries are automatic; failed "
             "task records are never retried without --retry-failed."
         ),
+        "raw_response_integrity": (
+            "Store model message content without whitespace normalization and "
+            "hash the exact stored UTF-8 string; schema validation rejects any "
+            "subsequent content/hash mismatch."
+        ),
         "ollama_truncate": False,
         "ollama_context_error_envelope": (
             "HTTP 400 context overflow accepts a direct error object or one "

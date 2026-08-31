@@ -524,6 +524,9 @@ exact frozen Git bundle. It also returns `frozen-token-census.json`, verifies
 its SHA against every run manifest, and installs it with mode `0600` at the
 ignored canonical census path. The local side revalidates file hashes and structures.
 A structurally complete run with task failures remains explicitly non-final.
+Raw model strings retain boundary whitespace and non-ASCII content exactly; each
+record hashes the UTF-8 bytes of the same stored `raw_response` value. Never
+repair a mismatch by trimming or rebuilding hashes.
 
 If `SHA256SUMS` is missing after an independently diagnosed sealing interruption,
 `fetch --recover-hashes` is the explicit recovery path. Never use it for a hash

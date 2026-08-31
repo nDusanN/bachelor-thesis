@@ -80,7 +80,7 @@
     {
       "name": "run_contract_model",
       "path": "src/reviewer/schemas/run.py",
-      "sha256": "2565f5460cea2939b73d2041c8fbef599c8cb45d52e24c75533051fcd423d06b",
+      "sha256": "4fb13aeb6964e150d87c2332b888e8f47b350c0c40544b807065a4a81d6dd2cb",
       "purpose": "manifest and task validation implementation"
     },
     {
@@ -224,7 +224,7 @@
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "a68c51f3d8e61dbb79e17ada957d22d284770d668b550b69199edb27c3738df1",
+      "sha256": "21d7c899f0688f6beb146b7049777b525f743320ce46c1f55ecf7529b922c61c",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -314,7 +314,7 @@
     {
       "name": "evaluation_protocol",
       "path": "docs/methodology/evaluation.md",
-      "sha256": "71b83293cb6b498bd71aee9d9416de2965b82221205548a894faf348c91aee99",
+      "sha256": "3a4d9ed8f002217840a18dd14be2ad1a124fb4d479e82b98690ee2eb838f0315",
       "purpose": "human-readable frozen evaluation protocol"
     },
     {
@@ -416,7 +416,7 @@
     {
       "name": "runpod_runbook",
       "path": "docs/runpod-overnight-runbook.md",
-      "sha256": "895cee4bbbcf9751c4227de8f99b7898bb897ab34a24f1a95fd5afa872514a86",
+      "sha256": "b6798ce7392388ae23c78eebe05094cb4baeafca37322be456ea9aa762f5bfb0",
       "purpose": "production transfer and overnight operations"
     }
   ],
@@ -553,6 +553,7 @@
         "SourceCoordinateError"
       ],
       "retry_policy": "Only configured transient transport retries are automatic; failed task records are never retried without --retry-failed.",
+      "raw_response_integrity": "Store model message content without whitespace normalization and hash the exact stored UTF-8 string; schema validation rejects any subsequent content/hash mismatch.",
       "ollama_truncate": false,
       "ollama_context_error_envelope": "HTTP 400 context overflow accepts a direct error object or one bounded JSON-string-encoded object with at most one nested error object; malformed and unrelated envelopes remain permanent protocol failures.",
       "hardware_capacity_findings": "Only measured unscored SMOKE tasks in declared diagnostic overflow bands may normalize OllamaContextOverflowError or ContextBudgetError as capacity_overflow; scored occurrences remain fatal.",

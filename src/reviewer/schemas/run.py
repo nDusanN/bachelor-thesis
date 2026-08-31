@@ -5,9 +5,15 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, Field, JsonValue, model_validator
+from pydantic import (
+    AwareDatetime,
+    Field,
+    JsonValue,
+    StringConstraints,
+    model_validator,
+)
 
 from .common import (
     PREDICTION_SCHEMA_VERSION,
@@ -404,7 +410,10 @@ class EvaluationSnapshot(StrictModel):
 
 
 class ResponseSnapshot(StrictModel):
-    raw_response: str
+    raw_response: Annotated[
+        str,
+        StringConstraints(strip_whitespace=False),
+    ]
     raw_response_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     prediction: ReviewResult | None
     json_valid: bool
