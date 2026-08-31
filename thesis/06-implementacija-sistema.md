@@ -313,6 +313,11 @@ Hardware smoke normalizuje dve vrste očekivanog long capacity nalaza: hard
 Ollama odbijanje i soft prekoračenje fiksnog input budžeta posle uspešnog
 odgovora. Oba čuvaju `prompt_tokens`, efektivni limit i izvor limita, ali samo
 za neocenjeni deklarisani long band; scored pojava ostaje fatalna.
+Poseban `diagnostic_failure` status dozvoljen je samo hardware benchmark-u kada
+je odgovor prisutan i potvrđeni su tačan model, kontekst i puni GPU, ali izlaz
+ne prolazi JSON/schema/completion/coordinate ugovor. Sirov odgovor, greška,
+tokeni i latencija ostaju sačuvani; public smoke i scored run ne koriste ovu
+iznimku.
 
 ### 6.4.6 Konfiguracija i konsolidacija koje padaju zatvoreno
 

@@ -98,6 +98,8 @@ def test_committed_experiment_configs_follow_manageable_design():
     assert configs[
         "hardware_benchmark.yaml"
     ].diagnostic_context_overflow_bands == ["long"]
+    assert configs["hardware_benchmark.yaml"].allow_diagnostic_output_failures
+    assert not configs["smoke.yaml"].allow_diagnostic_output_failures
     for config in configs.values():
         assert config.model_slots.model_1 == "${OLLAMA_MODEL_1}"
         assert all("qwen" not in value for value in config.model_slots.model_dump().values())

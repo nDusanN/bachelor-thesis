@@ -257,6 +257,11 @@ permitted. Context reduction preserves original line coordinates.
   source. This exception applies only to declared unscored smoke bands; every
   model must still complete the short and medium probes with full GPU placement,
   and the same event during scored work remains fatal drift.
+  A response-present JSON/schema/completion/coordinate failure may be retained
+  separately as `diagnostic_failure` only in the configured hardware benchmark
+  when exact full-GPU/model/context placement is verified. It counts as
+  placement and latency evidence, not as a valid review. Public smoke remains
+  schema-strict and scored output failures remain failed tasks.
   Every paired final condition must run on one fixed hardware/software environment.
   RunPod is only execution infrastructure, not an experimental factor. The
   public/calibration hardware smoke is not included in scored research results.

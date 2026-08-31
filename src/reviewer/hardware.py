@@ -72,7 +72,7 @@ def validate_hardware_smoke_run(
     expected_overflow_bands = set(
         manifest.config.get("diagnostic_context_overflow_bands", [])
     )
-    capacity_findings: list[dict[str, object]] = []
+    operational_findings: list[dict[str, object]] = []
     successful_bands: dict[str, set[str]] = {}
     for record in records:
         if record.task.kind != "measured":
@@ -99,8 +99,9 @@ def validate_hardware_smoke_run(
                 raise ValueError(
                     "hardware smoke contains an unexpected context overflow"
                 )
-            capacity_findings.append(
+            operational_findings.append(
                 {
+                    "finding_type": "capacity_overflow",
                     "model_slot": record.task.model_slot,
                     "sample_id": record.task.sample_id,
                     "length_band": band,
@@ -113,6 +114,25 @@ def validate_hardware_smoke_run(
                     "limit_source": record.response.capacity_limit_source,
                 }
             )
+            continue
+        if record.status == "diagnostic_failure":
+            if record.response is None or record.response.runtime_processor != "gpu":
+                raise ValueError(
+                    "hardware diagnostic failure lacks full-GPU placement"
+                )
+            operational_findings.append(
+                {
+                    "finding_type": "diagnostic_failure",
+                    "model_slot": record.task.model_slot,
+                    "sample_id": record.task.sample_id,
+                    "length_band": band,
+                    "failure_type": record.failure_type,
+                    "prompt_tokens": record.response.prompt_tokens,
+                    "completion_tokens": record.response.completion_tokens,
+                    "latency_s": record.response.latency_s,
+                }
+            )
+            successful_bands.setdefault(record.task.model_slot, set()).add(band)
             continue
         if record.status != "diagnostic" or record.response is None:
             raise ValueError("hardware smoke contains an invalid measured record")
@@ -127,7 +147,7 @@ def validate_hardware_smoke_run(
             raise ValueError(
                 f"hardware smoke {slot} lacks successful short/medium probes"
             )
-    return capacity_findings
+    return operational_findings
 
 
 def hardware_feasibility_report(run_dirs: list[str | Path]) -> dict[str, object]:
@@ -151,7 +171,7 @@ def hardware_feasibility_report(run_dirs: list[str | Path]) -> dict[str, object]
             raise ValueError(f"{run_dir}: hardware benchmark is incomplete")
         if any(record.status == "failed" for record in records):
             raise ValueError(f"{run_dir}: hardware benchmark contains failures")
-        capacity_findings = (
+        operational_findings = (
             validate_hardware_smoke_run(manifest, records)
             if not manifest.config["score_predictions"]
             else []
@@ -168,7 +188,7 @@ def hardware_feasibility_report(run_dirs: list[str | Path]) -> dict[str, object]
         per_slot: dict[str, list] = {}
         for record in records:
             if (
-                record.status in {"completed", "diagnostic"}
+                record.status in {"completed", "diagnostic", "diagnostic_failure"}
                 and record.response is not None
             ):
                 per_slot.setdefault(record.task.model_slot, []).append(record.response)
@@ -205,7 +225,7 @@ def hardware_feasibility_report(run_dirs: list[str | Path]) -> dict[str, object]
                 "runtime": manifest.runtime.model_dump(mode="json"),
                 "models": [model.model_dump(mode="json") for model in manifest.models],
                 "model_slot_diagnostics": slots,
-                "context_capacity_findings": capacity_findings,
+                "operational_findings": operational_findings,
             }
         )
     return {

@@ -218,6 +218,11 @@ METHODOLOGY = {
             "ContextBudgetError as capacity_overflow; scored occurrences remain "
             "fatal."
         ),
+        "hardware_diagnostic_output_failures": (
+            "Only the explicitly configured hardware smoke may preserve "
+            "response-present full-GPU JSON/schema/completion/coordinate failures "
+            "as diagnostic_failure; public smoke and scored runs remain strict."
+        ),
     },
     "context": {
         "num_ctx": 8192,

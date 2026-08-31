@@ -425,6 +425,7 @@ class ResponseSnapshot(StrictModel):
     model_vram_fraction: float | None = Field(default=None, ge=0.0, le=1.0)
     runtime_context_length: int | None = Field(default=None, ge=1)
     runtime_processor: Literal["gpu", "cpu", "partial_gpu_cpu"] | None = None
+    runtime_model_digest: str | None = None
     placement_error: str | None = None
     capacity_prompt_tokens: int | None = Field(default=None, ge=1)
     capacity_effective_limit: int | None = Field(default=None, ge=1)
@@ -450,6 +451,7 @@ class ResponseSnapshot(StrictModel):
             self.model_vram_fraction,
             self.runtime_context_length,
             self.runtime_processor,
+            self.runtime_model_digest,
         )
         if any(value is not None for value in placement_fields) and any(
             value is None for value in placement_fields
@@ -497,6 +499,7 @@ class RunRecord(StrictModel):
     status: Literal[
         "completed",
         "diagnostic",
+        "diagnostic_failure",
         "capacity_overflow",
         "warmup",
         "excluded",
@@ -556,6 +559,26 @@ class RunRecord(StrictModel):
                 raise ValueError(
                     "diagnostic records require one valid unscored response"
                 )
+        elif self.status == "diagnostic_failure":
+            if (
+                self.task.kind != "measured"
+                or self.task.score_prediction
+                or self.response is None
+                or self.response.runtime_processor != "gpu"
+                or self.response.error_type
+                not in {
+                    "JSONDecodeError",
+                    "PredictionSchemaError",
+                    "CompletionTruncatedError",
+                    "SourceCoordinateError",
+                }
+                or self.evaluation is not None
+                or self.failure_type != self.response.error_type
+            ):
+                raise ValueError(
+                    "diagnostic-failure records require a typed unscored "
+                    "output failure with full-GPU placement"
+                )
         elif self.status == "capacity_overflow":
             if (
                 self.task.kind != "measured"
@@ -594,6 +617,7 @@ class RunSummary(StrictModel):
     completed_measured_tasks: int = Field(ge=0)
     warmup_tasks: int = Field(ge=0)
     diagnostic_tasks: int = Field(ge=0)
+    diagnostic_failure_tasks: int = Field(default=0, ge=0)
     capacity_overflow_tasks: int = Field(default=0, ge=0)
     excluded_tasks: int = Field(ge=0)
     failed_tasks: int = Field(ge=0)

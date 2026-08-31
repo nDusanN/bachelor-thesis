@@ -411,3 +411,7 @@ fiksnog input budžeta beleži se kao tipiziran capacity nalaz sa brojem tokena,
 efektivnim limitom i izvorom limita. Ovo važi samo za deklarisani neocenjeni
 long smoke; short i medium probe moraju uspešno potvrditi puni GPU placement za
 sva tri modela, a isti događaj u scored run-u ostaje fatalan drift.
+Ako hardware probe vrati stvarni odgovor na tačnom modelu/kontekstu i punom
+GPU-u, ali izlaz ne prođe JSON/schema/completion/coordinate ugovor, zapisuje se
+odvojeni `diagnostic_failure`. On je dokaz placement-a i latencije, ne validan
+review. Public smoke i svi scored zadaci ostaju strogi.

@@ -84,7 +84,9 @@ finalizacije lock-a.
    preuzmi tri kandidata; proveri digest/quantization/placement kroz neocenjeni
    calibration-only hardware smoke na finalnom podu. Očekivani hard Ollama
    overflow ili soft prelazak fiksnog input budžeta dugog probe-a beleži se kao
-   capacity nalaz; short/medium moraju uspeti na GPU-u.
+   capacity nalaz. Response-present output failure sa potvrđenim punim GPU
+   placement-om beleži se odvojeno kao dijagnostički nalaz; short/medium moraju
+   imati GPU inference evidence, dok public smoke ostaje schema-strict.
 3. Zabeleži tačan RunPod image, network volume, CUDA/driver/GPU, pinovanu Ollama
    verziju i installer SHA-256; port 11434 ostaje samo na loopback-u.
 4. Pokreni/resume token census za primary i ablation; stability mora

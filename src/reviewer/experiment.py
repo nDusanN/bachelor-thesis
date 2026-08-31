@@ -44,6 +44,14 @@ CONTINUABLE_TASK_FAILURES = frozenset(
         "SourceCoordinateError",
     }
 )
+DIAGNOSTIC_OUTPUT_FAILURES = frozenset(
+    {
+        "JSONDecodeError",
+        "PredictionSchemaError",
+        "CompletionTruncatedError",
+        "SourceCoordinateError",
+    }
+)
 
 
 CSV_COLUMNS = [
@@ -92,6 +100,7 @@ CSV_COLUMNS = [
     "model_size_vram_bytes",
     "model_vram_fraction",
     "runtime_context_length",
+    "runtime_model_digest",
     "capacity_prompt_tokens",
     "capacity_effective_limit",
     "capacity_limit_source",
@@ -175,6 +184,7 @@ def _response_snapshot(run: ReviewRun) -> ResponseSnapshot:
         model_vram_fraction=run.model_vram_fraction,
         runtime_context_length=run.runtime_context_length,
         runtime_processor=run.runtime_processor,
+        runtime_model_digest=run.runtime_model_digest,
         placement_error=run.placement_error,
         capacity_prompt_tokens=run.capacity_prompt_tokens,
         capacity_effective_limit=run.capacity_effective_limit,
@@ -280,6 +290,9 @@ def _record_csv_row(record: RunRecord, manifest: RunManifest) -> dict[str, objec
         "runtime_context_length": (
             response.runtime_context_length if response else ""
         ),
+        "runtime_model_digest": (
+            response.runtime_model_digest if response else ""
+        ),
         "capacity_prompt_tokens": (
             response.capacity_prompt_tokens
             if response
@@ -324,6 +337,7 @@ def _checkpoint(store: RunArtifactStore, manifest: RunManifest) -> list[RunRecor
         for status in (
             "completed",
             "diagnostic",
+            "diagnostic_failure",
             "capacity_overflow",
             "warmup",
             "excluded",
@@ -356,6 +370,25 @@ def _validate_existing_record(
         raise ExperimentRunError(f"{task.task_id} does not match the manifest schedule")
 
 
+def _is_diagnostic_output_failure(
+    config,
+    task,
+    run: ReviewRun,
+    *,
+    expected_model_digest: str | None,
+) -> bool:
+    return (
+        config.allow_diagnostic_output_failures
+        and run.error_type in DIAGNOSTIC_OUTPUT_FAILURES
+        and task.kind == "measured"
+        and not task.score_prediction
+        and run.runtime_processor == "gpu"
+        and run.runtime_context_length == config.decoding.num_ctx
+        and run.runtime_model_digest == expected_model_digest
+        and run.placement_error is None
+    )
+
+
 def _summarize(
     manifest: RunManifest,
     records: list[RunRecord],
@@ -378,6 +411,9 @@ def _summarize(
         completed_measured_tasks=len(completed),
         warmup_tasks=sum(record.status == "warmup" for record in records),
         diagnostic_tasks=sum(record.status == "diagnostic" for record in records),
+        diagnostic_failure_tasks=sum(
+            record.status == "diagnostic_failure" for record in records
+        ),
         capacity_overflow_tasks=sum(
             record.status == "capacity_overflow" for record in records
         ),
@@ -542,6 +578,12 @@ def run_experiment(
                     and sample.length_band
                     in preflight.config.diagnostic_context_overflow_bands
                 )
+                is_diagnostic_failure = _is_diagnostic_output_failure(
+                    preflight.config,
+                    task,
+                    run,
+                    expected_model_digest=model_digest_by_slot[task.model_slot],
+                )
                 record = RunRecord(
                     schema_version="run-record-v1.0.0",
                     manifest_id=manifest.manifest_id,
@@ -549,7 +591,11 @@ def run_experiment(
                     status=(
                         "capacity_overflow"
                         if is_capacity_overflow
-                        else "failed"
+                        else (
+                            "diagnostic_failure"
+                            if is_diagnostic_failure
+                            else "failed"
+                        )
                     ),
                     task=task,
                     request=request,
@@ -569,10 +615,14 @@ def run_experiment(
                         (
                             f"capacity-overflow {run.prompt_tokens} tokens"
                             if is_capacity_overflow
-                            else f"failed {failure_type}"
+                            else (
+                                f"diagnostic-failure {failure_type}"
+                                if is_diagnostic_failure
+                                else f"failed {failure_type}"
+                            )
                         ),
                     )
-                if is_capacity_overflow:
+                if is_capacity_overflow or is_diagnostic_failure:
                     completed_since_checkpoint = 0
                     continue
                 if (

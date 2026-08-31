@@ -565,6 +565,18 @@
           "default": null,
           "title": "Runtime Context Length"
         },
+        "runtime_model_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runtime Model Digest"
+        },
         "runtime_processor": {
           "anyOf": [
             {
@@ -886,6 +898,7 @@
       "enum": [
         "completed",
         "diagnostic",
+        "diagnostic_failure",
         "capacity_overflow",
         "warmup",
         "excluded",

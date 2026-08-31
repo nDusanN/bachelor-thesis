@@ -290,6 +290,12 @@ before any scored inference. Online preflight for all three acquisitions must
 then reproduce the census identities, models, config/prompt hashes, and
 eligibility exclusions.
 
+A hardware-only response-present JSON/schema/completion/coordinate failure is
+preserved as `diagnostic_failure` when exact model/context/full-GPU placement is
+verified. It is valid placement/latency evidence and an explicit operational
+finding, never a valid review. Public smoke remains strict; transport,
+no-response, placement, digest, context, and scored failures still abort.
+
 The freeze workflow uses stable `freeze/current` smoke directories and derives
 recovery from their manifest/summary, the lock, Git, and the published bundle.
 Rerunning the same `--pull-models` command resumes an interrupted smoke, commits

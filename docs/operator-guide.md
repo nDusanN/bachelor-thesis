@@ -152,6 +152,13 @@ capacity evidence; short and medium probes must still succeed on GPU for all
 slots. This exception is limited to unscored measured smoke tasks in the
 declared long band.
 
+The hardware benchmark also preserves response-present JSON/schema/completion/
+coordinate failures as `diagnostic_failure` only when the response verifies the
+exact model, context, and full-GPU placement. Such a record remains an
+operational output-quality finding but supplies hardware placement/latency
+evidence. Public smoke remains schema-strict, and scored output failures remain
+failed tasks.
+
 The canonical census has 1,331 requests: 1,197 primary and 134 ablation.
 Stability reuses the hash-identical primary baseline facts for its frozen
 20-sample subset rather than making 60 redundant model calls. The census counts

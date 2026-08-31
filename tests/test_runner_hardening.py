@@ -15,6 +15,7 @@ from src.reviewer.artifacts import atomic_write_text
 from src.reviewer.experiment import (
     CONTINUABLE_TASK_FAILURES,
     ExperimentRunError,
+    _is_diagnostic_output_failure,
     run_experiment,
 )
 from src.reviewer.ollama_client import (
@@ -764,6 +765,12 @@ def test_hardware_smoke_records_soft_input_budget_capacity(
             response = super().chat_json(*args, **kwargs)
             if args[0] == "fake-one:latest" and "value_400 = 400" in args[2]:
                 return replace(response, prompt_eval_count=7_046)
+            if (
+                args[0] == "fake-three:latest"
+                and "value_9 = 9" in args[2]
+                and "value_10 = 10" not in args[2]
+            ):
+                return replace(response, content="{not-json")
             return response
 
     outcome = run_experiment(
@@ -773,7 +780,8 @@ def test_hardware_smoke_records_soft_input_budget_capacity(
     )
     assert outcome.summary is not None
     assert outcome.summary.failed_tasks == 0
-    assert outcome.summary.diagnostic_tasks == 8
+    assert outcome.summary.diagnostic_tasks == 7
+    assert outcome.summary.diagnostic_failure_tasks == 1
     assert outcome.summary.capacity_overflow_tasks == 1
     store = RunArtifactStore(tmp_path / "run")
     manifest = store.load_manifest()
@@ -781,14 +789,35 @@ def test_hardware_smoke_records_soft_input_budget_capacity(
         manifest,
         store.ordered_records(manifest),
     )
-    assert findings == [
+    assert [
+        finding
+        for finding in findings
+        if finding["finding_type"] == "capacity_overflow"
+    ] == [
         {
+            "finding_type": "capacity_overflow",
             "model_slot": "model_1",
             "sample_id": "calibration-long",
             "length_band": "long",
             "prompt_tokens": 7_046,
             "effective_limit": 6_656,
             "limit_source": "fixed_input_budget",
+        }
+    ]
+    assert [
+        finding
+        for finding in findings
+        if finding["finding_type"] == "diagnostic_failure"
+    ] == [
+        {
+            "finding_type": "diagnostic_failure",
+            "model_slot": "model_3",
+            "sample_id": "calibration-short",
+            "length_band": "short",
+            "failure_type": "JSONDecodeError",
+            "prompt_tokens": 10,
+            "completion_tokens": 5,
+            "latency_s": 0.1,
         }
     ]
 
@@ -819,6 +848,59 @@ def test_soft_input_budget_overflow_remains_fatal_for_scored_work():
     assert run.capacity_effective_limit == 6_656
     assert run.capacity_limit_source == "fixed_input_budget"
     assert "ContextBudgetError" not in CONTINUABLE_TASK_FAILURES
+
+
+def test_public_smoke_keeps_output_failures_strict(tmp_path: Path):
+    config = smoke_config(tmp_path)
+    with pytest.raises(ExperimentRunError, match="JSONDecodeError"):
+        run_experiment(
+            config,
+            client=FakeClient(responses=["{not-json"]),
+            allow_dirty=True,
+        )
+    record_path = next((tmp_path / "run/records").glob("*.json"))
+    record = json.loads(record_path.read_text(encoding="utf-8"))
+    assert record["status"] == "failed"
+    assert record["failure_type"] == "JSONDecodeError"
+
+
+def test_diagnostic_output_failure_guard_rejects_scored_transport_and_placement():
+    config = SimpleNamespace(
+        allow_diagnostic_output_failures=True,
+        decoding=SimpleNamespace(num_ctx=8_192),
+    )
+    task = SimpleNamespace(kind="measured", score_prediction=False)
+    run = SimpleNamespace(
+        error_type="JSONDecodeError",
+        runtime_processor="gpu",
+        runtime_context_length=8_192,
+        runtime_model_digest="digest",
+        placement_error=None,
+    )
+    assert _is_diagnostic_output_failure(
+        config,
+        task,
+        run,
+        expected_model_digest="digest",
+    )
+    for changed_task, changed_run, allowed in (
+        (SimpleNamespace(kind="measured", score_prediction=True), run, True),
+        (task, SimpleNamespace(**{**vars(run), "error_type": "OllamaTransportError"}), True),
+        (task, SimpleNamespace(**{**vars(run), "runtime_processor": None}), True),
+        (task, SimpleNamespace(**{**vars(run), "runtime_processor": "partial_gpu_cpu"}), True),
+        (task, SimpleNamespace(**{**vars(run), "runtime_model_digest": "wrong"}), True),
+        (task, run, False),
+    ):
+        candidate_config = SimpleNamespace(
+            allow_diagnostic_output_failures=allowed,
+            decoding=config.decoding,
+        )
+        assert not _is_diagnostic_output_failure(
+            candidate_config,
+            changed_task,
+            changed_run,
+            expected_model_digest="digest",
+        )
 
 
 def test_hardware_smoke_allows_long_exclusion_but_checks_warmup_gpu():

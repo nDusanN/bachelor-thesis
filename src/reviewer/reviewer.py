@@ -58,6 +58,7 @@ class ReviewRun:
     model_vram_fraction: float | None = None
     runtime_context_length: int | None = None
     runtime_processor: str | None = None
+    runtime_model_digest: str | None = None
     placement_error: str | None = None
     error_type: str | None = None
     error: str | None = None
@@ -190,6 +191,9 @@ def _response_run(
         ),
         runtime_processor=(
             response.placement.processor if response.placement is not None else None
+        ),
+        runtime_model_digest=(
+            response.placement.digest if response.placement is not None else None
         ),
         placement_error=response.placement_error,
         error_type=error_type,

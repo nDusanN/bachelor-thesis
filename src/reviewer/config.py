@@ -15,7 +15,7 @@ from .schemas.common import StrictModel
 from .schemas.reference import EvaluationScope
 
 
-EXPERIMENT_CONFIG_VERSION = "experiment-config-v1.4.0"
+EXPERIMENT_CONFIG_VERSION = "experiment-config-v1.5.0"
 EVALUATOR_VERSION = "deterministic-matcher-v1.0.0"
 EVALUATION_PROMPT_VERSION = "evaluation-review-v1.0.0"
 CALIBRATION_POOL_ID = "private-drive-calibration-15-v1"
@@ -142,7 +142,7 @@ class RunVariant(StrictModel):
 
 
 class ExperimentConfig(StrictModel):
-    schema_version: Literal["experiment-config-v1.4.0"]
+    schema_version: Literal["experiment-config-v1.5.0"]
     name: str = Field(min_length=2, pattern=r"^[a-z0-9][a-z0-9_-]*$")
     research_question: ResearchQuestion
     description: str = ""
@@ -170,6 +170,7 @@ class ExperimentConfig(StrictModel):
     diagnostic_context_overflow_bands: list[LengthBandName] = Field(
         default_factory=list
     )
+    allow_diagnostic_output_failures: bool = False
     variants: list[RunVariant] = Field(min_length=1)
 
     @property
@@ -219,6 +220,12 @@ class ExperimentConfig(StrictModel):
         ):
             raise ValueError(
                 "context-overflow capacity records are limited to unscored smoke"
+            )
+        if self.allow_diagnostic_output_failures and (
+            self.research_question != "SMOKE" or self.score_predictions
+        ):
+            raise ValueError(
+                "diagnostic output failures are limited to unscored smoke"
             )
         if len(self.diagnostic_context_overflow_bands) != len(
             set(self.diagnostic_context_overflow_bands)

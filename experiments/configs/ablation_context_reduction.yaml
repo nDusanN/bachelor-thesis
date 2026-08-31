@@ -1,4 +1,4 @@
-schema_version: experiment-config-v1.4.0
+schema_version: experiment-config-v1.5.0
 name: ablation_context_reduction
 research_question: ABLATION
 description: >
