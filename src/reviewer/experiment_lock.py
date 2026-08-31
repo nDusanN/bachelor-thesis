@@ -253,6 +253,11 @@ METHODOLOGY = {
             "Two consecutive identical probes must report the same full prompt "
             "token count before census acquisition continues."
         ),
+        "offline_preparation_environment": (
+            "Internal offline prompt preparation removes RunPod runtime identity "
+            "keys only; census Git, Ollama, and model facts are captured separately "
+            "from their authoritative live probes."
+        ),
         "observed_primary_aggregate": EXPECTED_PRIMARY_CENSUS_AGGREGATE,
         "observed_ablation_aggregate": EXPECTED_ABLATION_CENSUS_AGGREGATE,
         "eligibility": "prompt_tokens <= 6656",

@@ -13,6 +13,7 @@ from src.reviewer.preflight import (
     PreflightError,
     _context_exclusions,
     _validate_eligibility_coverage,
+    preflight_experiment,
 )
 from src.reviewer.reviewer import prepare_review
 from src.reviewer.schemas.census import (
@@ -26,7 +27,11 @@ from src.reviewer.token_census import (
     token_census_format_sha256,
     validate_census_models,
 )
-from src.reviewer.token_census_generation import generate_token_census
+from src.reviewer.token_census_generation import (
+    CENSUS_PREPARATION_RUNTIME_KEYS,
+    _preparation_environ,
+    generate_token_census,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +47,48 @@ MODEL_TAGS = {
     "model_2": "codellama:7b-instruct",
     "model_3": "llama3.1:8b",
 }
+
+
+def live_runpod_environment() -> dict[str, str]:
+    return {
+        "OLLAMA_MODEL_1": MODEL_TAGS["model_1"],
+        "OLLAMA_MODEL_2": MODEL_TAGS["model_2"],
+        "OLLAMA_MODEL_3": MODEL_TAGS["model_3"],
+        "CLOUD_PROVIDER": "runpod",
+        "CLOUD_REGION": "test-region",
+        "CLOUD_VM_SKU": "NVIDIA GeForce RTX 4090",
+        "CLOUD_PURCHASE_MODEL": "on-demand",
+        "RUNPOD_HOURLY_COST_USD": "0.74",
+        "RUNPOD_IMAGE_REF": "runpod/pytorch:test-pinned",
+        "RUNPOD_TEMPLATE_ID": "test-template",
+        "RUNPOD_NETWORK_VOLUME_ID": "test-volume",
+        "OLLAMA_INSTALLER_SHA256": "a" * 64,
+        "EXPERIMENT_ENVIRONMENT_ID": "test-runpod-runtime",
+        "PROMPT_CONFIG_TEST_INPUT": "retained",
+    }
+
+
+def test_census_prompt_preparation_sanitizes_only_runtime_identity() -> None:
+    environment = live_runpod_environment()
+    prepared = _preparation_environ(environment)
+    assert not CENSUS_PREPARATION_RUNTIME_KEYS & prepared.keys()
+    assert prepared["OLLAMA_MODEL_1"] == MODEL_TAGS["model_1"]
+    assert prepared["PROMPT_CONFIG_TEST_INPUT"] == "retained"
+
+    result = preflight_experiment(
+        ROOT / "experiments/configs/smoke.yaml",
+        online=False,
+        environ=prepared,
+    )
+    assert result.runtime.cloud_provider is None
+    assert result.runtime.execution_environment_id == "unlabeled-local"
+
+    with pytest.raises(ValidationError, match="GPU fingerprint"):
+        preflight_experiment(
+            ROOT / "experiments/configs/smoke.yaml",
+            online=False,
+            environ=environment,
+        )
 
 
 def census_models() -> list[TokenCensusModel]:
@@ -379,10 +426,16 @@ def test_census_generation_resumes_without_storing_prompt_content(
         "git_snapshot",
         lambda: SimpleNamespace(dirty=False, commit_sha="a" * 40),
     )
+    preparation_environments: list[dict[str, str]] = []
+
+    def fake_preflight(path, **kwargs):
+        preparation_environments.append(kwargs["environ"])
+        return fake_results[Path(path).resolve()]
+
     monkeypatch.setattr(
         token_census_generation,
         "preflight_experiment",
-        lambda path, **_kwargs: fake_results[Path(path).resolve()],
+        fake_preflight,
     )
 
     class FakeCensusClient:
@@ -401,7 +454,17 @@ def test_census_generation_resumes_without_storing_prompt_content(
             return "0.33.2"
 
         def inspect_model(self, tag):
-            slot = next(slot for slot, value in MODEL_TAGS.items() if value == tag)
+            slot = next(
+                (
+                    slot_name
+                    for slot_name, value in MODEL_TAGS.items()
+                    if value == tag
+                ),
+                None,
+            )
+            if tag == "qwen2.5-coder:7b-alternate":
+                slot = "model_1"
+            assert slot is not None
             return OllamaModel(
                 name=tag,
                 digest=f"digest-{slot}",
@@ -422,11 +485,7 @@ def test_census_generation_resumes_without_storing_prompt_content(
 
     output = tmp_path / "census.json"
     progress = tmp_path / "progress.json"
-    environment = {
-        "OLLAMA_MODEL_1": MODEL_TAGS["model_1"],
-        "OLLAMA_MODEL_2": MODEL_TAGS["model_2"],
-        "OLLAMA_MODEL_3": MODEL_TAGS["model_3"],
-    }
+    environment = live_runpod_environment()
     with pytest.raises(ValueError, match="cache-sensitive"):
         generate_token_census(
             tmp_path / "unstable.json",
@@ -458,3 +517,31 @@ def test_census_generation_resumes_without_storing_prompt_content(
     raw_output = output.read_text(encoding="utf-8")
     assert "secret_source_value" not in raw_output
     assert all("system" not in entry for entry in json.loads(raw_output)["entries"])
+    assert all(
+        not CENSUS_PREPARATION_RUNTIME_KEYS & prepared_environment.keys()
+        for prepared_environment in preparation_environments
+    )
+    assert all(
+        prepared_environment["OLLAMA_MODEL_1"] == MODEL_TAGS["model_1"]
+        and prepared_environment["PROMPT_CONFIG_TEST_INPUT"] == "retained"
+        for prepared_environment in preparation_environments
+    )
+    assert "test-runpod-runtime" not in raw_output
+    assert "test-volume" not in raw_output
+
+    alternate_environment = dict(environment)
+    alternate_environment["OLLAMA_MODEL_1"] = "qwen2.5-coder:7b-alternate"
+    alternate = generate_token_census(
+        tmp_path / "alternate-census.json",
+        tmp_path / "alternate-progress.json",
+        client=FakeCensusClient(),
+        environ=alternate_environment,
+    )
+    assert next(
+        model for model in alternate.models if model.slot == "model_1"
+    ).tag == "qwen2.5-coder:7b-alternate"
+    assert {
+        entry.model_tag
+        for entry in alternate.entries
+        if entry.model_slot == "model_1"
+    } == {"qwen2.5-coder:7b-alternate"}

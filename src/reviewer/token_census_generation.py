@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -31,6 +32,31 @@ from .token_census import (
     _sha256_canonical,
     token_census_format_sha256,
 )
+
+CENSUS_PREPARATION_RUNTIME_KEYS = frozenset(
+    {
+        "CLOUD_PROVIDER",
+        "CLOUD_REGION",
+        "CLOUD_VM_SKU",
+        "CLOUD_PURCHASE_MODEL",
+        "RUNPOD_HOURLY_COST_USD",
+        "RUNPOD_IMAGE_REF",
+        "RUNPOD_TEMPLATE_ID",
+        "RUNPOD_NETWORK_VOLUME_ID",
+        "OLLAMA_INSTALLER_SHA256",
+        "EXPERIMENT_ENVIRONMENT_ID",
+    }
+)
+
+
+def _preparation_environ(environment: Mapping[str, str]) -> dict[str, str]:
+    """Remove runtime identity only from deterministic offline prompt preparation."""
+
+    return {
+        key: value
+        for key, value in environment.items()
+        if key not in CENSUS_PREPARATION_RUNTIME_KEYS
+    }
 
 
 def _progress_metadata(
@@ -106,12 +132,13 @@ def generate_token_census(
         raise ValueError("token census requires a clean committed worktree")
     active_client = client or OllamaClient()
     ollama_version = active_client.version()
+    preparation_environment = _preparation_environ(environment)
 
     preflights = [
         preflight_experiment(
             REPOSITORY_ROOT / config_path,
             online=False,
-            environ=dict(environment),
+            environ=dict(preparation_environment),
         )
         for config_path in TOKEN_CENSUS_CONFIG_PATHS
     ]
