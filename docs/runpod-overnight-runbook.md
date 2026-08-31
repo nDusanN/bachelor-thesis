@@ -334,6 +334,27 @@ mv -- /workspace/runpod-state/freeze/current/token-census-progress.json \
   "/workspace/runpod-state/freeze/current/token-census-progress.stale-$(date -u +%Y%m%dT%H%M%SZ).json"
 ```
 
+If a completed pre-freeze census came from code that counted blank placeholders
+for character-excluded requests, preserve both that unscored census and its
+freeze state, then start from an empty `current` directory on the newly
+integrated commit:
+
+```bash
+stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p /workspace/runpod-state/freeze/archived
+mv -- data/dataset/token_census/token-census-v1.json \
+  "/workspace/runpod-state/freeze/archived/token-census.blank-placeholder-${stamp}.json"
+mv -- /workspace/runpod-state/freeze/current \
+  "/workspace/runpod-state/freeze/archived/current.blank-placeholder-${stamp}"
+mkdir -p /workspace/runpod-state/freeze/current
+sync
+bash scripts/runpod/preflight_and_freeze.sh --pull-models
+```
+
+Do not use `--resume` or merge the old census entries across the source-commit
+boundary. Models, private inputs, and `.venv` remain outside the archived freeze
+directory.
+
 Fetch and verify the exact frozen commit before launching acquisition:
 
 ```bash

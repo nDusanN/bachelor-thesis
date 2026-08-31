@@ -109,6 +109,11 @@ mistaken for model-specific token evidence. Two identical probes must report
 the same count before acquisition continues, making cache-sensitive usage
 metrics a fail-closed error.
 
+Pre-excluded requests retain their complete preprocessed/rendered prompt solely
+for identity and diagnostic counting. They are not sent during scored
+acquisition. The census refuses blank placeholders and verifies that stored
+system/user hashes and sizes match the exact strings submitted to Ollama.
+
 The approved pre-results primary diagnostic counted 1,197 unique requests:
 1,081 eligible and 116 excluded. Token min/p50/p90/max was
 1,045/3,712/6,617.8/9,340, with no probe overflow or error at 16,384. Eligible

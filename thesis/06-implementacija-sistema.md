@@ -301,6 +301,12 @@ hash-eve, token count, probe-overflow indikator i eligibility. Dva uzastopna
 identična probe-a moraju dati isti count da bi cache-sensitive metrika pala
 zatvoreno.
 
+I zahtev koji je unapred isključen coarse character pravilom zadržava puni
+preprocess-ovan i renderovan prompt za census identitet i brojanje. Scored
+raspored ga i dalje ne šalje modelu. Generator pre poziva odbija prazan prompt
+ili neslaganje stvarnog sadržaja sa system/user hash-evima i veličinama u
+`RequestSnapshot`-u.
+
 Preflight zatim zahteva isti census SHA, config/request/prompt hash, model
 tag/digest/kvantizaciju/context i Ollama verziju. Zahtevi iznad 6.656 tokena
 postaju manifestom označeni `excluded` pre poziva modela. Primarni kontrasti

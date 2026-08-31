@@ -286,6 +286,12 @@ u primarnoj matrici po uslovu, uz presek za svaki kontrast, a u stability i
 ablacionom run-u upareno kroz sve varijante. Isključenje je planirana
 dispozicija, ne neuspešan zadatak, i coverage se posebno izveštava.
 
+Grubo isključenje po broju karaktera ne menja census ulaz u prazan placeholder.
+Svaki izabrani zahtev najpre se potpuno preprocess-uje i renderuje istim prompt
+builder-om; zatim ostaje označen kao isključen i ne šalje se u scored
+akviziciji, dok census broji upravo taj puni prompt i verifikuje njegove
+system/user hash-eve.
+
 Pre-results census primarne matrice obuhvatio je 1.197 jedinstvenih zahteva:
 1.081 je eligible, a 116 isključeno. Min/p50/p90/max iznosili su
 1.045/3.712/6.617,8/9.340 tokena, bez overflow-a ili greške na privremenom

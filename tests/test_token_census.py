@@ -1,13 +1,15 @@
 from __future__ import annotations
 
+import hashlib
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
-from src.reviewer.config import load_experiment_config
+from src.reviewer.config import ContextPolicy, load_experiment_config
 from src.reviewer.ollama_client import OllamaModel
 from src.reviewer.preflight import (
     PreflightError,
@@ -15,6 +17,8 @@ from src.reviewer.preflight import (
     _validate_eligibility_coverage,
     preflight_experiment,
 )
+from src.reviewer.preprocessing import preprocess_code
+from src.reviewer.prompting import PROMPT_BUILDERS
 from src.reviewer.reviewer import prepare_review
 from src.reviewer.schemas.census import (
     TokenCensus,
@@ -23,6 +27,7 @@ from src.reviewer.schemas.census import (
 )
 from src.reviewer.schemas.run import ModelSnapshot, RequestSnapshot
 from src.reviewer.token_census import (
+    _expected_request,
     census_exclusions,
     token_census_format_sha256,
     validate_census_models,
@@ -88,6 +93,101 @@ def test_census_prompt_preparation_sanitizes_only_runtime_identity() -> None:
             ROOT / "experiments/configs/smoke.yaml",
             online=False,
             environ=environment,
+        )
+
+
+@pytest.mark.parametrize("preprocess", ["raw", "context_reduction"])
+def test_preexcluded_census_requests_keep_exact_full_prompt(
+    preprocess: str,
+) -> None:
+    code = (
+        "def retained():\n"
+        "    return 1\n"
+        + "".join(
+            f"temporary_value_{index} = '{'x' * 40}'\n"
+            for index in range(40)
+        )
+    )
+    preprocessed = preprocess_code(preprocess, code)
+    prepared = prepare_review(
+        code,
+        preprocess=preprocess,
+        prompt="zero_shot",
+        context_policy=ContextPolicy(
+            max_source_chars=1_000,
+            max_prompt_chars=90_000,
+        ),
+        preprocessed=preprocessed,
+    )
+    direct_system, direct_user = PROMPT_BUILDERS["zero_shot"](
+        preprocessed.text
+    )
+    assert prepared.excluded
+    assert prepared.exclusion_reason is not None
+    assert prepared.exclusion_reason.startswith("source has ")
+    assert prepared.system == direct_system
+    assert prepared.user == direct_user
+    assert prepared.system
+    assert prepared.user
+    assert prepared.system_sha256 == hashlib.sha256(
+        direct_system.encode("utf-8")
+    ).hexdigest()
+    assert prepared.user_sha256 == hashlib.sha256(
+        direct_user.encode("utf-8")
+    ).hexdigest()
+
+    request = request_snapshot(
+        "REQ-0000000000000001",
+        "oversized-sample",
+        "model_1_full",
+        prepared,
+    ).model_copy(
+        update={
+            "directly_excluded": True,
+            "direct_exclusion_reason": prepared.exclusion_reason,
+        }
+    )
+    expected = _expected_request(
+        experiment="ablation_context_reduction",
+        config_sha256="a" * 64,
+        variant=SimpleNamespace(model_slot="model_1"),
+        request=request,
+        prepared=prepared,
+        model_tag=MODEL_TAGS["model_1"],
+    )
+    assert expected["system"] == direct_system
+    assert expected["user"] == direct_user
+    assert expected["system_prompt_sha256"] == prepared.system_sha256
+    assert expected["user_prompt_sha256"] == prepared.user_sha256
+
+    with pytest.raises(ValueError, match="prompt identity differs"):
+        _expected_request(
+            experiment="ablation_context_reduction",
+            config_sha256="a" * 64,
+            variant=SimpleNamespace(model_slot="model_1"),
+            request=request.model_copy(
+                update={"user_prompt_sha256": "0" * 64}
+            ),
+            prepared=prepared,
+            model_tag=MODEL_TAGS["model_1"],
+        )
+    blank = replace(
+        prepared,
+        system="",
+        user="",
+        system_sha256=hashlib.sha256(b"").hexdigest(),
+        user_sha256=hashlib.sha256(b"").hexdigest(),
+        prompt_char_count=0,
+        prompt_byte_count=0,
+    )
+    with pytest.raises(ValueError, match="blank rendered prompt"):
+        _expected_request(
+            experiment="ablation_context_reduction",
+            config_sha256="a" * 64,
+            variant=SimpleNamespace(model_slot="model_1"),
+            request=request,
+            prepared=blank,
+            model_tag=MODEL_TAGS["model_1"],
         )
 
 
@@ -397,11 +497,20 @@ def test_census_generation_resumes_without_storing_prompt_content(
 ):
     from src.reviewer import token_census_generation
 
+    source = "secret_source_value = 1\n" + "".join(
+        f"value_{index} = '{'x' * 40}'\n" for index in range(40)
+    )
     prepared = prepare_review(
-        "secret_source_value = 1\n",
+        source,
         preprocess="raw",
         prompt="zero_shot",
+        context_policy=ContextPolicy(
+            max_source_chars=1_000,
+            max_prompt_chars=90_000,
+        ),
     )
+    assert prepared.excluded
+    assert prepared.system and prepared.user
     configs = {
         name: load_experiment_config(path)
         for name, path in CONFIG_PATHS.items()
@@ -449,6 +558,7 @@ def test_census_generation_resumes_without_storing_prompt_content(
             self.fail_after = fail_after
             self.unstable_counts = unstable_counts
             self.probe_contexts: list[int] = []
+            self.prompts: list[tuple[str, str]] = []
 
         def version(self):
             return "0.33.2"
@@ -478,6 +588,9 @@ def test_census_generation_resumes_without_storing_prompt_content(
 
         def count_prompt_tokens(self, *_args, **kwargs):
             self.calls += 1
+            assert _args[1].strip()
+            assert _args[2].strip()
+            self.prompts.append((_args[1], _args[2]))
             self.probe_contexts.append(kwargs["probe_context_length"])
             if self.fail_after is not None and self.calls > self.fail_after:
                 raise RuntimeError("interrupted")
@@ -513,6 +626,7 @@ def test_census_generation_resumes_without_storing_prompt_content(
     )
     assert len(census.entries) == 2
     assert set(resumed_client.probe_contexts) == {16_384, 32_768}
+    assert set(resumed_client.prompts) == {(prepared.system, prepared.user)}
     assert not progress.exists()
     raw_output = output.read_text(encoding="utf-8")
     assert "secret_source_value" not in raw_output

@@ -92,7 +92,8 @@ finalizacije lock-a.
 4. Pokreni/resume token census za primary i ablation; stability mora
    hash-identično koristiti primary baseline činjenice. Potvrdi da artefakt nema
    kod/prompt/output, da je `truncate=false`, probe 16384/1 odnosno 32768/1,
-   finalni budget 6656 i da coverage odgovara odobrenim agregatima.
+   finalni budget 6656, da pre-excluded zahtevi imaju hash punog (ne praznog)
+   renderovanog prompta i da coverage odgovara odobrenim agregatima.
 5. Commit-uj sav kod i konfiguracije. `git status --short` mora biti prazan.
 6. Finalizuj lock:
 

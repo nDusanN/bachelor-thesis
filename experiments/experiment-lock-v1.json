@@ -188,7 +188,7 @@
     {
       "name": "review_runner",
       "path": "src/reviewer/reviewer.py",
-      "sha256": "2c76d73782edd1fcae4a6205fd0500a9d799b54618aa3949d8bca606cac2386d",
+      "sha256": "bf6b9639522d3a58ed1b6de8c5daa756982534078429cbcaa05c119419c6f3fd",
       "purpose": "prompt budget and prediction validation"
     },
     {
@@ -206,7 +206,7 @@
     {
       "name": "token_census_implementation",
       "path": "src/reviewer/token_census.py",
-      "sha256": "c6a5791be975cfaac0f91e67ede00920fafa08e06fa95696ec82fa209b018b7d",
+      "sha256": "78b358c3069dedc2ecadd620aa7fdadd3ba20376071f005d2ad1648151710821",
       "purpose": "model-specific prompt token census"
     },
     {
@@ -224,7 +224,7 @@
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "ec824245987047e23927c91c35839e8f14a3ff415fde074ea4a382a86f0aa1cc",
+      "sha256": "2a78ed98e2e58779054c00823ff420455aeddac0acdd2cfac706d4650f27bbe1",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -314,7 +314,7 @@
     {
       "name": "evaluation_protocol",
       "path": "docs/methodology/evaluation.md",
-      "sha256": "b74907d8953aa3d3b208a13a1a6cda13b0399cf78c6e1e214114095cc57636ae",
+      "sha256": "3c119830ef41d47f46ff1a0983968a3005181b9f8d831470448f915a1337f93e",
       "purpose": "human-readable frozen evaluation protocol"
     },
     {
@@ -416,7 +416,7 @@
     {
       "name": "runpod_runbook",
       "path": "docs/runpod-overnight-runbook.md",
-      "sha256": "c048c09faf320ae615ead2d599dec74d5404b174613947a578a313dc1c3bb522",
+      "sha256": "ca319dd464412970db6dfa8de95e98235b723071fa47522a1353376d184b16ef",
       "purpose": "production transfer and overnight operations"
     }
   ],
@@ -569,6 +569,7 @@
       "schema_version": "token-census-v1.0.0",
       "path": "data/dataset/token_census/token-census-v1.json",
       "content_policy": "Store only request/sample/condition/model identities, prompt hashes, token counts, probe-overflow facts, and eligibility; never source, prompt text, or output.",
+      "counted_prompt_policy": "Count the exact fully rendered prompt for every selected request, including requests already excluded by coarse character policy; blank placeholders and prompt-identity drift are forbidden.",
       "probe_context_lengths": {
         "primary_matrix": 16384,
         "ablation_context_reduction": 32768

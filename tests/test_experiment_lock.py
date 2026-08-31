@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 
 import pytest
@@ -7,6 +8,7 @@ from pydantic import ValidationError
 
 from src.reviewer.experiment_lock import (
     _census_preparation_preflights,
+    _validate_approved_census_aggregates,
     create_lock_template,
     load_experiment_lock,
     verify_experiment_lock,
@@ -14,6 +16,10 @@ from src.reviewer.experiment_lock import (
 from src.reviewer.experiment import CONTINUABLE_TASK_FAILURES
 from src.reviewer.schemas.lock import ExperimentLock
 from src.reviewer.preflight import preflight_experiment
+from src.reviewer.token_census import (
+    EXPECTED_ABLATION_CENSUS_AGGREGATE,
+    EXPECTED_PRIMARY_CENSUS_AGGREGATE,
+)
 from src.reviewer.token_census_generation import (
     CENSUS_PREPARATION_RUNTIME_KEYS,
 )
@@ -58,6 +64,21 @@ def test_lock_census_aggregate_preflights_strip_only_runtime_identity(
         and value["PROMPT_CONFIG_TEST_INPUT"] == "retained"
         for value in observed
     )
+
+
+def test_finalizer_accepts_only_approved_census_aggregates():
+    primary = copy.deepcopy(EXPECTED_PRIMARY_CENSUS_AGGREGATE)
+    ablation = copy.deepcopy(EXPECTED_ABLATION_CENSUS_AGGREGATE)
+    _validate_approved_census_aggregates(primary, ablation)
+
+    primary["eligible"] += 1
+    with pytest.raises(ValueError, match="primary aggregate"):
+        _validate_approved_census_aggregates(primary, ablation)
+
+    primary = copy.deepcopy(EXPECTED_PRIMARY_CENSUS_AGGREGATE)
+    ablation["by_variant"]["model_1_full"]["eligible"] += 1
+    with pytest.raises(ValueError, match="ablation aggregate"):
+        _validate_approved_census_aggregates(primary, ablation)
 
 
 def test_committed_lock_template_verifies_static_methodology():

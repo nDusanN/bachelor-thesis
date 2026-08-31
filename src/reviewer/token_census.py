@@ -285,6 +285,28 @@ def _expected_request(
     prepared: PreparedReview,
     model_tag: str,
 ) -> dict[str, Any]:
+    if not prepared.system.strip() or not prepared.user.strip():
+        raise ValueError(
+            f"token census request {request.request_id} has a blank rendered prompt"
+        )
+    system_sha256 = hashlib.sha256(prepared.system.encode("utf-8")).hexdigest()
+    user_sha256 = hashlib.sha256(prepared.user.encode("utf-8")).hexdigest()
+    prompt_char_count = len(prepared.system) + len(prepared.user)
+    prompt_byte_count = len(prepared.system.encode("utf-8")) + len(
+        prepared.user.encode("utf-8")
+    )
+    if (
+        prepared.system_sha256 != system_sha256
+        or prepared.user_sha256 != user_sha256
+        or request.system_prompt_sha256 != system_sha256
+        or request.user_prompt_sha256 != user_sha256
+        or request.prompt_char_count != prompt_char_count
+        or request.prompt_byte_count != prompt_byte_count
+    ):
+        raise ValueError(
+            f"token census request {request.request_id} prompt identity differs "
+            "from rendered content"
+        )
     return {
         "experiment": experiment,
         "config_source_sha256": config_sha256,

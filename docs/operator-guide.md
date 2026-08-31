@@ -167,6 +167,13 @@ contains complete token facts rather than treating the character proxy as
 tokenizer evidence. Before bulk acquisition, two consecutive identical probes
 must report the same count; a cache-sensitive `prompt_eval_count` aborts.
 
+Character-policy exclusion never replaces a census prompt with an empty
+placeholder. Every selected request is preprocessed and fully rendered through
+the same prompt builder before exclusion is recorded; excluded tasks remain
+unsent during scored acquisition, but their census hashes and token facts refer
+to that exact full prompt. Blank or hash-inconsistent census prompts fail before
+an Ollama request.
+
 The approved pre-results primary census contains 1,197 unique requests: 1,081
 eligible and 116 excluded, with 1,045/3,712/6,617.8/9,340 token
 min/p50/p90/max and no 16,384-context probe overflow or error. Eligible counts

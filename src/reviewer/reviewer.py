@@ -92,17 +92,16 @@ def prepare_review(
 ) -> PreparedReview:
     policy = context_policy or ContextPolicy()
     prepared_code = preprocessed or preprocess_code(preprocess, code)
+    builder = PROMPT_BUILDERS.get(prompt)
+    if builder is None:
+        raise ValueError(f"unknown prompt builder: {prompt!r}")
+    system, user = builder(prepared_code.text)
     if prepared_code.source_char_count > policy.max_source_chars:
         reason = (
             f"source has {prepared_code.source_char_count} characters; "
             f"limit is {policy.max_source_chars}"
         )
-        system, user = "", ""
     else:
-        builder = PROMPT_BUILDERS.get(prompt)
-        if builder is None:
-            raise ValueError(f"unknown prompt builder: {prompt!r}")
-        system, user = builder(prepared_code.text)
         reason = None
     prompt_chars = len(system) + len(user)
     if reason is None and prompt_chars > policy.max_prompt_chars:

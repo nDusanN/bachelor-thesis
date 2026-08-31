@@ -154,6 +154,82 @@ def _census_preparation_preflights(
         for config_path in TOKEN_CENSUS_SCORED_CONFIG_PATHS
     }
 
+
+def _validate_approved_census_aggregates(
+    observed_primary: dict[str, object],
+    observed_ablation: dict[str, object],
+) -> None:
+    primary_gate_fields = (
+        "total_entries",
+        "eligible",
+        "excluded",
+        "probe_context_overflow_count",
+        "by_condition",
+        "eligible_by_cell",
+        "common_intersections",
+        "excluded_length_bands",
+        "short_sample_count",
+        "all_short_cells_eligible",
+    )
+    primary_slots = observed_primary.get("by_slot")
+    expected_primary_slots = EXPECTED_PRIMARY_CENSUS_AGGREGATE["by_slot"]
+    if not isinstance(primary_slots, dict) or {
+        slot: {
+            key: values.get(key) for key in ("eligible", "excluded")
+        }
+        for slot, values in primary_slots.items()
+        if isinstance(values, dict)
+    } != {
+        slot: {
+            key: values[key] for key in ("eligible", "excluded")
+        }
+        for slot, values in expected_primary_slots.items()
+    } or {
+        key: observed_primary.get(key) for key in primary_gate_fields
+    } != {
+        key: EXPECTED_PRIMARY_CENSUS_AGGREGATE[key]
+        for key in primary_gate_fields
+    }:
+        raise ValueError(
+            "token census primary aggregate differs from the approved "
+            "pre-freeze diagnostic"
+        )
+
+    ablation_gate_fields = (
+        "total_entries",
+        "eligible",
+        "excluded",
+        "probe_context_overflow_count",
+        "paired_intersection",
+        "reduction_coverage_gain",
+    )
+    ablation_variants = observed_ablation.get("by_variant")
+    expected_ablation_variants = EXPECTED_ABLATION_CENSUS_AGGREGATE[
+        "by_variant"
+    ]
+    if not isinstance(ablation_variants, dict) or {
+        variant: {
+            key: values.get(key) for key in ("eligible", "excluded")
+        }
+        for variant, values in ablation_variants.items()
+        if isinstance(values, dict)
+    } != {
+        variant: {
+            key: values[key] for key in ("eligible", "excluded")
+        }
+        for variant, values in expected_ablation_variants.items()
+    } or {
+        key: observed_ablation.get(key) for key in ablation_gate_fields
+    } != {
+        key: EXPECTED_ABLATION_CENSUS_AGGREGATE[key]
+        for key in ablation_gate_fields
+    }:
+        raise ValueError(
+            "token census ablation aggregate differs from the approved "
+            "pre-freeze diagnostic"
+        )
+
+
 METHODOLOGY = {
     "condition_matrix": {
         "PRIMARY": {
@@ -257,6 +333,11 @@ METHODOLOGY = {
             "Store only request/sample/condition/model identities, prompt hashes, "
             "token counts, probe-overflow facts, and eligibility; never source, "
             "prompt text, or output."
+        ),
+        "counted_prompt_policy": (
+            "Count the exact fully rendered prompt for every selected request, "
+            "including requests already excluded by coarse character policy; "
+            "blank placeholders and prompt-identity drift are forbidden."
         ),
         "probe_context_lengths": {
             "primary_matrix": 16384,
@@ -754,40 +835,6 @@ def finalize_experiment_lock(
             for sample in primary_preflight.selected_samples
         },
     )
-    primary_gate_fields = (
-        "total_entries",
-        "eligible",
-        "excluded",
-        "probe_context_overflow_count",
-        "by_condition",
-        "eligible_by_cell",
-        "common_intersections",
-        "excluded_length_bands",
-        "short_sample_count",
-        "all_short_cells_eligible",
-    )
-    if {
-        key: observed_primary[key] for key in primary_gate_fields
-    } != {
-        key: EXPECTED_PRIMARY_CENSUS_AGGREGATE[key]
-        for key in primary_gate_fields
-    } or {
-        slot: {
-            key: values[key] for key in ("eligible", "excluded")
-        }
-        for slot, values in observed_primary["by_slot"].items()
-    } != {
-        slot: {
-            key: values[key] for key in ("eligible", "excluded")
-        }
-        for slot, values in EXPECTED_PRIMARY_CENSUS_AGGREGATE[
-            "by_slot"
-        ].items()
-    }:
-        raise ValueError(
-            "token census primary aggregate differs from the approved "
-            "pre-freeze diagnostic"
-        )
     primary_effective = {
         variant.name: sum(
             (variant.name, sample.sample_id)
@@ -803,36 +850,10 @@ def finalize_experiment_lock(
             "effective primary context exclusions differ from the approved census"
         )
     observed_ablation = ablation_census_aggregate(census)
-    ablation_gate_fields = (
-        "total_entries",
-        "eligible",
-        "excluded",
-        "probe_context_overflow_count",
-        "paired_intersection",
-        "reduction_coverage_gain",
+    _validate_approved_census_aggregates(
+        observed_primary,
+        observed_ablation,
     )
-    if {
-        key: observed_ablation[key] for key in ablation_gate_fields
-    } != {
-        key: EXPECTED_ABLATION_CENSUS_AGGREGATE[key]
-        for key in ablation_gate_fields
-    } or {
-        variant: {
-            key: values[key] for key in ("eligible", "excluded")
-        }
-        for variant, values in observed_ablation["by_variant"].items()
-    } != {
-        variant: {
-            key: values[key] for key in ("eligible", "excluded")
-        }
-        for variant, values in EXPECTED_ABLATION_CENSUS_AGGREGATE[
-            "by_variant"
-        ].items()
-    }:
-        raise ValueError(
-            "token census ablation aggregate differs from the approved "
-            "pre-freeze diagnostic"
-        )
     ablation_preflight = scored_preflights[TOKEN_CENSUS_SCORED_CONFIG_PATHS[2]]
     ablation_effective = {
         variant.name: sum(
