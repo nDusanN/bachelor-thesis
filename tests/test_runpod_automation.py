@@ -1494,3 +1494,95 @@ def test_freeze_recovery_survives_every_durable_boundary(tmp_path: Path):
     )
     assert bundle_hash.read_text(encoding="utf-8") == first_hash
     assert commit_path.read_text(encoding="utf-8").strip() == commit
+
+
+def test_freeze_retry_archives_only_stale_failed_smoke(tmp_path: Path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", "-b", "runpod-source"], cwd=repo, check=True)
+    source = repo / "source.txt"
+    source.write_text("old\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@localhost",
+            "commit",
+            "-q",
+            "-m",
+            "old",
+        ],
+        cwd=repo,
+        check=True,
+    )
+    old_commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    failed = tmp_path / "freeze/current/calibration-hardware-smoke"
+    failed.mkdir(parents=True)
+    (failed / "manifest.json").write_text(
+        json.dumps({"git": {"commit_sha": old_commit}}),
+        encoding="utf-8",
+    )
+    (failed / "records").mkdir()
+    (failed / "records/failed.json").write_text("preserved\n", encoding="utf-8")
+
+    source.write_text("new\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@localhost",
+            "commit",
+            "-q",
+            "-m",
+            "new",
+        ],
+        cwd=repo,
+        check=True,
+    )
+    assert (
+        freeze_recovery.run_mode(
+            failed,
+            retry_failed=True,
+            repo=repo,
+        )
+        == "archive-new"
+    )
+    archived = freeze_recovery.archive_smoke_run(
+        failed,
+        tmp_path / "freeze/archived",
+    )
+    assert not failed.exists()
+    assert (archived / "records/failed.json").read_text(encoding="utf-8") == (
+        "preserved\n"
+    )
+
+    public = tmp_path / "freeze/current/public-smoke"
+    public.mkdir(parents=True)
+    (public / "manifest.json").write_text(
+        json.dumps({"git": {"commit_sha": old_commit}}),
+        encoding="utf-8",
+    )
+    (public / "summary.json").write_text(
+        '{"failed_tasks": 0}\n',
+        encoding="utf-8",
+    )
+    assert (
+        freeze_recovery.run_mode(
+            public,
+            retry_failed=True,
+            repo=repo,
+        )
+        == "complete"
+    )

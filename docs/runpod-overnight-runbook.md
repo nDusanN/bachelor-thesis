@@ -308,8 +308,10 @@ hardware smoke explicitly:
 bash scripts/runpod/preflight_and_freeze.sh --pull-models --retry-failed
 ```
 
-The completed public smoke is reused. The failed hardware attempt is archived
-before retry; this flag never makes scored `ContextBudgetError` continuable.
+The completed public smoke is reused. An incompatible old-commit hardware run
+is atomically archived before a clean retry; a same-commit failed attempt uses
+the normal preserved-attempt retry path. This flag never makes scored
+`ContextBudgetError` continuable.
 
 If census resume reports a metadata mismatch after a deliberate code/config or
 model change, preserve the named stale checkpoint before restarting the new

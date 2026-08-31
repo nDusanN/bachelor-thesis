@@ -362,13 +362,13 @@
     {
       "name": "runpod_freeze",
       "path": "scripts/runpod/preflight_and_freeze.sh",
-      "sha256": "e2396c657cee8cc672a1dd0dd1c03779d56425a5e3b2d5b723779d8903f8a9ab",
+      "sha256": "2662993221e0a3afa880043104f07c614854168313fd570e942be56328d3ba23",
       "purpose": "model pull, smoke, and lock finalization"
     },
     {
       "name": "runpod_freeze_recovery",
       "path": "scripts/runpod/freeze_recovery.py",
-      "sha256": "22bf04acc1e96d2ae8d50d2824bd5602432c3e3fadb29df7655ca5d832cd96f4",
+      "sha256": "5fcc5008bf8381c5a32ce048bf4160de609bd944a34b146c5b7dff99d265299e",
       "purpose": "interruption-safe lock and bundle recovery"
     },
     {
@@ -416,7 +416,7 @@
     {
       "name": "runpod_runbook",
       "path": "docs/runpod-overnight-runbook.md",
-      "sha256": "f98af54e9b6e46b9e5e85ae76c844a765fb6a0520a7bfa15501d05011b83180c",
+      "sha256": "ca70d35bedb918ce0aaca6267c904696db9a3fda55ec2357cf549458aa531976",
       "purpose": "production transfer and overnight operations"
     }
   ],

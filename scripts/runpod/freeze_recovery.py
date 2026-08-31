@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -109,8 +110,36 @@ def inspect_lock_state(repo: Path, lock_path: Path) -> str:
     return "frozen-committed"
 
 
-def run_mode(run_dir: Path, *, retry_failed: bool = False) -> str:
-    """Return new, resume, or complete for one durable smoke directory."""
+def _manifest_source_commit(manifest: Path) -> str:
+    try:
+        value = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ValueError(f"smoke manifest is unreadable: {manifest}") from error
+    commit = (
+        value.get("git", {}).get("commit_sha")
+        if isinstance(value, dict) and isinstance(value.get("git"), dict)
+        else None
+    )
+    if not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40,64}", commit):
+        raise ValueError(f"smoke manifest lacks a valid Git commit: {manifest}")
+    return commit
+
+
+def _sync_directory(path: Path) -> None:
+    descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def run_mode(
+    run_dir: Path,
+    *,
+    retry_failed: bool = False,
+    repo: Path | None = None,
+) -> str:
+    """Return new, resume, archive-new, or complete for a smoke directory."""
 
     if not run_dir.exists():
         return "new"
@@ -139,8 +168,32 @@ def run_mode(run_dir: Path, *, retry_failed: bool = False) -> str:
             raise ValueError(
                 f"smoke summary lacks a valid failed_tasks count: {summary}"
             )
-        return "resume" if failed_tasks else "complete"
+        if not failed_tasks:
+            return "complete"
+    if retry_failed and repo is not None:
+        source_commit = _manifest_source_commit(manifest)
+        current_commit = _run(["git", "rev-parse", "HEAD"], cwd=repo).stdout.strip()
+        if source_commit != current_commit:
+            return "archive-new"
     return "resume"
+
+
+def archive_smoke_run(run_dir: Path, archive_root: Path) -> Path:
+    """Atomically preserve an incompatible smoke run before a clean retry."""
+
+    if not run_dir.is_dir():
+        raise ValueError(f"smoke run does not exist: {run_dir}")
+    manifest = run_dir / "manifest.json"
+    _manifest_source_commit(manifest)
+    digest = hashlib.sha256(manifest.read_bytes()).hexdigest()[:16]
+    archive_root.mkdir(parents=True, exist_ok=True)
+    target = archive_root / f"{run_dir.name}-{digest}"
+    if target.exists():
+        raise ValueError(f"smoke archive already exists: {target}")
+    os.replace(run_dir, target)
+    _sync_directory(archive_root)
+    _sync_directory(run_dir.parent)
+    return target
 
 
 def commit_frozen_lock(repo: Path, lock_path: Path) -> str:
@@ -248,6 +301,11 @@ def main() -> int:
     mode_parser = subparsers.add_parser("run-mode")
     mode_parser.add_argument("--run-dir", type=Path, required=True)
     mode_parser.add_argument("--retry-failed", action="store_true")
+    mode_parser.add_argument("--repo", type=Path)
+
+    archive_parser = subparsers.add_parser("archive-run")
+    archive_parser.add_argument("--run-dir", type=Path, required=True)
+    archive_parser.add_argument("--archive-root", type=Path, required=True)
 
     commit_parser = subparsers.add_parser("commit-lock")
     commit_parser.add_argument("--repo", type=Path, required=True)
@@ -264,7 +322,15 @@ def main() -> int:
     if args.operation == "inspect":
         print(inspect_lock_state(args.repo, args.lock))
     elif args.operation == "run-mode":
-        print(run_mode(args.run_dir, retry_failed=args.retry_failed))
+        print(
+            run_mode(
+                args.run_dir,
+                retry_failed=args.retry_failed,
+                repo=args.repo,
+            )
+        )
+    elif args.operation == "archive-run":
+        print(archive_smoke_run(args.run_dir, args.archive_root))
     elif args.operation == "commit-lock":
         print(commit_frozen_lock(args.repo, args.lock))
     else:

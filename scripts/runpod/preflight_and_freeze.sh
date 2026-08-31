@@ -108,8 +108,14 @@ run_smoke() {
   local config=$2
   local run_dir="${freeze_dir}/${name}"
   local mode
+  local archived
   local -a mode_args
-  mode_args=("${recovery[@]}" run-mode --run-dir "${run_dir}")
+  mode_args=(
+    "${recovery[@]}"
+    run-mode
+    --run-dir "${run_dir}"
+    --repo "${REPO_ROOT}"
+  )
   "${RETRY_FAILED}" && mode_args+=(--retry-failed)
   mode="$("${mode_args[@]}")"
   case "${mode}" in
@@ -133,6 +139,17 @@ run_smoke() {
       ;;
     complete)
       log "Reusing completed ${name} smoke"
+      ;;
+    archive-new)
+      archived="$(
+        "${recovery[@]}" archive-run \
+          --run-dir "${run_dir}" \
+          --archive-root "${freeze_root}/archived"
+      )"
+      log "Archived incompatible ${name} smoke at ${archived}"
+      "${python_bin}" "${REPO_ROOT}/cli.py" run \
+        "${REPO_ROOT}/${config}" \
+        --run-dir "${run_dir}"
       ;;
     *)
       die "unsupported smoke recovery mode: ${mode}"
