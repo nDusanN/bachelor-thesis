@@ -189,11 +189,12 @@ commit later rather than being circularly embedded in the census itself. The
 frozen lock authenticates the census bytes and current code/config hashes; every
 run manifest preserves both the census source commit and the frozen run commit.
 
-The generator's internal offline preflight is only prompt preparation. It
-removes cloud/runtime identity variables from that call so an intentionally
-unprobed GPU is not represented as a RunPod runtime. Exact model tags remain
-resolved, while the census separately records live Ollama/model facts; lock
-finalization still performs the normal full online RunPod runtime probe.
+The generator's internal offline prompt preparation and the finalizer's
+internal aggregate derivation remove cloud/runtime identity variables so an
+intentionally unprobed GPU is not represented as a RunPod runtime. Exact model
+tags remain resolved, while the census separately records live Ollama/model
+facts; lock finalization still performs the normal full online RunPod runtime
+probe before that internal derivation.
 
 Select the three snippets using calibration sources and their independent
 verification only, before any benchmark prediction/result is available.

@@ -290,11 +290,11 @@ before any scored inference. Online preflight for all three acquisitions must
 then reproduce the census identities, models, config/prompt hashes, and
 eligibility exclusions.
 
-The census generator sanitizes cloud/runtime identity variables only for its
-internal offline prompt-preparation preflights. It retains model-tag and
-prompt/config inputs, then captures actual Git, Ollama, and inspected model
-metadata separately. Normal preflight and final lock runtime validation are not
-relaxed.
+The census generator and lock finalizer sanitize cloud/runtime identity
+variables only for internal offline prompt/aggregate preparation. They retain
+model-tag and prompt/config inputs; actual Git, Ollama, inspected model, and
+final RunPod runtime metadata still come from their authoritative live paths.
+Normal preflight and final lock runtime validation are not relaxed.
 
 A hardware-only response-present JSON/schema/completion/coordinate failure is
 preserved as `diagnostic_failure` when exact model/context/full-GPU placement is

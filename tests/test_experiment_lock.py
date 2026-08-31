@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from src.reviewer.experiment_lock import (
+    _census_preparation_preflights,
     create_lock_template,
     load_experiment_lock,
     verify_experiment_lock,
@@ -13,10 +14,50 @@ from src.reviewer.experiment_lock import (
 from src.reviewer.experiment import CONTINUABLE_TASK_FAILURES
 from src.reviewer.schemas.lock import ExperimentLock
 from src.reviewer.preflight import preflight_experiment
+from src.reviewer.token_census_generation import (
+    CENSUS_PREPARATION_RUNTIME_KEYS,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK_PATH = ROOT / "experiments" / "experiment-lock-v1.json"
+
+
+def test_lock_census_aggregate_preflights_strip_only_runtime_identity(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    observed: list[dict[str, str]] = []
+
+    def fake_preflight(_path, *, online, environ):
+        assert online is False
+        observed.append(environ)
+        return object()
+
+    monkeypatch.setattr(
+        "src.reviewer.experiment_lock.preflight_experiment",
+        fake_preflight,
+    )
+    environment = {
+        key: f"value-{key}"
+        for key in CENSUS_PREPARATION_RUNTIME_KEYS
+    }
+    environment.update(
+        {
+            "OLLAMA_MODEL_1": "model-one:tag",
+            "OLLAMA_MODEL_2": "model-two:tag",
+            "OLLAMA_MODEL_3": "model-three:tag",
+            "PROMPT_CONFIG_TEST_INPUT": "retained",
+        }
+    )
+    results = _census_preparation_preflights(environment)
+    assert len(results) == 3
+    assert len(observed) == 3
+    assert all(
+        not CENSUS_PREPARATION_RUNTIME_KEYS & value.keys()
+        and value["OLLAMA_MODEL_1"] == "model-one:tag"
+        and value["PROMPT_CONFIG_TEST_INPUT"] == "retained"
+        for value in observed
+    )
 
 
 def test_committed_lock_template_verifies_static_methodology():

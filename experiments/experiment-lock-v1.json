@@ -224,7 +224,7 @@
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "2aa4909a7c33827ed5661e6408eb7ad47f7fdca39a277597dfc6bef2f7b6b9d6",
+      "sha256": "ec824245987047e23927c91c35839e8f14a3ff415fde074ea4a382a86f0aa1cc",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -416,7 +416,7 @@
     {
       "name": "runpod_runbook",
       "path": "docs/runpod-overnight-runbook.md",
-      "sha256": "e88e46a98bf7ba020610ae26aa98a21b058f2af7a1bcaaeac5ad97ea83001894",
+      "sha256": "c048c09faf320ae615ead2d599dec74d5404b174613947a578a313dc1c3bb522",
       "purpose": "production transfer and overnight operations"
     }
   ],
@@ -579,7 +579,7 @@
       "input_budget_tokens": 6656,
       "truncate": false,
       "prompt_count_cache_check": "Two consecutive identical probes must report the same full prompt token count before census acquisition continues.",
-      "offline_preparation_environment": "Internal offline prompt preparation removes RunPod runtime identity keys only; census Git, Ollama, and model facts are captured separately from their authoritative live probes.",
+      "offline_preparation_environment": "Internal offline prompt and aggregate preparation removes RunPod runtime identity keys only; census Git, Ollama, model, and final runtime facts come from their authoritative live probes.",
       "observed_primary_aggregate": {
         "total_entries": 1197,
         "eligible": 1081,

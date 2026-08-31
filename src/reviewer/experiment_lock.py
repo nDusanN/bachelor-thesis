@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from .dataset import load_diagnostic_samples, load_samples
 from .ollama_client import OllamaClient
 from .preflight import (
     REPOSITORY_ROOT,
+    PreflightResult,
     _selected_samples,
     git_snapshot,
     preflight_experiment,
@@ -135,6 +137,22 @@ CHANGE_POLICY = (
     "condition. No methodological choice may be changed after inspecting scored "
     "predictions or results."
 )
+
+
+def _census_preparation_preflights(
+    environment: Mapping[str, str],
+) -> dict[str, PreflightResult]:
+    from .token_census_generation import _preparation_environ
+
+    preparation_environment = _preparation_environ(environment)
+    return {
+        config_path: preflight_experiment(
+            REPOSITORY_ROOT / config_path,
+            online=False,
+            environ=dict(preparation_environment),
+        )
+        for config_path in TOKEN_CENSUS_SCORED_CONFIG_PATHS
+    }
 
 METHODOLOGY = {
     "condition_matrix": {
@@ -254,9 +272,9 @@ METHODOLOGY = {
             "token count before census acquisition continues."
         ),
         "offline_preparation_environment": (
-            "Internal offline prompt preparation removes RunPod runtime identity "
-            "keys only; census Git, Ollama, and model facts are captured separately "
-            "from their authoritative live probes."
+            "Internal offline prompt and aggregate preparation removes RunPod "
+            "runtime identity keys only; census Git, Ollama, model, and final "
+            "runtime facts come from their authoritative live probes."
         ),
         "observed_primary_aggregate": EXPECTED_PRIMARY_CENSUS_AGGREGATE,
         "observed_ablation_aggregate": EXPECTED_ABLATION_CENSUS_AGGREGATE,
@@ -727,14 +745,7 @@ def finalize_experiment_lock(
     }
     if census_models != final_models:
         raise ValueError("token census model metadata differs from final lock")
-    scored_preflights = {
-        config_path: preflight_experiment(
-            REPOSITORY_ROOT / config_path,
-            online=False,
-            environ=dict(environment),
-        )
-        for config_path in TOKEN_CENSUS_SCORED_CONFIG_PATHS
-    }
+    scored_preflights = _census_preparation_preflights(environment)
     primary_preflight = scored_preflights[TOKEN_CENSUS_SCORED_CONFIG_PATHS[0]]
     observed_primary = primary_census_aggregate(
         census,
