@@ -33,6 +33,7 @@ from .schemas.run import (
     RunManifest,
     RunRecord,
 )
+from .token_census import ablation_census_aggregate, load_token_census
 
 
 @dataclass(frozen=True)
@@ -656,6 +657,7 @@ def analyze_run(
     store = RunArtifactStore(run_dir)
     manifest = store.load_manifest()
     experiment_lock = None
+    token_census = None
     if manifest.contracts.experiment_lock_sha256 is not None:
         from .experiment_lock import load_experiment_lock, verify_experiment_lock
 
@@ -676,6 +678,17 @@ def analyze_run(
             raise ValueError(
                 "analysis resamples/seed differ from the frozen experiment lock"
             )
+        census_value = manifest.config.get("token_census_path")
+        if not isinstance(census_value, str):
+            raise ValueError("manifest is missing its frozen token census path")
+        census_path = _resolve_artifact_path(census_value)
+        if (
+            manifest.contracts.token_census_sha256 is None
+            or sha256_file(census_path)
+            != manifest.contracts.token_census_sha256
+        ):
+            raise ValueError("token census differs from the run manifest")
+        token_census = load_token_census(census_path)
     records = store.ordered_records(manifest)
     archived_failures = store.archived_failed_records()
     scheduled_ids = {task.task_id for task in manifest.schedule}
@@ -732,6 +745,27 @@ def analyze_run(
         seed=seed,
     )
     variant_items = sorted(by_variant.items())
+    eligibility_by_variant = {
+        variant["name"]: {
+            "scheduled_measured": sum(
+                task.kind == "measured" and task.variant == variant["name"]
+                for task in manifest.schedule
+            ),
+            "included_measured": sum(
+                record.task.kind == "measured"
+                and record.task.variant == variant["name"]
+                and record.task.included_in_metrics
+                for record in records
+            ),
+            "intentionally_excluded": sum(
+                record.task.kind == "measured"
+                and record.task.variant == variant["name"]
+                and record.status == "excluded"
+                for record in records
+            ),
+        }
+        for variant in manifest.config["variants"]
+    }
     return {
         "manifest_id": manifest.manifest_id,
         "experiment": manifest.config["name"],
@@ -762,6 +796,25 @@ def analyze_run(
         },
         "research_question_views": question_views,
         "repeatability": _repeatability_summary(by_variant),
+        "eligibility_coverage": {
+            "token_census_sha256": (
+                manifest.contracts.token_census_sha256
+            ),
+            "input_budget_tokens": (
+                manifest.contracts.token_census_input_budget_tokens
+            ),
+            "excluded_measured_tasks": sum(
+                record.status == "excluded" and record.task.kind == "measured"
+                for record in records
+            ),
+            "by_variant": eligibility_by_variant,
+            "ablation_direct_eligibility": (
+                ablation_census_aggregate(token_census)
+                if token_census is not None
+                and manifest.config["name"] == "ablation_context_reduction"
+                else None
+            ),
+        },
         "bootstrap_resamples": resamples,
         "bootstrap_seed": seed,
     }

@@ -274,20 +274,40 @@ codellama:7b-instruct
 llama3.1:8b
 ```
 
-It verifies that exactly 13 lock fields remain, runs the public smoke and the
-unscored 15-program calibration hardware smoke, reads real Ollama
-tag/digest/quantization/context metadata and `/api/ps` placement, finalizes all
-runtime/model fields, rejects every unresolved placeholder, and commits the
-frozen lock before any scored inference. It then runs online preflight for all
-three canonical acquisitions.
+It verifies that exactly 14 lock fields remain, runs the public smoke and the
+unscored 15-program calibration hardware smoke, and reads real Ollama
+tag/digest/quantization/context metadata and `/api/ps` placement. Expected
+long-band context rejection is a typed capacity finding; all short/medium probes
+must succeed on GPU. It then generates/resumes the content-free token census for
+1,197 primary requests at temporary 16k context and 134 ablation requests at
+32k, with one output token and `truncate=false`; stability reuses its exact
+primary-baseline facts.
+The census freezes each model-specific prompt count against the final
+6,656-token input budget. Finally it resolves the census hash plus all
+runtime/model fields, rejects every unresolved placeholder, and commits the lock
+before any scored inference. Online preflight for all three acquisitions must
+then reproduce the census identities, models, config/prompt hashes, and
+eligibility exclusions.
 
 The freeze workflow uses stable `freeze/current` smoke directories and derives
 recovery from their manifest/summary, the lock, Git, and the published bundle.
 Rerunning the same `--pull-models` command resumes an interrupted smoke, commits
 a completely finalized-but-dirty lock, reuses an existing frozen commit, and
 atomically republishes its verified bundle. It never finalizes a second lock.
+Token-census progress is atomic at
+`freeze/current/token-census-progress.json`; final content is copied to
+`frozen-token-census.json` without overwriting unrelated diagnostic census data.
 Only an inspected smoke failure may be retried, with explicit
 `--retry-failed`.
+
+If census resume reports a metadata mismatch after a deliberate code/config or
+model change, preserve the named stale checkpoint before restarting the new
+census; never merge entries across metadata:
+
+```bash
+mv -- /workspace/runpod-state/freeze/current/token-census-progress.json \
+  "/workspace/runpod-state/freeze/current/token-census-progress.stale-$(date -u +%Y%m%dT%H%M%SZ).json"
+```
 
 Fetch and verify the exact frozen commit before launching acquisition:
 
@@ -440,7 +460,9 @@ python scripts/runpod/transfer.py \
 The pod first validates all manifests/records/summaries and the existing
 `SHA256SUMS`; fetch does not rewrite the completion hash manifest.
 `rsync --checksum` returns all three run trees, the runtime manifest, and an
-exact frozen Git bundle; the local side revalidates file hashes and structures.
+exact frozen Git bundle. It also returns `frozen-token-census.json`, verifies
+its SHA against every run manifest, and installs it with mode `0600` at the
+ignored canonical census path. The local side revalidates file hashes and structures.
 A structurally complete run with task failures remains explicitly non-final.
 
 If `SHA256SUMS` is missing after an independently diagnosed sealing interruption,

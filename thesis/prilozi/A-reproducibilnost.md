@@ -69,6 +69,8 @@ neispunjenom.
 | 37 | Broj ponavljanja za merenje ponovljivosti | `[TODO]` | ☐ |
 | 38 | Sastav operativnog podskupa za ponovljivost | `[TODO]` | ☐ |
 | 38a | `continue_after_task_failure=true`; bez automatskog schema retry-a | konfiguracija + lock | ☑ |
+| 38b | Ollama `truncate=false`; census probe `16384/1` primary, `32768/1` ablation i final `8192/1536` | konfiguracija + lock | ☑ |
+| 38c | SHA-256 token census-a, 6.656-token eligibility i coverage po uslovu | `[HW: pre-freeze artefakt]` | ☐ |
 
 ## A.6 Izvršavanje i rezultati
 

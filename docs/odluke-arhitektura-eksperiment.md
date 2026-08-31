@@ -103,13 +103,17 @@ više nije uporediva.
 **Razmatrane alternative.** Tiho head/tail skraćivanje; različit limit po modelu;
 zajednički limit i eksplicitno isključenje; AST redukcija za sve eksperimente.
 
-**Izbor.** Glavne konfiguracije ne dozvoljavaju skriven truncation. Beleže se
-broj karaktera/bajtova/tokena i originalne numerisane linije. Overflow uzorak se
-isključuje iz svih varijanti istog uparenog poređenja. Ako model prijavi više
-prompt tokena od rezervisanog budžeta, zadatak fail-uje. AST redukcija ostaje
-samo posebna ablation varijanta i čuva originalne brojeve linija.
+**Izbor.** Svaki Ollama chat šalje `truncate=false`. Pre finalizacije lock-a
+model-specifičan census broji tokene za tačno renderovane scored zahteve
+jednotokenskim dijagnostičkim pozivom na privremenom 16k primary, odnosno 32k
+ablation kontekstu. Artefakt
+čuva samo identitete, hash-eve, broj tokena i eligibility, bez koda, prompta ili
+izlaza. Zahtev iznad `8192 - 1536 = 6656` tokena isključuje se pre scored poziva:
+direktno po primarnom uslovu, a upareno za stability/ablaciju. AST redukcija
+ostaje samo posebna ablation varijanta i čuva originalne brojeve linija.
 
-**Zašto.** Upareni skup ostaje isti, a lokalizacija je proverljiva.
+**Zašto.** Ollama ne može tiho skratiti ulaz, tokenizer razlike su eksplicitne,
+upareni presek je proverljiv, a lokalizacija ostaje u originalnim koordinatama.
 
 **Kompromis/pretnja.** Isključenja mogu smanjiti eksternu validnost za veoma duge
 programe; njihov broj i razlog moraju se posebno prijaviti.
@@ -226,9 +230,10 @@ transport/server grešaka.
 **Izbor.** Bounded exponential retry važi samo za timeout/connection i unapred
 definisane tranzijentne HTTP statuse, unutar ukupnog sample timeout-a. Zamrznuta
 politika `continue_after_task_failure=true` čuva invalid JSON/schema, očekivanu
-transportnu, koordinatnu, context-budget ili completion grešku kao neuspešan
+transportnu, koordinatnu ili completion grešku kao neuspešan
 zadatak, ne ocenjuje je kao uspeh i nastavlja kasnije nezavisne zadatke. To nije
-retry. Digest/context/placement mismatch i oštećen manifest/hash/storage/config,
+retry. Neočekivani context overflow/count posle zamrznutog census-a,
+digest/context/placement mismatch i oštećen manifest/hash/storage/config,
 evaluator ili record invariant odmah zaustavljaju batch. Novi pokušaj zahteva
 eksplicitni `--resume --retry-failed`.
 
@@ -285,7 +290,8 @@ navodi matricu, overlap baseline-a, subset/repetition, metrike, statistiku,
 tabele i figure. Razrešavanje ide u dva koraka: `resolve-inputs` upisuje hash-eve
 privatnih ulaza i izvedene podskupove čim ti artefakti postoje, bez ijednog
 poziva modela, a `finalize` na mernoj mašini dodaje identitet modela i runtime.
-Do finalizacije ostaje tačno 13 placeholder-a. Scored preflight zahteva frozen
+Do finalizacije ostaje tačno 14 placeholder-a: prethodnih 13 i hash
+model-specifičnog token census-a. Scored preflight zahteva frozen
 lock, čisto radno stablo i identične hash/version vrednosti.
 
 **Zašto.** Git istorija daje trag, a mašinska provera sprečava slučajnu ili

@@ -21,6 +21,11 @@ from pathlib import Path, PurePosixPath
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 PRIVATE_ALLOWLIST = Path(__file__).with_name("private-artifacts.txt")
+GENERATED_PRIVATE_ARTIFACT_NAMES = frozenset({"token_census"})
+LOCAL_TOKEN_CENSUS_PATH = (
+    REPOSITORY_ROOT
+    / "data/dataset/token_census/token-census-v1.json"
+)
 STOP_GUARD_FILES = (
     Path(__file__).with_name("common.sh"),
     Path(__file__).with_name("arm_stop_watcher.sh"),
@@ -400,6 +405,7 @@ def validate_private_artifacts() -> tuple[str, ...]:
     locked = {
         artifact["path"]: artifact["sha256"]
         for artifact in lock["private_artifacts"]
+        if artifact["name"] not in GENERATED_PRIVATE_ARTIFACT_NAMES
     }
     allowlisted = _private_paths()
     if set(allowlisted) != set(locked):
@@ -430,6 +436,53 @@ def _copy_snapshot(stage: Path, paths: tuple[str, ...]) -> None:
 def _write_hash_manifest(stage: Path, paths: tuple[str, ...], output: Path) -> None:
     lines = [f"{_sha256(stage / relative)}  {relative}\n" for relative in sorted(paths)]
     output.write_text("".join(lines), encoding="utf-8")
+
+
+def install_returned_token_census(
+    local_output: Path,
+    *,
+    target: Path = LOCAL_TOKEN_CENSUS_PATH,
+) -> None:
+    source = local_output / "frozen-token-census.json"
+    actual = _sha256(source)
+    expected: set[str] = set()
+    for name in (
+        "primary_matrix",
+        "stability_subset",
+        "ablation_context_reduction",
+    ):
+        manifest = json.loads(
+            (
+                local_output / "runs" / name / "manifest.json"
+            ).read_text(encoding="utf-8")
+        )
+        value = manifest["contracts"].get("token_census_sha256")
+        if not isinstance(value, str):
+            raise ValueError(f"{name} manifest lacks token census SHA-256")
+        expected.add(value)
+    if expected != {actual}:
+        raise ValueError("returned token census differs from run manifests")
+    if target.exists():
+        if _sha256(target) != actual:
+            raise ValueError("local canonical token census differs from return")
+        os.chmod(target, 0o600)
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{target.name}.",
+        suffix=".tmp",
+        dir=target.parent,
+    )
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(source.read_bytes())
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def _ssh_script(
@@ -665,6 +718,10 @@ exit "$status"
         (f"{runs_root}/{run_id}/", local_output / "runs"),
         (f"{remote_state}/", local_output / "state"),
         (f"{state_root}/runtime-manifest.json", local_output / "runtime-manifest.json"),
+        (
+            f"{state_root}/frozen-token-census.json",
+            local_output / "frozen-token-census.json",
+        ),
     ):
         _run(
             [
@@ -696,6 +753,7 @@ exit "$status"
     ).read_text(encoding="utf-8").split()[0]
     if _sha256(bundle) != expected:
         raise ValueError("frozen-lock.bundle hash verification failed")
+    install_returned_token_census(local_output)
     print("return sync and local SHA-256 verification succeeded")
     if nonfinal:
         print("warning: outputs are complete but non-final due to task failures")

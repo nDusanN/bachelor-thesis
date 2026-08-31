@@ -80,8 +80,14 @@ ljudsku odluku. Statistika je paired bootstrap + Wilcoxon + Holm + effect size.�
 4. **„Zašto je redosled counterbalanced, a ne samo randomizovan?”** — Rotacija
    eksplicitno raspoređuje svaku varijantu po pozicijama i smanjuje time/thermal
    confounding, dok seed čuva reproduktivnost.
-5. **„Šta radite kada prompt ne stane u kontekst?”** — Nema skrivenog truncation-a;
-   uzorak se sa razlogom isključuje iz obe strane uparenog poređenja.
+5. **„Šta radite kada prompt ne stane u kontekst?”** — Svaki poziv koristi
+   `truncate=false`. Pre scored run-a model-specifičan 16k primary/32k ablation
+   1-token census broji
+   tačno renderovane promptove; zahtev iznad 6.656 tokena vidljivo se isključuje
+   iz uslova i zajedničkog uparenog preseka. Primary je zadržao 1.081/1.197
+   zahteva; svih 19 short uzoraka staje u svaku ćeliju, a sva 116 isključenja
+   su medium. Ablacija poredi metrike na zajedničkih 11/67, a dobitak
+   eligibility redukcije je 29/67. Census ne čuva kod ni izlaz.
 6. **„Kako znate da prediction i reference issue predstavljaju isti problem?”**
    — Deterministički kandidat koristi kategoriju i lokaciju/simbol; nejasan par
    zahteva auditabilnu ljudsku odluku.

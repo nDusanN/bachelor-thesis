@@ -1,4 +1,4 @@
-schema_version: experiment-config-v1.3.0
+schema_version: experiment-config-v1.4.0
 name: hardware_benchmark
 research_question: SMOKE
 description: >
@@ -8,6 +8,7 @@ description: >
 samples_path: data/dataset/calibration/samples.jsonl
 references_path: null
 score_predictions: false
+diagnostic_context_overflow_bands: [long]
 expected_sample_count: 15
 sample_selection: length_stratified
 sample_limit: 3

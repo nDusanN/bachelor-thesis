@@ -76,9 +76,9 @@ def inspect_lock_state(repo: Path, lock_path: Path) -> str:
                 "template lock recovery requires a clean tracked tree: "
                 + ", ".join(tracked)
             )
-        if len(unresolved) != 13:
+        if len(unresolved) != 14:
             raise ValueError(
-                f"template lock must contain exactly 13 placeholders, found {len(unresolved)}"
+                f"template lock must contain exactly 14 placeholders, found {len(unresolved)}"
             )
         return "template"
 

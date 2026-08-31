@@ -12,7 +12,7 @@ from pathlib import Path
 from .raw import preprocess_raw
 
 
-STATIC_ANALYSIS_VERSION = "ast-pylint-v1.1.0"
+STATIC_ANALYSIS_VERSION = "ast-pylint-v1.2.0"
 MAX_PYLINT_WARNINGS = 30
 PYLINT_CONFIG_PATH = (
     Path(__file__).resolve().parents[3] / "experiments" / "pylint-static.ini"
@@ -113,7 +113,13 @@ def _pylint_warnings(code: str) -> tuple[str, dict[str, object]]:
             column = issue.get("column", 0)
             if not isinstance(column, int):
                 raise StaticAnalysisError(f"pylint issue {index} has invalid column")
-            normalized.append((line, column, symbol, " ".join(message.split())))
+            stable_message = message.replace(
+                temporary_path.name,
+                "review_input.py",
+            ).replace(temporary_path.stem, "review_input")
+            normalized.append(
+                (line, column, symbol, " ".join(stable_message.split()))
+            )
 
         rendered = [
             f"- line {line}: [{symbol}] {message}"

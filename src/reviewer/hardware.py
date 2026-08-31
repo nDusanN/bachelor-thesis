@@ -51,8 +51,81 @@ def _condition_fingerprint(manifest) -> dict[str, object]:
         "decoding": manifest.config["decoding"],
         "context": manifest.config["context"],
         "warmup_runs": manifest.config["execution"]["warmup_runs"],
+        "diagnostic_context_overflow_bands": manifest.config[
+            "diagnostic_context_overflow_bands"
+        ],
         "schedule_sha256": manifest.schedule_sha256,
     }
+
+
+def validate_hardware_smoke_run(
+    manifest,
+    records,
+) -> list[dict[str, object]]:
+    """Require short/medium full-GPU success and type expected long overflow."""
+
+    band_by_sample = {
+        sample.sample_id: sample.length_band
+        for sample in manifest.dataset.samples
+        if sample.selected
+    }
+    expected_overflow_bands = set(
+        manifest.config.get("diagnostic_context_overflow_bands", [])
+    )
+    capacity_findings: list[dict[str, object]] = []
+    successful_bands: dict[str, set[str]] = {}
+    for record in records:
+        if record.task.kind != "measured":
+            if (
+                record.status != "warmup"
+                or record.response is None
+                or record.response.runtime_processor != "gpu"
+            ):
+                raise ValueError(
+                    "hardware smoke warmups require successful full-GPU placement"
+                )
+            continue
+        if record.status == "excluded":
+            continue
+        band = band_by_sample[record.task.sample_id]
+        if record.status == "capacity_overflow":
+            if (
+                band not in expected_overflow_bands
+                or record.response is None
+                or record.response.context_overflow_prompt_tokens is None
+                or record.response.context_overflow_context_length is None
+            ):
+                raise ValueError(
+                    "hardware smoke contains an unexpected context overflow"
+                )
+            capacity_findings.append(
+                {
+                    "model_slot": record.task.model_slot,
+                    "sample_id": record.task.sample_id,
+                    "length_band": band,
+                    "prompt_tokens": (
+                        record.response.context_overflow_prompt_tokens
+                    ),
+                    "active_context_length": (
+                        record.response.context_overflow_context_length
+                    ),
+                }
+            )
+            continue
+        if record.status != "diagnostic" or record.response is None:
+            raise ValueError("hardware smoke contains an invalid measured record")
+        if record.response.runtime_processor != "gpu":
+            raise ValueError(
+                "hardware smoke successful probes require full GPU placement"
+            )
+        successful_bands.setdefault(record.task.model_slot, set()).add(band)
+    required = {"short", "medium"}
+    for slot in ("model_1", "model_2", "model_3"):
+        if not required <= successful_bands.get(slot, set()):
+            raise ValueError(
+                f"hardware smoke {slot} lacks successful short/medium probes"
+            )
+    return capacity_findings
 
 
 def hardware_feasibility_report(run_dirs: list[str | Path]) -> dict[str, object]:
@@ -76,6 +149,11 @@ def hardware_feasibility_report(run_dirs: list[str | Path]) -> dict[str, object]
             raise ValueError(f"{run_dir}: hardware benchmark is incomplete")
         if any(record.status == "failed" for record in records):
             raise ValueError(f"{run_dir}: hardware benchmark contains failures")
+        capacity_findings = (
+            validate_hardware_smoke_run(manifest, records)
+            if not manifest.config["score_predictions"]
+            else []
+        )
         fingerprint = _condition_fingerprint(manifest)
         if baseline is None:
             baseline = fingerprint
@@ -125,6 +203,7 @@ def hardware_feasibility_report(run_dirs: list[str | Path]) -> dict[str, object]
                 "runtime": manifest.runtime.model_dump(mode="json"),
                 "models": [model.model_dump(mode="json") for model in manifest.models],
                 "model_slot_diagnostics": slots,
+                "context_capacity_findings": capacity_findings,
             }
         )
     return {

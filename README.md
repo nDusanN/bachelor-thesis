@@ -35,6 +35,11 @@ Every real run:
 
 - validates one-to-one dataset/reference coverage, hashes, scopes, syntax, and
   calibration/benchmark disjointness before Ollama is contacted;
+- sends every chat with top-level `truncate=false`; a nested Ollama context
+  rejection is structured and never silently retried or converted to success;
+- freezes a content-free, model-specific token census (request identities and
+  prompt hashes/counts/eligibility only) and excludes requests above the fixed
+  6,656-token input budget before scored scheduling;
 - requires exact installed model tags and never pulls a model;
 - creates a read-only `manifest.json` with Git, model digest (when exposed),
   prompt/schema/preprocessor versions, decoding settings, data hashes, hardware,
@@ -78,9 +83,10 @@ python -m pytest -q tests
 python -m compileall -q src cli.py scripts tests
 ```
 
-`verify --allow-unresolved` accepts exactly thirteen remaining placeholders:
+`verify --allow-unresolved` accepts exactly fourteen remaining placeholders:
 three model slots × tag/digest/quantization/advertised context, plus
-`lock.environment.runtime`. Every dataset input is already resolved by
+`lock.environment.runtime` and the pre-freeze token-census SHA-256. Every
+original dataset input is already resolved by
 `python scripts/experiment_lock.py resolve-inputs`.
 
 Offline validation of the public three-sample fixture does not require Ollama:
@@ -123,6 +129,7 @@ Restricted artifacts remain ignored:
 data/dataset/raw/samples.jsonl
 data/dataset/calibration/samples.jsonl
 data/dataset/calibration/few_shot_examples.jsonl
+data/dataset/token_census/token-census-v1.json
 data/dataset/annotations/*
 data/dataset/adjudicated/*
 data/dataset/human_audit/**

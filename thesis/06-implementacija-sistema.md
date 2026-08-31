@@ -287,6 +287,28 @@ return digest if isinstance(digest, str) else None
 Provera se izvršava jednom po varijanti, pre petlje po uzorcima, pa se neispravno
 podešeno merenje prekida odmah, a ne posle nekoliko sati.
 
+### 6.4.5a Zabrana skrivenog skraćivanja i token census
+
+Svaki `/api/chat` zahtev šalje `truncate: false`. Odgovor HTTP 400 sa kodom
+`exceed_context_size_error` parsira se u tipiziran otkaz sa poljima
+`n_prompt_tokens` i `n_ctx`; ne ulazi u transport retry. Pre finalizacije lock-a
+alat `scripts/token_census.py` prolazi kroz 1.197 primarnih i 134 ablaciona
+tačno renderovana zahteva sa privremenim `num_ctx=16384`, odnosno `32768` za
+ablaciju, i `num_predict=1`;
+stability hash-verifikovano koristi odgovarajuće primary baseline count-ove.
+Atomski checkpoint omogućava resume, a izlaz namerno sadrži samo identitete,
+hash-eve, token count, probe-overflow indikator i eligibility. Dva uzastopna
+identična probe-a moraju dati isti count da bi cache-sensitive metrika pala
+zatvoreno.
+
+Preflight zatim zahteva isti census SHA, config/request/prompt hash, model
+tag/digest/kvantizaciju/context i Ollama verziju. Zahtevi iznad 6.656 tokena
+postaju manifestom označeni `excluded` pre poziva modela. Primarni kontrasti
+koriste presek eligible ID-eva, a stability i ablacija upareno isključuju uzorak.
+Ablacioni izveštaj dodatno čuva direktnu podobnost 11/67 naspram 40/67 i
+operativni dobitak redukcije 29/67, dok se metričko poređenje vrši na zajedničkih
+11.
+
 ### 6.4.6 Konfiguracija i konsolidacija koje padaju zatvoreno
 
 **Problem.** Zamrznut dizajn iz poglavlja 5.3 lako se naruši običnom izmenom
@@ -333,6 +355,7 @@ validnost merenja**.
 | `tests/test_preprocessing_and_config.py` | očuvanje koordinata pri redukciji, zamrznut dizajn konfiguracija, aktuelnost izvezenih šema |
 | `tests/test_few_shot_exemplars.py` | parent/span/snippet poreklo, clean/correctness/runtime balans i size limit kompaktnih demonstracija |
 | `tests/test_runner_hardening.py` | atomski resume, counterbalanced redosled, fail-closed izlaz i hardware diagnostic režim |
+| `tests/test_token_census.py` | content-free census, model-specifični count/eligibility, resume i paired exclusions |
 | `tests/test_runpod_automation.py` | tačan SSH parser, image/runtime manifest, privatni allowlist i dry-run bez provisioning-a |
 | `tests/test_experiment_lock.py` | hash površina metode i zabrana scored run-a sa unresolved lock-om |
 | `tests/test_methodology_freeze.py` | zamrznute verzije uputstva i upita, očuvano poreklo pilota, agregatnost izveštaja o kalibraciji |

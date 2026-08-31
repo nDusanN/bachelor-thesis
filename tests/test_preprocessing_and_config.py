@@ -91,6 +91,13 @@ def test_committed_experiment_configs_follow_manageable_design():
         "ablation_context_reduction.yaml",
     ):
         assert configs[name].execution.continue_after_task_failure
+        assert (
+            configs[name].token_census_path
+            == "data/dataset/token_census/token-census-v1.json"
+        )
+    assert configs[
+        "hardware_benchmark.yaml"
+    ].diagnostic_context_overflow_bands == ["long"]
     for config in configs.values():
         assert config.model_slots.model_1 == "${OLLAMA_MODEL_1}"
         assert all("qwen" not in value for value in config.model_slots.model_dump().values())
@@ -313,6 +320,11 @@ def test_experiment_persists_metrics_and_private_prediction_records(
     assert stat.S_IMODE((run_dir / "manifest.json").stat().st_mode) == 0o444
     analysis = analyze_run(run_dir, resamples=1_000)
     assert len(analysis["variant_summaries"]) == 3
+    assert analysis["eligibility_coverage"]["excluded_measured_tasks"] == 0
+    assert all(
+        coverage["scheduled_measured"] == coverage["included_measured"]
+        for coverage in analysis["eligibility_coverage"]["by_variant"].values()
+    )
     estimate = estimate_execution_time(run_dir, [config_path])
     assert estimate["total_estimated_p50_seconds"] == pytest.approx(1.2)
     assert estimate["total_estimated_p90_seconds"] == pytest.approx(1.2)

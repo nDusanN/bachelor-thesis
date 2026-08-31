@@ -148,6 +148,8 @@ def verify_run(path: Path) -> tuple[int, bool]:
         != sum(record.status == "warmup" for record in records)
         or summary.diagnostic_tasks
         != sum(record.status == "diagnostic" for record in records)
+        or summary.capacity_overflow_tasks
+        != sum(record.status == "capacity_overflow" for record in records)
         or summary.excluded_tasks
         != sum(record.status == "excluded" for record in records)
     ):

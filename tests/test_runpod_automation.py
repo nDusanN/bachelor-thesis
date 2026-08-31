@@ -374,6 +374,11 @@ def test_guard_and_fetch_rsync_disable_unsupported_ownership(
 
     commands.clear()
     monkeypatch.setattr(transfer, "_sha256", lambda _path: "expected")
+    monkeypatch.setattr(
+        transfer,
+        "install_returned_token_census",
+        lambda _path: None,
+    )
     output = tmp_path / "return"
     transfer.fetch(
         ssh,
@@ -385,7 +390,7 @@ def test_guard_and_fetch_rsync_disable_unsupported_ownership(
         dry_run=False,
     )
     fetch_rsync = [command for command in commands if command[0] == "rsync"]
-    assert len(fetch_rsync) == 3
+    assert len(fetch_rsync) == 4
     for command in [*guard_rsync, *fetch_rsync]:
         assert set(transfer.RSYNC_ARCHIVE_FLAGS) <= set(command)
 
@@ -405,6 +410,42 @@ def test_root_squash_simulation_requires_safe_rsync_flags(tmp_path: Path):
     command = ["rsync", *transfer.RSYNC_ARCHIVE_FLAGS]
     assert simulated_receiver(command) == 0
     assert transfer._sha256(destination) == transfer._sha256(source)
+
+
+def test_return_sync_installs_only_manifest_pinned_token_census(tmp_path: Path):
+    local_output = tmp_path / "return"
+    census = local_output / "frozen-token-census.json"
+    census.parent.mkdir(parents=True)
+    census.write_text('{"schema_version":"token-census-v1.0.0"}\n')
+    digest = transfer._sha256(census)
+    for name in (
+        "primary_matrix",
+        "stability_subset",
+        "ablation_context_reduction",
+    ):
+        run = local_output / "runs" / name
+        run.mkdir(parents=True)
+        (run / "manifest.json").write_text(
+            json.dumps(
+                {"contracts": {"token_census_sha256": digest}}
+            ),
+            encoding="utf-8",
+        )
+    target = tmp_path / "canonical/token-census-v1.json"
+    transfer.install_returned_token_census(local_output, target=target)
+    assert transfer._sha256(target) == digest
+    assert (target.stat().st_mode & 0o777) == 0o600
+
+    manifest = local_output / "runs/primary_matrix/manifest.json"
+    manifest.write_text(
+        json.dumps({"contracts": {"token_census_sha256": "0" * 64}}),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="differs from run manifests"):
+        transfer.install_returned_token_census(
+            local_output,
+            target=tmp_path / "other/token-census-v1.json",
+        )
 
 
 def test_launch_dry_run_exposes_only_ssh_and_never_calls_runpodctl(
@@ -520,7 +561,11 @@ def test_private_transfer_allowlist_matches_lock():
     lock = json.loads(
         (ROOT / "experiments/experiment-lock-v1.json").read_text(encoding="utf-8")
     )
-    locked = {item["path"] for item in lock["private_artifacts"]}
+    locked = {
+        item["path"]
+        for item in lock["private_artifacts"]
+        if item["name"] not in transfer.GENERATED_PRIVATE_ARTIFACT_NAMES
+    }
     allowlisted = {
         line
         for line in (
@@ -1368,7 +1413,7 @@ def test_freeze_recovery_survives_every_durable_boundary(tmp_path: Path):
     lock_path.parent.mkdir(parents=True)
     template = {
         "status": "template",
-        "values": [f"UNRESOLVED_FIELD_{index}" for index in range(13)],
+        "values": [f"UNRESOLVED_FIELD_{index}" for index in range(14)],
     }
     lock_path.write_text(json.dumps(template, indent=2) + "\n", encoding="utf-8")
     subprocess.run(["git", "init", "-q", "-b", "runpod-source"], cwd=repo, check=True)
@@ -1400,7 +1445,7 @@ def test_freeze_recovery_survives_every_durable_boundary(tmp_path: Path):
     assert freeze_recovery.run_mode(smoke_dir, retry_failed=True) == "resume"
 
     lock_path.write_text(
-        json.dumps({"status": "frozen", "values": list(range(13))}, indent=2)
+        json.dumps({"status": "frozen", "values": list(range(14))}, indent=2)
         + "\n",
         encoding="utf-8",
     )

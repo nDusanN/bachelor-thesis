@@ -377,6 +377,32 @@
           "default": null,
           "title": "Completion Tokens Per Second"
         },
+        "context_overflow_context_length": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Context Overflow Context Length"
+        },
+        "context_overflow_prompt_tokens": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Context Overflow Prompt Tokens"
+        },
         "done_reason": {
           "anyOf": [
             {
@@ -844,6 +870,7 @@
       "enum": [
         "completed",
         "diagnostic",
+        "capacity_overflow",
         "warmup",
         "excluded",
         "failed"

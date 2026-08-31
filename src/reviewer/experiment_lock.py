@@ -21,8 +21,17 @@ from .preflight import (
     REPOSITORY_ROOT,
     _selected_samples,
     git_snapshot,
+    preflight_experiment,
     runtime_snapshot,
     sha256_path,
+)
+from .token_census import (
+    EXPECTED_ABLATION_CENSUS_AGGREGATE,
+    EXPECTED_PRIMARY_CENSUS_AGGREGATE,
+    TOKEN_CENSUS_SCORED_CONFIG_PATHS,
+    ablation_census_aggregate,
+    load_token_census,
+    primary_census_aggregate,
 )
 from .schemas.lock import ExperimentLock, LockedArtifact, LockedModel
 from .schemas.reference import EvaluationScope
@@ -45,12 +54,14 @@ STATIC_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
     ("run_manifest_schema", "schemas/run-manifest-v1.schema.json", "immutable run provenance contract"),
     ("run_record_schema", "schemas/run-record-v1.schema.json", "raw and parsed output layout"),
     ("match_adjudication_schema", "schemas/match-adjudication-v1.schema.json", "ambiguous-match decision contract"),
+    ("token_census_schema", "schemas/token-census-v1.schema.json", "content-free prompt token eligibility contract"),
     ("taxonomy_and_severity", "src/reviewer/schemas/common.py", "taxonomy and severity definitions"),
     ("experiment_lock_model", "src/reviewer/schemas/lock.py", "freeze validation implementation"),
     ("run_contract_model", "src/reviewer/schemas/run.py", "manifest and task validation implementation"),
     ("prediction_model", "src/reviewer/schemas/prediction.py", "prediction validation implementation"),
     ("few_shot_exemplar_model", "src/reviewer/schemas/exemplar.py", "compact exemplar validation implementation"),
     ("reference_model", "src/reviewer/schemas/reference.py", "reference validation implementation"),
+    ("token_census_model", "src/reviewer/schemas/census.py", "token census validation implementation"),
     ("zero_shot_system_prompt", "prompts/system_prompt.txt", "exact evaluated system prompt"),
     ("zero_shot_builder", "src/reviewer/prompting/zero_shot.py", "exact zero-shot user prompt"),
     ("few_shot_builder", "src/reviewer/prompting/few_shot.py", "exact calibration-only few-shot prompt"),
@@ -67,6 +78,13 @@ STATIC_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
     ("review_runner", "src/reviewer/reviewer.py", "prompt budget and prediction validation"),
     ("batch_runner", "src/reviewer/experiment.py", "timeout, checkpoint, resume, and output behavior"),
     ("preflight", "src/reviewer/preflight.py", "dataset, model, environment, and schedule validation"),
+    ("token_census_implementation", "src/reviewer/token_census.py", "model-specific prompt token census"),
+    (
+        "token_census_generation",
+        "src/reviewer/token_census_generation.py",
+        "resumable token census acquisition",
+    ),
+    ("token_census_cli", "scripts/token_census.py", "resumable token census command"),
     ("experiment_lock_verifier", "src/reviewer/experiment_lock.py", "freeze creation and mismatch checks"),
     ("artifact_store", "src/reviewer/artifacts.py", "atomic output persistence"),
     ("matcher_metrics", "src/reviewer/evaluation/metrics.py", "deterministic matcher and issue metrics"),
@@ -107,6 +125,7 @@ PRIVATE_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
     ("final_reference", "data/dataset/adjudicated/reference-v1.jsonl", "final frozen reference file"),
     ("calibration_pool", "data/dataset/calibration/samples.jsonl", "disjoint calibration-only pool"),
     ("few_shot_exemplars", "data/dataset/calibration/few_shot_examples.jsonl", "fixed few-shot exemplars"),
+    ("token_census", "data/dataset/token_census/token-census-v1.json", "model-specific prompt counts and eligibility"),
 )
 
 CHANGE_POLICY = (
@@ -183,7 +202,6 @@ METHODOLOGY = {
         "continue_after_task_failure": True,
         "continuable_failure_types": [
             "CompletionTruncatedError",
-            "ContextBudgetError",
             "JSONDecodeError",
             "OllamaTransportError",
             "PredictionSchemaError",
@@ -193,6 +211,7 @@ METHODOLOGY = {
             "Only configured transient transport retries are automatic; failed "
             "task records are never retried without --retry-failed."
         ),
+        "ollama_truncate": False,
     },
     "context": {
         "num_ctx": 8192,
@@ -201,6 +220,36 @@ METHODOLOGY = {
         "max_prompt_chars": 24000,
         "overflow_policy": "paired-exclusion",
         "hidden_truncation": "forbidden",
+    },
+    "token_census": {
+        "schema_version": "token-census-v1.0.0",
+        "path": "data/dataset/token_census/token-census-v1.json",
+        "content_policy": (
+            "Store only request/sample/condition/model identities, prompt hashes, "
+            "token counts, probe-overflow facts, and eligibility; never source, "
+            "prompt text, or output."
+        ),
+        "probe_context_lengths": {
+            "primary_matrix": 16384,
+            "ablation_context_reduction": 32768,
+        },
+        "probe_output_tokens": 1,
+        "final_context_length": 8192,
+        "final_output_tokens": 1536,
+        "input_budget_tokens": 6656,
+        "truncate": False,
+        "prompt_count_cache_check": (
+            "Two consecutive identical probes must report the same full prompt "
+            "token count before census acquisition continues."
+        ),
+        "observed_primary_aggregate": EXPECTED_PRIMARY_CENSUS_AGGREGATE,
+        "observed_ablation_aggregate": EXPECTED_ABLATION_CENSUS_AGGREGATE,
+        "eligibility": "prompt_tokens <= 6656",
+        "pairing": (
+            "Primary conditions are excluded directly and each planned contrast "
+            "uses its common eligible sample intersection; stability and ablation "
+            "apply paired exclusion across their variants."
+        ),
     },
     "matching": {
         "version": "deterministic-matcher-v1.0.0",
@@ -368,7 +417,17 @@ def refresh_lock_template(
             _artifact(name, artifact_path, purpose, unresolved=False)
             for name, artifact_path, purpose in STATIC_ARTIFACTS
         ],
-        private_artifacts=lock.private_artifacts,
+        private_artifacts=[
+            next(
+                (
+                    artifact
+                    for artifact in lock.private_artifacts
+                    if artifact.path == artifact_path
+                ),
+                _artifact(name, artifact_path, purpose, unresolved=True),
+            )
+            for name, artifact_path, purpose in PRIVATE_ARTIFACTS
+        ],
         models=lock.models,
         environment=lock.environment,
         methodology=methodology,
@@ -540,11 +599,15 @@ def resolve_lock_inputs(path: str | Path = DEFAULT_LOCK_PATH) -> ExperimentLock:
         change_policy=lock.change_policy,
         static_artifacts=lock.static_artifacts,
         private_artifacts=[
-            _artifact(
-                artifact.name,
-                artifact.path,
-                artifact.purpose,
-                unresolved=False,
+            (
+                artifact
+                if artifact.name == "token_census"
+                else _artifact(
+                    artifact.name,
+                    artifact.path,
+                    artifact.purpose,
+                    unresolved=False,
+                )
             )
             for artifact in lock.private_artifacts
         ],
@@ -569,7 +632,8 @@ def finalize_experiment_lock(
             "a frozen lock cannot be finalized again; create a new experiment version"
         )
     verify_experiment_lock(lock, require_frozen=False)
-    if git_snapshot().dirty:
+    source_git = git_snapshot()
+    if source_git.dirty:
         raise ValueError("commit all tracked work before finalizing the experiment lock")
 
     resolved_subsets = resolve_locked_inputs()
@@ -615,6 +679,149 @@ def finalize_experiment_lock(
         )
     if len({model.digest for model in models}) != 3:
         raise ValueError("all three locked model digests must be distinct")
+    census_artifact = next(
+        artifact
+        for artifact in lock.private_artifacts
+        if artifact.name == "token_census"
+    )
+    census = load_token_census(REPOSITORY_ROOT / census_artifact.path)
+    if census.git_commit_sha != source_git.commit_sha:
+        raise ValueError(
+            "token census was not generated from the clean pre-freeze commit"
+        )
+    if census.ollama_version != ollama_version:
+        raise ValueError("token census Ollama version differs from final runtime")
+    census_models = {
+        model.slot: (
+            model.tag,
+            model.digest,
+            model.quantization,
+            model.advertised_context_length,
+        )
+        for model in census.models
+    }
+    final_models = {
+        model.slot: (
+            model.tag,
+            model.digest,
+            model.quantization,
+            model.advertised_context_length,
+        )
+        for model in models
+    }
+    if census_models != final_models:
+        raise ValueError("token census model metadata differs from final lock")
+    scored_preflights = {
+        config_path: preflight_experiment(
+            REPOSITORY_ROOT / config_path,
+            online=False,
+            environ=dict(environment),
+        )
+        for config_path in TOKEN_CENSUS_SCORED_CONFIG_PATHS
+    }
+    primary_preflight = scored_preflights[TOKEN_CENSUS_SCORED_CONFIG_PATHS[0]]
+    observed_primary = primary_census_aggregate(
+        census,
+        length_band_by_sample={
+            sample.sample_id: sample.length_band
+            for sample in primary_preflight.selected_samples
+        },
+    )
+    primary_gate_fields = (
+        "total_entries",
+        "eligible",
+        "excluded",
+        "probe_context_overflow_count",
+        "by_condition",
+        "eligible_by_cell",
+        "common_intersections",
+        "excluded_length_bands",
+        "short_sample_count",
+        "all_short_cells_eligible",
+    )
+    if {
+        key: observed_primary[key] for key in primary_gate_fields
+    } != {
+        key: EXPECTED_PRIMARY_CENSUS_AGGREGATE[key]
+        for key in primary_gate_fields
+    } or {
+        slot: {
+            key: values[key] for key in ("eligible", "excluded")
+        }
+        for slot, values in observed_primary["by_slot"].items()
+    } != {
+        slot: {
+            key: values[key] for key in ("eligible", "excluded")
+        }
+        for slot, values in EXPECTED_PRIMARY_CENSUS_AGGREGATE[
+            "by_slot"
+        ].items()
+    }:
+        raise ValueError(
+            "token census primary aggregate differs from the approved "
+            "pre-freeze diagnostic"
+        )
+    primary_effective = {
+        variant.name: sum(
+            (variant.name, sample.sample_id)
+            not in primary_preflight.context_exclusions
+            for sample in primary_preflight.selected_samples
+        )
+        for variant in primary_preflight.config.variants
+    }
+    if primary_effective != EXPECTED_PRIMARY_CENSUS_AGGREGATE[
+        "eligible_by_cell"
+    ]:
+        raise ValueError(
+            "effective primary context exclusions differ from the approved census"
+        )
+    observed_ablation = ablation_census_aggregate(census)
+    ablation_gate_fields = (
+        "total_entries",
+        "eligible",
+        "excluded",
+        "probe_context_overflow_count",
+        "paired_intersection",
+        "reduction_coverage_gain",
+    )
+    if {
+        key: observed_ablation[key] for key in ablation_gate_fields
+    } != {
+        key: EXPECTED_ABLATION_CENSUS_AGGREGATE[key]
+        for key in ablation_gate_fields
+    } or {
+        variant: {
+            key: values[key] for key in ("eligible", "excluded")
+        }
+        for variant, values in observed_ablation["by_variant"].items()
+    } != {
+        variant: {
+            key: values[key] for key in ("eligible", "excluded")
+        }
+        for variant, values in EXPECTED_ABLATION_CENSUS_AGGREGATE[
+            "by_variant"
+        ].items()
+    }:
+        raise ValueError(
+            "token census ablation aggregate differs from the approved "
+            "pre-freeze diagnostic"
+        )
+    ablation_preflight = scored_preflights[TOKEN_CENSUS_SCORED_CONFIG_PATHS[2]]
+    ablation_effective = {
+        variant.name: sum(
+            (variant.name, sample.sample_id)
+            not in ablation_preflight.context_exclusions
+            for sample in ablation_preflight.selected_samples
+        )
+        for variant in ablation_preflight.config.variants
+    }
+    if ablation_effective != {
+        "model_1_full": 11,
+        "model_1_reduced": 11,
+    }:
+        raise ValueError(
+            "effective ablation exclusions differ from the approved paired census"
+        )
     methodology = dict(lock.methodology)
     methodology["resolved_subsets"] = resolved_subsets
     frozen = ExperimentLock(

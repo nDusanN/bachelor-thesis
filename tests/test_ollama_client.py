@@ -5,6 +5,7 @@ import requests
 
 from src.reviewer.ollama_client import (
     OllamaClient,
+    OllamaContextOverflowError,
     OllamaProtocolError,
     OllamaTransportError,
 )
@@ -69,6 +70,35 @@ def test_client_does_not_retry_permanent_or_protocol_failures(monkeypatch):
         client._request("GET", "/api/tags", timeout_s=5, retries=3)
 
 
+def test_context_overflow_is_structured_and_never_retried(monkeypatch):
+    calls = 0
+
+    def overflow(*_args, **_kwargs):
+        nonlocal calls
+        calls += 1
+        return FakeResponse(
+            400,
+            {
+                "error": {
+                    "message": "the input length exceeds the context length",
+                    "code": 400,
+                    "type": "exceed_context_size_error",
+                    "n_prompt_tokens": 7_220,
+                    "n_ctx": 6_656,
+                }
+            },
+        )
+
+    monkeypatch.setattr("src.reviewer.ollama_client.requests.request", overflow)
+    client = OllamaClient("http://127.0.0.1:11434")
+    with pytest.raises(OllamaContextOverflowError) as captured:
+        client._request("POST", "/api/chat", timeout_s=5, retries=3)
+    assert captured.value.prompt_tokens == 7_220
+    assert captured.value.context_length == 6_656
+    assert captured.value.attempts == 1
+    assert calls == 1
+
+
 def test_client_exhausts_transient_connection_retries(monkeypatch):
     calls = 0
 
@@ -117,8 +147,12 @@ def test_running_model_reports_partial_gpu_offload(monkeypatch):
 
 
 def test_chat_latency_uses_successful_ollama_duration(monkeypatch):
+    chat_payload = None
+
     def fake_request(_method, url, **_kwargs):
+        nonlocal chat_payload
         if url.endswith("/api/chat"):
+            chat_payload = _kwargs["json"]
             return FakeResponse(
                 200,
                 {
@@ -161,3 +195,41 @@ def test_chat_latency_uses_successful_ollama_duration(monkeypatch):
     )
     assert response.total_duration_s == 2.5
     assert response.placement is not None
+    assert chat_payload is not None
+    assert chat_payload["truncate"] is False
+
+
+def test_token_census_uses_one_token_at_safe_context(monkeypatch):
+    payload = None
+
+    def fake_request(_method, url, **kwargs):
+        nonlocal payload
+        assert url.endswith("/api/chat")
+        payload = kwargs["json"]
+        return FakeResponse(
+            200,
+            {
+                "message": {"content": "{"},
+                "done": True,
+                "prompt_eval_count": 6_362,
+                "eval_count": 1,
+                "total_duration": 1,
+            },
+        )
+
+    monkeypatch.setattr("src.reviewer.ollama_client.requests.request", fake_request)
+    count = OllamaClient("http://127.0.0.1:11434").count_prompt_tokens(
+        "model:tag",
+        "system",
+        "user",
+        options={"num_ctx": 8192, "num_predict": 1536, "seed": 42},
+        json_schema={"type": "object"},
+        probe_context_length=16_384,
+        timeout_s=10,
+    )
+    assert count == 6_362
+    assert payload is not None
+    assert payload["truncate"] is False
+    assert payload["options"]["num_ctx"] == 16_384
+    assert payload["options"]["num_predict"] == 1
+    assert payload["options"]["seed"] == 42

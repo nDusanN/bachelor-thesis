@@ -1,4 +1,4 @@
-schema_version: experiment-config-v1.3.0
+schema_version: experiment-config-v1.4.0
 name: ablation_context_reduction
 research_question: ABLATION
 description: >
@@ -10,6 +10,7 @@ expected_sample_count: 200
 evaluation_scopes: [context_stress]
 output_dir: experiments/results/ablation_context_reduction
 experiment_lock_path: experiments/experiment-lock-v1.json
+token_census_path: data/dataset/token_census/token-census-v1.json
 prompt_version: evaluation-review-v1.0.0
 evaluator_version: deterministic-matcher-v1.0.0
 model_slots:

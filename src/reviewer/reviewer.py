@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from .config import ContextPolicy, DecodingSettings
 from .ollama_client import (
     OllamaClient,
+    OllamaContextOverflowError,
     OllamaError,
     OllamaResponse,
     OllamaTransportError,
@@ -60,6 +61,8 @@ class ReviewRun:
     placement_error: str | None = None
     error_type: str | None = None
     error: str | None = None
+    context_overflow_prompt_tokens: int | None = None
+    context_overflow_context_length: int | None = None
 
     @property
     def valid_json(self) -> bool:
@@ -131,6 +134,8 @@ def _response_run(
     error: str | None = None,
     attempts: int = 0,
     latency_s: float = 0.0,
+    context_overflow_prompt_tokens: int | None = None,
+    context_overflow_context_length: int | None = None,
 ) -> ReviewRun:
     if response is None:
         return ReviewRun(
@@ -139,12 +144,14 @@ def _response_run(
             json_valid=json_valid,
             schema_valid=schema_valid,
             latency_s=latency_s,
-            prompt_tokens=0,
+            prompt_tokens=context_overflow_prompt_tokens or 0,
             completion_tokens=0,
             completion_tokens_per_second=None,
             attempts=attempts,
             error_type=error_type,
             error=error,
+            context_overflow_prompt_tokens=context_overflow_prompt_tokens,
+            context_overflow_context_length=context_overflow_context_length,
         )
     return ReviewRun(
         result=result,
@@ -184,6 +191,8 @@ def _response_run(
         placement_error=response.placement_error,
         error_type=error_type,
         error=error,
+        context_overflow_prompt_tokens=context_overflow_prompt_tokens,
+        context_overflow_context_length=context_overflow_context_length,
     )
 
 
@@ -214,15 +223,31 @@ def run_prepared_review(
             retry_backoff_s=retry_backoff_s,
         )
     except OllamaError as error:
+        overflow = (
+            error if isinstance(error, OllamaContextOverflowError) else None
+        )
         return _response_run(
             raw_output="",
             json_valid=False,
             schema_valid=False,
             response=None,
-            attempts=error.attempts if isinstance(error, OllamaTransportError) else 1,
+            attempts=(
+                error.attempts
+                if isinstance(
+                    error,
+                    (OllamaTransportError, OllamaContextOverflowError),
+                )
+                else 1
+            ),
             latency_s=time.monotonic() - started,
             error_type=type(error).__name__,
             error=str(error),
+            context_overflow_prompt_tokens=(
+                overflow.prompt_tokens if overflow is not None else None
+            ),
+            context_overflow_context_length=(
+                overflow.context_length if overflow is not None else None
+            ),
         )
     try:
         data = json.loads(response.content)

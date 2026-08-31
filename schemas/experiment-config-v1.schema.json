@@ -285,6 +285,18 @@
       "title": "Description",
       "type": "string"
     },
+    "diagnostic_context_overflow_bands": {
+      "items": {
+        "enum": [
+          "short",
+          "medium",
+          "long"
+        ],
+        "type": "string"
+      },
+      "title": "Diagnostic Context Overflow Bands",
+      "type": "array"
+    },
     "evaluation_scopes": {
       "items": {
         "$ref": "#/$defs/EvaluationScope"
@@ -399,9 +411,9 @@
       "type": "string"
     },
     "schema_version": {
-      "const": "experiment-config-v1.3.0",
+      "const": "experiment-config-v1.4.0",
       "enum": [
-        "experiment-config-v1.3.0"
+        "experiment-config-v1.4.0"
       ],
       "title": "Schema Version",
       "type": "string"
@@ -410,6 +422,18 @@
       "default": true,
       "title": "Score Predictions",
       "type": "boolean"
+    },
+    "token_census_path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Token Census Path"
     },
     "variants": {
       "items": {

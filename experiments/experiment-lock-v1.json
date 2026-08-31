@@ -20,7 +20,7 @@
     {
       "name": "experiment_config_schema",
       "path": "schemas/experiment-config-v1.schema.json",
-      "sha256": "aaedd6abf7137bd25a61fa8f34b825cddf08c0c0db8b6c3470e99cbcbe27ba47",
+      "sha256": "0960c4c1a93d5ba76a879fcb7bc194a44b727030f04dc2994dc870e236cf48e8",
       "purpose": "experiment configuration contract"
     },
     {
@@ -44,13 +44,13 @@
     {
       "name": "run_manifest_schema",
       "path": "schemas/run-manifest-v1.schema.json",
-      "sha256": "47ae58a1cc13482482bbf405a8fa8e12abd277c61951eba8dc95be684f770cfd",
+      "sha256": "52dddbc7650a582107baa9466bffd6db87ed0fba802ca6cbe66f00c0e7b89848",
       "purpose": "immutable run provenance contract"
     },
     {
       "name": "run_record_schema",
       "path": "schemas/run-record-v1.schema.json",
-      "sha256": "fb8f6a855b22bfa7808d51d2af49a6376578c5f8e47de507989b049ee9a9f409",
+      "sha256": "e5efdade44e1e9342bf34fb14b3c8f5293b2f13af09a95573af254da14a4bf0b",
       "purpose": "raw and parsed output layout"
     },
     {
@@ -58,6 +58,12 @@
       "path": "schemas/match-adjudication-v1.schema.json",
       "sha256": "b3d6a7aa4b071792fbd1ea2c28ffb3226cbb044404de7d80d016614d62e4f687",
       "purpose": "ambiguous-match decision contract"
+    },
+    {
+      "name": "token_census_schema",
+      "path": "schemas/token-census-v1.schema.json",
+      "sha256": "fe02c950bfd6f05f3236dbd631028b7ab7670bc304fbe3d1dc74d9defb0e54ea",
+      "purpose": "content-free prompt token eligibility contract"
     },
     {
       "name": "taxonomy_and_severity",
@@ -74,7 +80,7 @@
     {
       "name": "run_contract_model",
       "path": "src/reviewer/schemas/run.py",
-      "sha256": "662bb5beaecbbf5b2c3ccf247ed535b3d4063277c43d42e20a1aa3f4ad5135ce",
+      "sha256": "78343921cdc1cbb19eaea947d8457f199141f42038c08e6406d5c0e36efc8938",
       "purpose": "manifest and task validation implementation"
     },
     {
@@ -94,6 +100,12 @@
       "path": "src/reviewer/schemas/reference.py",
       "sha256": "2de833bf34c32c5e42d0e6a4ef50c0439c783bef60ee9ca552232de06daa021a",
       "purpose": "reference validation implementation"
+    },
+    {
+      "name": "token_census_model",
+      "path": "src/reviewer/schemas/census.py",
+      "sha256": "079ce45147a982e2e23635977f800d36438b67e87ee354c47e5820079a7e2f93",
+      "purpose": "token census validation implementation"
     },
     {
       "name": "zero_shot_system_prompt",
@@ -128,7 +140,7 @@
     {
       "name": "configuration_model",
       "path": "src/reviewer/config.py",
-      "sha256": "b8079abb4e2367669687f8dc7b7b742d6aeadaa6758d2521f6c61e74546a1d7f",
+      "sha256": "23c021281a9a80d3af4df38f721d19ecfbee37f31631d8005f38c6f6aac30378",
       "purpose": "condition and execution validation"
     },
     {
@@ -146,7 +158,7 @@
     {
       "name": "static_preprocessor",
       "path": "src/reviewer/preprocessing/static_analysis.py",
-      "sha256": "caf358a82985a25f2e2875bf5fadb03aec81497d37b59293f384915087b6c56e",
+      "sha256": "2fa8f6eeeebe4ddd0b42131af5421ae90122b97e9c97f6170e50342cb5767bf6",
       "purpose": "AST and pylint treatment"
     },
     {
@@ -170,31 +182,49 @@
     {
       "name": "ollama_client",
       "path": "src/reviewer/ollama_client.py",
-      "sha256": "46d823ba5009b5582ae181684e543de493bb49259301d31811c6c2878dea7bd0",
+      "sha256": "4d05b70e6e1fdef9745c42beb6fc57672793d1a7243516b2acaeeb0eeb075789",
       "purpose": "transport, retry, and placement behavior"
     },
     {
       "name": "review_runner",
       "path": "src/reviewer/reviewer.py",
-      "sha256": "9b8830f98d4e617a0df6fb636271f2195eb5bc3ce41b6a385200ee9e1e09505d",
+      "sha256": "d74cff08da05550861b4fa029ce2502b8679b4985969450dc6b53b52d6d4500e",
       "purpose": "prompt budget and prediction validation"
     },
     {
       "name": "batch_runner",
       "path": "src/reviewer/experiment.py",
-      "sha256": "6b83c7ea5b54f31a7df87f1f607e7190cbfd151eae49f28687dd5152a94c9c55",
+      "sha256": "37880a7f8e1ecf73c4f37bb3399cda548a929dab9ddef43942a838698413b0a0",
       "purpose": "timeout, checkpoint, resume, and output behavior"
     },
     {
       "name": "preflight",
       "path": "src/reviewer/preflight.py",
-      "sha256": "e824713da2becd1893ff2e45d758ad61bad747b310472b0182c173514f637405",
+      "sha256": "5f4779ba39c92c0a70532ae09873596a05143b0f8f8761b71c1e52e5d8f20230",
       "purpose": "dataset, model, environment, and schedule validation"
+    },
+    {
+      "name": "token_census_implementation",
+      "path": "src/reviewer/token_census.py",
+      "sha256": "c6a5791be975cfaac0f91e67ede00920fafa08e06fa95696ec82fa209b018b7d",
+      "purpose": "model-specific prompt token census"
+    },
+    {
+      "name": "token_census_generation",
+      "path": "src/reviewer/token_census_generation.py",
+      "sha256": "dc56dd2a8d5f67f66eaa002772a821cbf0588359b8a86b62474e90e9387b1d4f",
+      "purpose": "resumable token census acquisition"
+    },
+    {
+      "name": "token_census_cli",
+      "path": "scripts/token_census.py",
+      "sha256": "dbd3f7a5e2be4ce901cedbf59a3327f56b91b121e5459b5d159bfe99fd187f94",
+      "purpose": "resumable token census command"
     },
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "ff4fd9c6eb3419f78c38004c923794f4c684ed03a527e7ef54fab403e74ead23",
+      "sha256": "5b677cd930852d820aeea875235748b182865bd8f66071287dd0b44d5ed86024",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -230,7 +260,7 @@
     {
       "name": "final_analysis",
       "path": "src/reviewer/analysis.py",
-      "sha256": "7425b5d0eed735af98f8c88946e03f6c9d4840aee756bc2e1c8bd080a95d8ccc",
+      "sha256": "1af83b1bea8013c7ad86996a59a6327aca5ff7935ce86067fc1e1555f80b4a51",
       "purpose": "final table computation"
     },
     {
@@ -248,7 +278,7 @@
     {
       "name": "primary_config",
       "path": "experiments/configs/primary_matrix.yaml",
-      "sha256": "a74723cde3a53c0a34caa7dcd178abe8476b1797840d8fa249b418360de8ed04",
+      "sha256": "258636eb73c9b2207cfd329059d862c82d735bada916852da94e00eb4b221475",
       "purpose": "deduplicated nine-condition acquisition matrix"
     },
     {
@@ -260,13 +290,13 @@
     {
       "name": "stability_config",
       "path": "experiments/configs/stability_subset.yaml",
-      "sha256": "832105fae52155dd92fd1b38b2edc1d99cbccad16afa4c6ab53662ce21285364",
+      "sha256": "1228ba6708347d87e2c2e3e7f88ca3d07d977154b0ee72b36ddf4be5f35aabfd",
       "purpose": "repeatability subset and repetitions"
     },
     {
       "name": "ablation_config",
       "path": "experiments/configs/ablation_context_reduction.yaml",
-      "sha256": "654673bf91268f25613b58af8b4fc5c71172a3e5888e071b8edaa3bb34385204",
+      "sha256": "b5238f554dbf4161e65cb56b0a86e97db41c9c42ded1178cee0bfcc4a2adda4d",
       "purpose": "focused context-reduction ablation"
     },
     {
@@ -278,13 +308,13 @@
     {
       "name": "schema_registry",
       "path": "src/reviewer/schemas/__init__.py",
-      "sha256": "9f6af0610e1b29b61b1740a136425f8f3ffcb271f1a93e8afd674247e8908b57",
+      "sha256": "56e471f0663fbb377dd9bf21978e11cde16dd273b6d51ddf7250a122af8489b6",
       "purpose": "runtime schema export dispatch"
     },
     {
       "name": "evaluation_protocol",
       "path": "docs/methodology/evaluation.md",
-      "sha256": "355edb58eb8e64c875c3471bf8115b5eac5dd35325a5101b6e5025345346f5d5",
+      "sha256": "20f1e5ddf933dee9bf6a6b73f5f406a065ff7f28961a2cb404c9ee650905ca83",
       "purpose": "human-readable frozen evaluation protocol"
     },
     {
@@ -320,7 +350,7 @@
     {
       "name": "runpod_transfer",
       "path": "scripts/runpod/transfer.py",
-      "sha256": "aae06cfed4e751a0cf17def5ba9f4e43d3408e52b9b456f49dc8444659c505c7",
+      "sha256": "4df7ad9e26d9aad4196645cd79b6103a8d409374d88c5409283c5eeb07442896",
       "purpose": "allowlisted SSH transfer and return sync"
     },
     {
@@ -332,13 +362,13 @@
     {
       "name": "runpod_freeze",
       "path": "scripts/runpod/preflight_and_freeze.sh",
-      "sha256": "8608632eabf6151d7c00bf1795ed4efe482a8b53f46d9c8bb58321794a53ed14",
+      "sha256": "cc17bd5b5918d4a246eb9b4b262f264339b553104e3c493c8c0ee916d864dbcd",
       "purpose": "model pull, smoke, and lock finalization"
     },
     {
       "name": "runpod_freeze_recovery",
       "path": "scripts/runpod/freeze_recovery.py",
-      "sha256": "e83647a2ddfd7707d886f63e7a6776fe5cad7ac5666abc36415dcd04cefdc14e",
+      "sha256": "1040b29a5a340630c46fe2dfdb0d6d2a9be62c11f590472bd50034b69a911720",
       "purpose": "interruption-safe lock and bundle recovery"
     },
     {
@@ -350,7 +380,7 @@
     {
       "name": "runpod_output_verifier",
       "path": "scripts/runpod/verify_outputs.py",
-      "sha256": "594962bd3021e3fe0cbad2404775483b559d467d52834ae71ac44ae261cd4cb3",
+      "sha256": "cda511cfe6929fc2cba477c2d589fbeb017303da8e9866ba97aafd5e6be8159a",
       "purpose": "manifest, record, summary, and hash verification"
     },
     {
@@ -386,7 +416,7 @@
     {
       "name": "runpod_runbook",
       "path": "docs/runpod-overnight-runbook.md",
-      "sha256": "73805a5f94c473605b6aeb74d1765ab270a663b1bf9fecdd8bf5b49a78a60f08",
+      "sha256": "da41adcc2152514ffd159f6c8e5f50af90937f3f713b8bd39ae2de3f71e5baa4",
       "purpose": "production transfer and overnight operations"
     }
   ],
@@ -414,6 +444,12 @@
       "path": "data/dataset/calibration/few_shot_examples.jsonl",
       "sha256": "66c7ac1cdbd2bc7426f0e263301bbc745cae74d6210c93959d6c4d3c84088d97",
       "purpose": "fixed few-shot exemplars"
+    },
+    {
+      "name": "token_census",
+      "path": "data/dataset/token_census/token-census-v1.json",
+      "sha256": "UNRESOLVED_TOKEN_CENSUS",
+      "purpose": "model-specific prompt counts and eligibility"
     }
   ],
   "models": [
@@ -511,13 +547,13 @@
       "continue_after_task_failure": true,
       "continuable_failure_types": [
         "CompletionTruncatedError",
-        "ContextBudgetError",
         "JSONDecodeError",
         "OllamaTransportError",
         "PredictionSchemaError",
         "SourceCoordinateError"
       ],
-      "retry_policy": "Only configured transient transport retries are automatic; failed task records are never retried without --retry-failed."
+      "retry_policy": "Only configured transient transport retries are automatic; failed task records are never retried without --retry-failed.",
+      "ollama_truncate": false
     },
     "context": {
       "num_ctx": 8192,
@@ -526,6 +562,123 @@
       "max_prompt_chars": 24000,
       "overflow_policy": "paired-exclusion",
       "hidden_truncation": "forbidden"
+    },
+    "token_census": {
+      "schema_version": "token-census-v1.0.0",
+      "path": "data/dataset/token_census/token-census-v1.json",
+      "content_policy": "Store only request/sample/condition/model identities, prompt hashes, token counts, probe-overflow facts, and eligibility; never source, prompt text, or output.",
+      "probe_context_lengths": {
+        "primary_matrix": 16384,
+        "ablation_context_reduction": 32768
+      },
+      "probe_output_tokens": 1,
+      "final_context_length": 8192,
+      "final_output_tokens": 1536,
+      "input_budget_tokens": 6656,
+      "truncate": false,
+      "prompt_count_cache_check": "Two consecutive identical probes must report the same full prompt token count before census acquisition continues.",
+      "observed_primary_aggregate": {
+        "total_entries": 1197,
+        "eligible": 1081,
+        "excluded": 116,
+        "probe_context_overflow_count": 0,
+        "tokens": {
+          "min": 1045,
+          "p50": 3712,
+          "p90": 6617.8,
+          "max": 9340
+        },
+        "by_slot": {
+          "model_1": {
+            "eligible": 366,
+            "excluded": 33,
+            "p50": 3701,
+            "p90": 6522,
+            "max": 8287
+          },
+          "model_2": {
+            "eligible": 330,
+            "excluded": 69,
+            "p50": 4148,
+            "p90": 7224.4,
+            "max": 9340
+          },
+          "model_3": {
+            "eligible": 385,
+            "excluded": 14,
+            "p50": 3365,
+            "p90": 5834.4,
+            "max": 7556
+          }
+        },
+        "by_condition": {
+          "baseline": {
+            "eligible": 380,
+            "excluded": 19
+          },
+          "few": {
+            "eligible": 343,
+            "excluded": 56
+          },
+          "static": {
+            "eligible": 358,
+            "excluded": 41
+          }
+        },
+        "eligible_by_cell": {
+          "model_1_baseline": 127,
+          "model_1_few": 118,
+          "model_1_static": 121,
+          "model_2_baseline": 120,
+          "model_2_few": 101,
+          "model_2_static": 109,
+          "model_3_baseline": 133,
+          "model_3_few": 124,
+          "model_3_static": 128
+        },
+        "common_intersections": {
+          "baseline_all_models": 120,
+          "rq2_model_1": 118,
+          "rq2_model_2": 101,
+          "rq2_model_3": 124,
+          "rq3_model_1": 121,
+          "rq3_model_2": 109,
+          "rq3_model_3": 128
+        },
+        "excluded_length_bands": [
+          "medium"
+        ],
+        "short_sample_count": 19,
+        "all_short_cells_eligible": true
+      },
+      "observed_ablation_aggregate": {
+        "total_entries": 134,
+        "eligible": 51,
+        "excluded": 83,
+        "probe_context_overflow_count": 2,
+        "by_variant": {
+          "model_1_full": {
+            "eligible": 11,
+            "excluded": 56,
+            "min": 5486,
+            "p50": 8457,
+            "p90": 17114.4,
+            "max": 50223
+          },
+          "model_1_reduced": {
+            "eligible": 40,
+            "excluded": 27,
+            "min": 1734,
+            "p50": 5942,
+            "p90": 12431,
+            "max": 49772
+          }
+        },
+        "paired_intersection": 11,
+        "reduction_coverage_gain": 29
+      },
+      "eligibility": "prompt_tokens <= 6656",
+      "pairing": "Primary conditions are excluded directly and each planned contrast uses its common eligible sample intersection; stability and ablation apply paired exclusion across their variants."
     },
     "matching": {
       "version": "deterministic-matcher-v1.0.0",

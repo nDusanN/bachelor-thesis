@@ -20,6 +20,7 @@ from pathlib import Path
 
 from .artifacts import canonical_json
 from .config import (
+    MODEL_PLACEHOLDER,
     ExperimentConfig,
     RunVariant,
     load_experiment_config,
@@ -46,6 +47,14 @@ from .schemas.run import (
     RunManifest,
     RuntimeSnapshot,
     ScheduleEntry,
+)
+from .schemas.census import TokenCensus
+from .token_census import (
+    TOKEN_CENSUS_PRIMARY_CONFIG_PATH,
+    census_exclusions,
+    load_token_census,
+    token_census_format_sha256,
+    validate_census_models,
 )
 
 
@@ -531,15 +540,19 @@ def _context_exclusions(
     config: ExperimentConfig,
     samples: list[ReviewSample],
     prepared: dict[tuple[str, str], PreparedReview],
+    token_exclusions: dict[tuple[str, str], str] | None = None,
 ) -> dict[tuple[str, str], str]:
     exclusions: dict[tuple[str, str], str] = {}
+    token_failures = token_exclusions or {}
     for sample in samples:
         failures = {
-            variant.name: prepared[
-                (variant.name, sample.sample_id)
-            ].exclusion_reason
+            variant.name: (
+                prepared[(variant.name, sample.sample_id)].exclusion_reason
+                or token_failures.get((variant.name, sample.sample_id))
+            )
             for variant in config.variants
             if prepared[(variant.name, sample.sample_id)].excluded
+            or (variant.name, sample.sample_id) in token_failures
         }
         if failures:
             if config.research_question == "PRIMARY":
@@ -558,6 +571,55 @@ def _context_exclusions(
                 for variant in config.variants:
                     exclusions[(variant.name, sample.sample_id)] = reason
     return exclusions
+
+
+def _validate_eligibility_coverage(
+    config: ExperimentConfig,
+    samples: list[ReviewSample],
+    exclusions: dict[tuple[str, str], str],
+) -> None:
+    if not config.score_predictions:
+        return
+    eligible_by_variant = {
+        variant.name: {
+            sample.sample_id
+            for sample in samples
+            if (variant.name, sample.sample_id) not in exclusions
+        }
+        for variant in config.variants
+    }
+    insufficient = [
+        variant
+        for variant, sample_ids in eligible_by_variant.items()
+        if len(sample_ids) < 2
+    ]
+    if insufficient:
+        raise PreflightError(
+            "token/context eligibility leaves fewer than two samples for: "
+            + ", ".join(sorted(insufficient))
+        )
+    if config.research_question != "PRIMARY":
+        common = set.intersection(*eligible_by_variant.values())
+        if len(common) < 2:
+            raise PreflightError(
+                "paired token/context eligibility leaves fewer than two samples"
+            )
+        return
+    assert config.analysis_views_path is not None
+    views = load_primary_analysis_views(
+        _resolve_repository_path(config.analysis_views_path)
+    )
+    for name, view in views.views.items():
+        for contrast in view.contrasts:
+            common = (
+                eligible_by_variant[contrast.first]
+                & eligible_by_variant[contrast.second]
+            )
+            if len(common) < 2:
+                raise PreflightError(
+                    f"{name}/{contrast.name} has fewer than two census-eligible "
+                    "paired samples"
+                )
 
 
 def build_schedule(
@@ -612,6 +674,8 @@ def build_schedule(
             sample
             for sample in samples
             if (variant.name, sample.sample_id) not in exclusions
+            and sample.length_band
+            not in config.diagnostic_context_overflow_bands
         ]
         if config.execution.warmup_runs and not candidates:
             raise PreflightError(f"variant {variant.name} has no context-eligible warmup sample")
@@ -676,6 +740,9 @@ class PreflightResult:
     experiment_lock_status: str | None
     experiment_lock_sha256: str | None
     experiment_lock_unresolved: tuple[str, ...]
+    token_census: TokenCensus | None
+    token_census_path: Path | None
+    token_census_sha256: str | None
 
     def report(self) -> dict[str, object]:
         return {
@@ -733,7 +800,32 @@ class PreflightResult:
                 "order": self.config.execution.order,
                 "order_seed": self.config.execution.order_seed,
                 "schedule_sha256": self.schedule_sha256,
+                "context_eligible_requests": (
+                    len(self.requests) - len(self.context_exclusions)
+                    if self.token_census is not None
+                    else None
+                ),
+                "context_excluded_requests": (
+                    len(self.context_exclusions)
+                    if self.token_census is not None
+                    else None
+                ),
             },
+            "token_census": (
+                {
+                    "path": _display_path(self.token_census_path),
+                    "sha256": self.token_census_sha256,
+                    "schema_version": self.token_census.schema_version,
+                    "source_git_commit_sha": self.token_census.git_commit_sha,
+                    "input_budget_tokens": (
+                        self.token_census.input_budget_tokens
+                    ),
+                    "total_entries": len(self.token_census.entries),
+                }
+                if self.token_census is not None
+                and self.token_census_path is not None
+                else None
+            ),
             "context_exclusions": [
                 {
                     "variant": variant,
@@ -844,13 +936,64 @@ def preflight_experiment(
             request_lookup[(variant.name, sample.sample_id)] = _request_snapshot(
                 sample, variant, review
             )
-    exclusions = _context_exclusions(config, selected_samples, prepared)
-
     model_tags, missing = config.model_slots.resolve(
         config.used_model_slots,
         environ=environ,
         require_resolved=online,
     )
+    token_census = None
+    token_census_path = None
+    token_census_sha = None
+    direct_token_exclusions: dict[tuple[str, str], str] = {}
+    if config.token_census_path is not None:
+        token_census_path = _resolve_repository_path(config.token_census_path)
+        if token_census_path.exists():
+            token_census = load_token_census(token_census_path)
+            token_census_sha = sha256_file(token_census_path)
+            if not online:
+                census_model_tags = {
+                    model.slot: model.tag for model in token_census.models
+                }
+                for slot, tag in model_tags.items():
+                    if MODEL_PLACEHOLDER.fullmatch(tag) is not None:
+                        model_tags[slot] = census_model_tags[slot]
+            if (
+                token_census.format_schema_sha256
+                != token_census_format_sha256()
+            ):
+                raise PreflightError(
+                    "token census format schema differs from review contract"
+                )
+            if (
+                token_census.final_context_length != config.decoding.num_ctx
+                or token_census.final_output_tokens
+                != config.decoding.num_predict
+            ):
+                raise PreflightError(
+                    "token census context budget differs from config"
+                )
+            direct_token_exclusions = census_exclusions(
+                token_census,
+                config=config,
+                config_source_sha256=sha256_file(path),
+                requests=list(request_lookup.values()),
+                prepared=prepared,
+                model_tags=model_tags,
+                primary_config_source_sha256=sha256_file(
+                    REPOSITORY_ROOT / TOKEN_CENSUS_PRIMARY_CONFIG_PATH
+                ),
+            )
+        elif online:
+            raise PreflightError(
+                f"scored preflight requires token census: {token_census_path}"
+            )
+    exclusions = _context_exclusions(
+        config,
+        selected_samples,
+        prepared,
+        direct_token_exclusions,
+    )
+    _validate_eligibility_coverage(config, selected_samples, exclusions)
     active_client = client or OllamaClient()
     models: list[ModelSnapshot] = []
     ollama_version = active_client.version() if online else "not-probed"
@@ -906,6 +1049,12 @@ def preflight_experiment(
         if len(exposed_digests) != len(set(exposed_digests)):
             raise PreflightError(
                 "two configured model slots resolve to the same exposed model digest"
+            )
+        if token_census is not None:
+            validate_census_models(
+                token_census,
+                ollama_version=ollama_version,
+                models=models,
             )
     else:
         for slot in sorted(config.used_model_slots):
@@ -1009,6 +1158,21 @@ def preflight_experiment(
             else None
         ),
         experiment_lock_sha256=experiment_lock_sha,
+        token_census_schema_version=(
+            token_census.schema_version if token_census is not None else None
+        ),
+        token_census_sha256=token_census_sha,
+        token_census_source_git_commit_sha=(
+            token_census.git_commit_sha if token_census is not None else None
+        ),
+        token_census_input_budget_tokens=(
+            token_census.input_budget_tokens
+            if token_census is not None
+            else None
+        ),
+        token_census_entry_count=(
+            len(token_census.entries) if token_census is not None else None
+        ),
     )
     schedule = build_schedule(
         config,
@@ -1055,6 +1219,9 @@ def preflight_experiment(
         ),
         experiment_lock_sha256=experiment_lock_sha,
         experiment_lock_unresolved=experiment_lock_unresolved,
+        token_census=token_census,
+        token_census_path=token_census_path,
+        token_census_sha256=token_census_sha,
     )
 
 

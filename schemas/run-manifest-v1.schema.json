@@ -90,6 +90,70 @@
           "pattern": "^[a-f0-9]{64}$",
           "title": "System Prompt Sha256",
           "type": "string"
+        },
+        "token_census_entry_count": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token Census Entry Count"
+        },
+        "token_census_input_budget_tokens": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token Census Input Budget Tokens"
+        },
+        "token_census_schema_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token Census Schema Version"
+        },
+        "token_census_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token Census Sha256"
+        },
+        "token_census_source_git_commit_sha": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{40,64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token Census Source Git Commit Sha"
         }
       },
       "required": [

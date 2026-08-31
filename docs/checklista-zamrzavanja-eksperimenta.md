@@ -1,11 +1,12 @@
 # Checklista za zamrzavanje eksperimenta pre prvog scored izlaza
 
 `experiments/experiment-lock-v1.json` je mašinski proverljiv paket odluka.
-Trenutno je namerno `status=template`, ali su **svi ulazni artefakti već
-razrešeni**: benchmark, finalna referenca, kalibracioni skup, few-shot
+Trenutno je namerno `status=template`, ali su **svi unapred postojeći ulazni
+artefakti već razrešeni**: benchmark, finalna referenca, kalibracioni skup, few-shot
 exemplari, njihovi rendered metapodaci i izvedeni `core`/stability/context
 podskupovi upisani su kao tačni SHA-256 i liste identifikatora. Nerazrešeni
-ostaju samo tri modela (tag, digest, quantization, context) i konačni runtime,
+ostaju samo tri modela (tag, digest, quantization, context), konačni runtime i
+hash pre-freeze model-specifičnog token census-a,
 jer se oni prvi put vide tek na finalnom RunPod preflight-u. Nijedan
 RQ/stability/ablation run ne može početi online dok lock nije potpuno razrešen
 i zamrznut.
@@ -16,7 +17,10 @@ i zamrznut.
   zaključani pogledi koji dele tri raw-zero baseline-a bez ponovnog poziva.
 - [x] Poseban stability poduzorak, broj ponavljanja i seed.
 - [x] Warm-up, counterbalanced redosled i random seed.
-- [x] Context/output limit, zabrana tihog truncation-a i paired exclusion.
+- [x] Context/output limit, top-level `truncate=false`, strukturisan Ollama
+  context overflow i census-driven paired exclusion.
+- [x] Token census ugovor: 16k primary/32k ablation 1-token probe, 6.656-token finalni
+  input budget, samo identiteti/hash/count/eligibility bez koda/prompta/izlaza.
 - [x] Timeout, retry samo za transport, nastavak posle očekivanog task failure-a
   bez automatskog retry-a i exact-manifest resume.
 - [x] Prediction/reference schema, taksonomija i severity.
@@ -55,9 +59,11 @@ python scripts/experiment_lock.py verify --allow-unresolved \
 - [ ] Tri Ollama taga, digest-a, quantization nivoa i advertised context window-a
   (12 polja).
 - [ ] Konačni hardware/software runtime (`lock.environment.runtime`; jedan
-  jedan RunPod Secure Cloud RTX 4090 pod/runtime).
+  RunPod Secure Cloud RTX 4090 pod/runtime).
+- [ ] SHA-256 kompletnog
+  `data/dataset/token_census/token-census-v1.json` artefakta (jedno polje).
 
-Ukupno 13 placeholder-a. Ovo nisu dozvoljene odluke „posle rezultata”: moraju
+Ukupno 14 placeholder-a. Ovo nisu dozvoljene odluke „posle rezultata”: moraju
 biti razrešene, pregledane i commit-ovane **pre prvog scored inference poziva**.
 
 Few-shot zapis je popunjen po
@@ -76,20 +82,25 @@ finalizacije lock-a.
    bez izmene već upisanih hash-eva.
 2. Preko `scripts/runpod/preflight_and_freeze.sh --pull-models` eksplicitno
    preuzmi tri kandidata; proveri digest/quantization/placement kroz neocenjeni
-   calibration-only hardware smoke na finalnom podu.
+   calibration-only hardware smoke na finalnom podu. Očekivani overflow dugog
+   probe-a beleži se kao capacity nalaz; short/medium moraju uspeti na GPU-u.
 3. Zabeleži tačan RunPod image, network volume, CUDA/driver/GPU, pinovanu Ollama
    verziju i installer SHA-256; port 11434 ostaje samo na loopback-u.
-4. Commit-uj sav kod i konfiguracije. `git status --short` mora biti prazan.
-5. Finalizuj lock:
+4. Pokreni/resume token census za primary i ablation; stability mora
+   hash-identično koristiti primary baseline činjenice. Potvrdi da artefakt nema
+   kod/prompt/output, da je `truncate=false`, probe 16384/1 odnosno 32768/1,
+   finalni budget 6656 i da coverage odgovara odobrenim agregatima.
+5. Commit-uj sav kod i konfiguracije. `git status --short` mora biti prazan.
+6. Finalizuj lock:
 
    ```bash
    python scripts/experiment_lock.py finalize \
      --path experiments/experiment-lock-v1.json
    ```
 
-6. Pregledaj diff: dozvoljene promene su samo razrešeni privatni hash-evi,
+7. Pregledaj diff: dozvoljene promene su samo razrešeni privatni hash-evi,
    model identiteti, runtime i `frozen_at`. Commit-uj finalizovani lock.
-7. Na finalnoj mašini pokreni:
+8. Na finalnoj mašini pokreni:
 
    ```bash
    python scripts/experiment_lock.py verify \
@@ -98,11 +109,11 @@ finalizacije lock-a.
      --output experiments/results/primary-preflight.json
    ```
 
-8. Tek nakon oba uspešna koraka pokreni scored run. Online preflight odbija:
+9. Tek nakon oba uspešna koraka pokreni scored run. Online preflight odbija:
    unresolved placeholder, dirty worktree, drugačiji hash fajla, model,
    quantization/context, OS/CPU/GPU/driver/Ollama/Python/package verziju ili
    konfiguraciju koja nije deo lock-a.
-9. Pre scored run-a prenesi `frozen-lock.bundle`, proveri njegov SHA-256 i potvrdi
+10. Pre scored run-a prenesi `frozen-lock.bundle`, proveri njegov SHA-256 i potvrdi
    da `frozen-lock-commit.txt` odgovara `git rev-parse HEAD` iz bundle-a.
 
 ## Post-freeze politika

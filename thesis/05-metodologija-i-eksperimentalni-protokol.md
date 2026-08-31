@@ -273,6 +273,36 @@ Za svako izvršavanje beleže se: sintaksna ispravnost JSON izlaza; prolaz kroz
 šemu; latencija; broj ulaznih i izlaznih tokena; propusnost generisanja izražena
 brojem izlaznih tokena u sekundi; i tip greške ako je došlo do otkaza.
 
+Ollama po podrazumevanom ponašanju može tiho skratiti predug chat ulaz, pa svaki
+poziv eksplicitno koristi top-level `truncate=false`. Pre prvog scored poziva
+izvršava se model-specifičan token census nad tačno renderovanim zahtevima:
+privremeni kontekst je 16.384 za primary i 32.768 za duže ablacije, izlaz je
+ograničen na jedan token, a isti JSON schema envelope ostaje u zahtevu. Census
+artefakt ne čuva kod, tekst prompta ni
+izlaz modela, već samo identitet eksperimenta/zahteva/uzorka/uslova/modela,
+hash-eve prompta, broj tokena i eligibility. Konačan ulazni budžet je
+`8192 - 1536 = 6656` tokena. Zahtev iznad budžeta isključuje se pre inferencije;
+u primarnoj matrici po uslovu, uz presek za svaki kontrast, a u stability i
+ablacionom run-u upareno kroz sve varijante. Isključenje je planirana
+dispozicija, ne neuspešan zadatak, i coverage se posebno izveštava.
+
+Pre-results census primarne matrice obuhvatio je 1.197 jedinstvenih zahteva:
+1.081 je eligible, a 116 isključeno. Min/p50/p90/max iznosili su
+1.045/3.712/6.617,8/9.340 tokena, bez overflow-a ili greške na privremenom
+kontekstu 16.384. Po ćelijama baseline/few-shot/static ostalo je 127/118/121
+uzoraka za Qwen, 120/101/109 za CodeLlama i 133/124/128 za Llama. Svih 19
+kratkih uzoraka staje u svaku ćeliju; sva token isključenja su srednje dužine.
+Zajednički preseci su 120 za baseline sva tri modela, 118/101/124 za RQ2 i
+121/109/128 za RQ3. To su zamrznute činjenice o podobnosti ulaza, ne rezultat
+kvaliteta modela. Stability poduzorak ponovo koristi hash-identične primary
+baseline činjenice, dok se zasebno broje 134 ablaciona zahteva.
+
+U ablaciji konačan budžet zadovoljava 11/67 full-context i 40/67 reduced-context
+zahteva. Zato se F1/token/latency porede samo na zajedničkih 11, dok se dobitak
+podobnosti od 29/67 posebno izveštava kao operativni ishod redukcije. Dva
+zahteva prelaze čak i dijagnostički kontekst 32.768; njihov strukturirani
+`n_prompt_tokens` se beleži bez skrivenog skraćivanja.
+
 Za višesatno nenadgledano prikupljanje zamrznuta je politika
 `continue_after_task_failure=true`: očekivani otkaz jednog JSON/schema,
 transportnog ili drugog modelskog zadatka atomski se čuva, ne ulazi u metrike kao
@@ -357,6 +387,7 @@ Pre izvršavanja se zamrzavaju i beleže:
 - verzije Pythona, Ollame i `pylint`-a, i opis hardvera;
 - za RunPod: tačan image tag/digest, network volume, driver i CUDA verziju;
 - SHA-256 sažeci uzoraka i referenci;
+- SHA-256 token census-a i model-specifični per-request count/eligibility;
 - konfiguraciona YAML datoteka i izlazni CSV.
 
 Dva ponašanja sistema podržavaju ovu kontrolu i namerno su implementirana kao
@@ -366,9 +397,15 @@ otkaz umesto kao pogodnost:
    bude tiho preuzet i time potencijalno zamenjen novijom verzijom tokom merenja.
 2. Konfiguracija se validira pre izvršavanja; nedosledan ili nepotpuno zamrznut
    plan ne pokreće merenje.
+3. Nedostajući ili promenjen token census, prompt/config/model hash ili Ollama
+   verzija blokira scored preflight; runtime context overflow posle census-a
+   smatra se drift-om i prekida batch.
 
 Potpuna kontrolna lista reproducibilnosti nalazi se u Prilogu A.
 
 RunPod Secure Cloud je izvršna infrastruktura, ne eksperimentalni tretman. Svi
 primarni uslovi, podskup stabilnosti i ablacija izvršavaju se na istom
 RTX 4090 podu i zamrznutom runtime-u; hardware smoke je neocenjena dijagnostika.
+Očekivano odbijanje dugog hardware prompta beleži se kao capacity nalaz, dok
+short i medium probe moraju uspešno potvrditi puni GPU placement za sva tri
+modela.

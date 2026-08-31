@@ -1,0 +1,277 @@
+{
+  "$defs": {
+    "TokenCensusEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "config_source_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Config Source Sha256",
+          "type": "string"
+        },
+        "eligible": {
+          "title": "Eligible",
+          "type": "boolean"
+        },
+        "experiment": {
+          "enum": [
+            "primary_matrix",
+            "ablation_context_reduction"
+          ],
+          "title": "Experiment",
+          "type": "string"
+        },
+        "model_slot": {
+          "enum": [
+            "model_1",
+            "model_2",
+            "model_3"
+          ],
+          "title": "Model Slot",
+          "type": "string"
+        },
+        "model_tag": {
+          "minLength": 2,
+          "title": "Model Tag",
+          "type": "string"
+        },
+        "probe_context_overflow": {
+          "title": "Probe Context Overflow",
+          "type": "boolean"
+        },
+        "prompt_tokens": {
+          "minimum": 1,
+          "title": "Prompt Tokens",
+          "type": "integer"
+        },
+        "request_id": {
+          "pattern": "^REQ-[a-f0-9]{16}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "sample_id": {
+          "minLength": 2,
+          "title": "Sample Id",
+          "type": "string"
+        },
+        "system_prompt_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "System Prompt Sha256",
+          "type": "string"
+        },
+        "user_prompt_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "User Prompt Sha256",
+          "type": "string"
+        },
+        "variant": {
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "title": "Variant",
+          "type": "string"
+        }
+      },
+      "required": [
+        "experiment",
+        "config_source_sha256",
+        "request_id",
+        "sample_id",
+        "variant",
+        "model_slot",
+        "model_tag",
+        "system_prompt_sha256",
+        "user_prompt_sha256",
+        "prompt_tokens",
+        "probe_context_overflow",
+        "eligible"
+      ],
+      "title": "TokenCensusEntry",
+      "type": "object"
+    },
+    "TokenCensusModel": {
+      "additionalProperties": false,
+      "properties": {
+        "advertised_context_length": {
+          "minimum": 16384,
+          "title": "Advertised Context Length",
+          "type": "integer"
+        },
+        "digest": {
+          "minLength": 8,
+          "title": "Digest",
+          "type": "string"
+        },
+        "quantization": {
+          "minLength": 2,
+          "title": "Quantization",
+          "type": "string"
+        },
+        "slot": {
+          "enum": [
+            "model_1",
+            "model_2",
+            "model_3"
+          ],
+          "title": "Slot",
+          "type": "string"
+        },
+        "tag": {
+          "minLength": 2,
+          "title": "Tag",
+          "type": "string"
+        }
+      },
+      "required": [
+        "slot",
+        "tag",
+        "digest",
+        "quantization",
+        "advertised_context_length"
+      ],
+      "title": "TokenCensusModel",
+      "type": "object"
+    },
+    "TokenCensusProbeContexts": {
+      "additionalProperties": false,
+      "properties": {
+        "ablation_context_reduction": {
+          "const": 32768,
+          "enum": [
+            32768
+          ],
+          "title": "Ablation Context Reduction",
+          "type": "integer"
+        },
+        "primary_matrix": {
+          "const": 16384,
+          "enum": [
+            16384
+          ],
+          "title": "Primary Matrix",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "primary_matrix",
+        "ablation_context_reduction"
+      ],
+      "title": "TokenCensusProbeContexts",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/TokenCensusEntry"
+      },
+      "minItems": 1,
+      "title": "Entries",
+      "type": "array"
+    },
+    "final_context_length": {
+      "const": 8192,
+      "enum": [
+        8192
+      ],
+      "title": "Final Context Length",
+      "type": "integer"
+    },
+    "final_output_tokens": {
+      "const": 1536,
+      "enum": [
+        1536
+      ],
+      "title": "Final Output Tokens",
+      "type": "integer"
+    },
+    "format_schema_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Format Schema Sha256",
+      "type": "string"
+    },
+    "git_commit_sha": {
+      "pattern": "^[a-f0-9]{40,64}$",
+      "title": "Git Commit Sha",
+      "type": "string"
+    },
+    "input_budget_tokens": {
+      "const": 6656,
+      "enum": [
+        6656
+      ],
+      "title": "Input Budget Tokens",
+      "type": "integer"
+    },
+    "models": {
+      "items": {
+        "$ref": "#/$defs/TokenCensusModel"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Models",
+      "type": "array"
+    },
+    "ollama_version": {
+      "minLength": 1,
+      "title": "Ollama Version",
+      "type": "string"
+    },
+    "probe_context_lengths": {
+      "$ref": "#/$defs/TokenCensusProbeContexts"
+    },
+    "probe_output_tokens": {
+      "const": 1,
+      "enum": [
+        1
+      ],
+      "title": "Probe Output Tokens",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "token-census-v1.0.0",
+      "enum": [
+        "token-census-v1.0.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "status": {
+      "const": "complete",
+      "enum": [
+        "complete"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "truncate": {
+      "const": false,
+      "enum": [
+        false
+      ],
+      "title": "Truncate",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema_version",
+    "status",
+    "created_at",
+    "git_commit_sha",
+    "ollama_version",
+    "truncate",
+    "probe_context_lengths",
+    "probe_output_tokens",
+    "final_context_length",
+    "final_output_tokens",
+    "input_budget_tokens",
+    "format_schema_sha256",
+    "models",
+    "entries"
+  ],
+  "title": "TokenCensus",
+  "type": "object"
+}

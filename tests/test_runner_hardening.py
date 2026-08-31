@@ -4,6 +4,7 @@ import json
 import hashlib
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -13,11 +14,13 @@ from src.reviewer.artifacts import RunArtifactStore
 from src.reviewer.artifacts import atomic_write_text
 from src.reviewer.experiment import ExperimentRunError, run_experiment
 from src.reviewer.ollama_client import (
+    OllamaContextOverflowError,
     OllamaModel,
     OllamaPlacement,
     OllamaResponse,
     OllamaTransportError,
 )
+from src.reviewer.hardware import validate_hardware_smoke_run
 from src.reviewer.preflight import preflight_experiment
 from src.reviewer.preflight import _selected_samples
 from src.reviewer.preprocessing.static_analysis import (
@@ -488,6 +491,36 @@ def test_static_analysis_never_injects_rcfile_diagnostics():
     assert "pylint-static.ini" not in rendered
 
 
+def test_static_analysis_normalizes_temporary_module_names(monkeypatch):
+    class Result:
+        stderr = ""
+        returncode = 4
+
+        def __init__(self, temporary_path: str):
+            stem = Path(temporary_path).stem
+            self.stdout = json.dumps(
+                [
+                    {
+                        "absolutePath": temporary_path,
+                        "line": 1,
+                        "column": 0,
+                        "symbol": "import-self",
+                        "message-id": "W0406",
+                        "message": f"Module {stem} imports {stem}",
+                    }
+                ]
+            )
+
+    monkeypatch.setattr(
+        "src.reviewer.preprocessing.static_analysis.subprocess.run",
+        lambda command, **_kwargs: Result(command[-1]),
+    )
+    first = preprocess_static_analysis("value = 1\n")
+    second = preprocess_static_analysis("value = 1\n")
+    assert first == second
+    assert "review_input" in first
+
+
 def test_atomic_write_has_a_windows_compatible_permission_fallback(
     tmp_path: Path,
     monkeypatch,
@@ -602,6 +635,188 @@ def test_hardware_benchmark_uses_unscored_calibration_records(tmp_path: Path):
     diagnostics = [record for record in records if record["status"] == "diagnostic"]
     assert len(diagnostics) == 9
     assert all(record["evaluation"] is None for record in diagnostics)
+
+
+def test_hardware_smoke_records_expected_long_context_capacity(
+    tmp_path: Path,
+):
+    records = []
+    for band, line_count in (("short", 10), ("medium", 101), ("long", 401)):
+        code = "".join(f"value_{index} = {index}\n" for index in range(line_count))
+        records.append(
+            {
+                "sample_id": f"calibration-{band}",
+                "dataset_version": "0.2.0",
+                "language": "python",
+                "code": code,
+                "code_sha256": hashlib.sha256(code.encode("utf-8")).hexdigest(),
+                "provenance": {},
+                "metadata": {"syntax_valid": True, "length_band": band},
+                "annotation": {"status": "unlabeled", "ground_truth": None},
+            }
+        )
+    samples_path = tmp_path / "calibration.jsonl"
+    samples_path.write_text(
+        "".join(json.dumps(record) + "\n" for record in records),
+        encoding="utf-8",
+    )
+    raw = yaml.safe_load(
+        (ROOT / "experiments/configs/hardware_benchmark.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    raw["samples_path"] = str(samples_path)
+    raw["expected_sample_count"] = 3
+    raw["output_dir"] = str(tmp_path / "run")
+    raw["model_slots"] = {
+        "model_1": "fake-one:latest",
+        "model_2": "fake-two:latest",
+        "model_3": "fake-three:latest",
+    }
+    config_path = tmp_path / "hardware.yaml"
+    config_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+
+    class LongOverflowClient(FakeClient):
+        def chat_json(self, *args, **kwargs) -> OllamaResponse:
+            user = args[2]
+            if "value_400 = 400" in user:
+                self.calls += 1
+                raise OllamaContextOverflowError(
+                    prompt_tokens=7_220,
+                    context_length=8_192,
+                    attempts=1,
+                )
+            return super().chat_json(*args, **kwargs)
+
+    outcome = run_experiment(
+        config_path,
+        client=LongOverflowClient(),
+        allow_dirty=True,
+    )
+    assert outcome.summary is not None
+    assert outcome.summary.failed_tasks == 0
+    assert outcome.summary.diagnostic_tasks == 6
+    assert outcome.summary.capacity_overflow_tasks == 3
+    store = RunArtifactStore(tmp_path / "run")
+    manifest = store.load_manifest()
+    persisted = store.ordered_records(manifest)
+    findings = validate_hardware_smoke_run(manifest, persisted)
+    assert len(findings) == 3
+    assert {finding["model_slot"] for finding in findings} == {
+        "model_1",
+        "model_2",
+        "model_3",
+    }
+    assert all(finding["length_band"] == "long" for finding in findings)
+    assert all(finding["prompt_tokens"] == 7_220 for finding in findings)
+
+
+def test_hardware_smoke_allows_long_exclusion_but_checks_warmup_gpu():
+    manifest = SimpleNamespace(
+        dataset=SimpleNamespace(
+            samples=[
+                SimpleNamespace(
+                    sample_id=f"calibration-{band}",
+                    length_band=band,
+                    selected=True,
+                )
+                for band in ("short", "medium", "long")
+            ]
+        ),
+        config={"diagnostic_context_overflow_bands": ["long"]},
+    )
+    records = []
+    for slot in ("model_1", "model_2", "model_3"):
+        records.append(
+            SimpleNamespace(
+                task=SimpleNamespace(kind="warmup", model_slot=slot),
+                status="warmup",
+                response=SimpleNamespace(runtime_processor="gpu"),
+            )
+        )
+        for band in ("short", "medium"):
+            records.append(
+                SimpleNamespace(
+                    task=SimpleNamespace(
+                        kind="measured",
+                        model_slot=slot,
+                        sample_id=f"calibration-{band}",
+                    ),
+                    status="diagnostic",
+                    response=SimpleNamespace(runtime_processor="gpu"),
+                )
+            )
+        records.append(
+            SimpleNamespace(
+                task=SimpleNamespace(
+                    kind="measured",
+                    model_slot=slot,
+                    sample_id="calibration-long",
+                ),
+                status="excluded",
+                response=None,
+            )
+        )
+    assert validate_hardware_smoke_run(manifest, records) == []
+
+    records[0].response.runtime_processor = "partial_gpu_cpu"
+    with pytest.raises(ValueError, match="warmups require"):
+        validate_hardware_smoke_run(manifest, records)
+
+
+def test_hardware_smoke_rejects_unexpected_short_context_overflow(
+    tmp_path: Path,
+):
+    records = []
+    for band, line_count in (("short", 10), ("medium", 101), ("long", 401)):
+        code = "".join(f"value_{index} = {index}\n" for index in range(line_count))
+        records.append(
+            {
+                "sample_id": f"calibration-{band}",
+                "dataset_version": "0.2.0",
+                "language": "python",
+                "code": code,
+                "code_sha256": hashlib.sha256(code.encode("utf-8")).hexdigest(),
+                "provenance": {},
+                "metadata": {"syntax_valid": True, "length_band": band},
+                "annotation": {"status": "unlabeled", "ground_truth": None},
+            }
+        )
+    samples_path = tmp_path / "calibration.jsonl"
+    samples_path.write_text(
+        "".join(json.dumps(record) + "\n" for record in records),
+        encoding="utf-8",
+    )
+    raw = yaml.safe_load(
+        (ROOT / "experiments/configs/hardware_benchmark.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    raw["samples_path"] = str(samples_path)
+    raw["expected_sample_count"] = 3
+    raw["output_dir"] = str(tmp_path / "run")
+    raw["model_slots"] = {
+        "model_1": "fake-one:latest",
+        "model_2": "fake-two:latest",
+        "model_3": "fake-three:latest",
+    }
+    config = tmp_path / "hardware.yaml"
+    config.write_text(yaml.safe_dump(raw), encoding="utf-8")
+
+    class AlwaysOverflowClient(FakeClient):
+        def chat_json(self, *args, **kwargs) -> OllamaResponse:
+            raise OllamaContextOverflowError(
+                prompt_tokens=7_000,
+                context_length=8_192,
+                attempts=1,
+            )
+
+    with pytest.raises(ExperimentRunError, match="OllamaContextOverflowError"):
+        run_experiment(
+            config,
+            client=AlwaysOverflowClient(),
+            allow_dirty=True,
+        )
 
 
 def test_recorded_match_adjudications_finalize_ambiguous_metrics(tmp_path: Path):

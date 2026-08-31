@@ -37,7 +37,7 @@ Would pull only when the clean lock is still a template:
   codellama:7b-instruct
   llama3.1:8b
 Would run or resume the public smoke and unscored calibration hardware smoke.
-Would finalize all 13 remaining lock fields from observed Ollama/runtime facts.
+Would finalize all 14 remaining lock fields from observed census/model/runtime facts.
 Would recover a frozen-but-uncommitted lock, verify a prior lock commit, run all
 online preflights, and atomically republish the exact Git bundle.
 The real workflow detaches; no scored private inference would run.
@@ -62,6 +62,7 @@ freeze_dir="${freeze_root}/current"
 freeze_log="${freeze_root}/freeze.log"
 freeze_pid="${freeze_root}/freeze.pid"
 lock_path="${REPO_ROOT}/experiments/experiment-lock-v1.json"
+token_census_path="${REPO_ROOT}/data/dataset/token_census/token-census-v1.json"
 recovery=(
   "${python_bin}"
   "${SCRIPT_DIR}/freeze_recovery.py"
@@ -145,14 +146,18 @@ import sys
 from pathlib import Path
 
 from src.reviewer.artifacts import RunArtifactStore
+from src.reviewer.hardware import validate_hardware_smoke_run
 
-for raw_path in sys.argv[1:]:
+for index, raw_path in enumerate(sys.argv[1:]):
     path = Path(raw_path)
     store = RunArtifactStore(path)
     manifest = store.load_manifest()
     records = store.ordered_records(manifest)
     if len(records) != len(manifest.schedule):
         raise SystemExit(f"{path}: smoke run is incomplete")
+    if index == 1:
+        validate_hardware_smoke_run(manifest, records)
+        continue
     observed_slots = set()
     for record in records:
         if record.status == "excluded":
@@ -207,6 +212,11 @@ if [[ "${phase}" == "template" ]]; then
     calibration-hardware-smoke \
     experiments/configs/hardware_benchmark.yaml
   validate_smoke_placement
+  if [[ ! -f "${token_census_path}" ]]; then
+    "${python_bin}" "${REPO_ROOT}/scripts/token_census.py" \
+      --output "${token_census_path}" \
+      --progress "${freeze_dir}/token-census-progress.json"
+  fi
   "${python_bin}" "${REPO_ROOT}/scripts/experiment_lock.py" finalize
   phase="$("${recovery[@]}" inspect --repo "${REPO_ROOT}" --lock "${lock_path}")"
 fi
@@ -225,6 +235,14 @@ frozen_commit="$(
     --repo "${REPO_ROOT}" \
     --lock "${lock_path}"
 )"
+census_state="${RUNPOD_STATE_ROOT}/frozen-token-census.json"
+census_temporary="${census_state}.tmp"
+rm -f -- "${census_temporary}"
+cp -- "${token_census_path}" "${census_temporary}"
+chmod 0600 "${census_temporary}"
+sync
+mv -f -- "${census_temporary}" "${census_state}"
+sync
 
 for name in primary_matrix stability_subset ablation_context_reduction; do
   "${python_bin}" "${REPO_ROOT}/cli.py" preflight \

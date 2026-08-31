@@ -21,6 +21,7 @@ from src.reviewer.schemas import (
     RunManifest,
     RunRecord,
     TeacherProposal,
+    TokenCensus,
     VSCodeReviewViewModel,
 )
 from src.reviewer.schemas.reference import ReferenceAnnotation
@@ -40,6 +41,7 @@ SCHEMAS = {
     "run-manifest-v1.schema.json": RunManifest,
     "run-record-v1.schema.json": RunRecord,
     "match-adjudication-v1.schema.json": MatchAdjudicationRecord,
+    "token-census-v1.schema.json": TokenCensus,
 }
 
 

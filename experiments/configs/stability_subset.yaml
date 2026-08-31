@@ -1,4 +1,4 @@
-schema_version: experiment-config-v1.3.0
+schema_version: experiment-config-v1.4.0
 name: stability_subset
 research_question: STABILITY
 description: >
@@ -13,6 +13,7 @@ sample_selection_seed: 20260830
 evaluation_scopes: [core]
 output_dir: experiments/results/stability_subset
 experiment_lock_path: experiments/experiment-lock-v1.json
+token_census_path: data/dataset/token_census/token-census-v1.json
 prompt_version: evaluation-review-v1.0.0
 evaluator_version: deterministic-matcher-v1.0.0
 model_slots:

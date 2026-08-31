@@ -15,7 +15,7 @@ from .schemas.common import StrictModel
 from .schemas.reference import EvaluationScope
 
 
-EXPERIMENT_CONFIG_VERSION = "experiment-config-v1.3.0"
+EXPERIMENT_CONFIG_VERSION = "experiment-config-v1.4.0"
 EVALUATOR_VERSION = "deterministic-matcher-v1.0.0"
 EVALUATION_PROMPT_VERSION = "evaluation-review-v1.0.0"
 CALIBRATION_POOL_ID = "private-drive-calibration-15-v1"
@@ -34,6 +34,7 @@ ModelSlotName = Literal["model_1", "model_2", "model_3"]
 ResearchQuestion = Literal["PRIMARY", "ABLATION", "STABILITY", "SMOKE"]
 ExecutionOrder = Literal["sequential", "randomized", "counterbalanced"]
 SampleSelection = Literal["all", "seeded", "length_stratified"]
+LengthBandName = Literal["short", "medium", "long"]
 
 
 class ModelSlots(StrictModel):
@@ -141,7 +142,7 @@ class RunVariant(StrictModel):
 
 
 class ExperimentConfig(StrictModel):
-    schema_version: Literal["experiment-config-v1.3.0"]
+    schema_version: Literal["experiment-config-v1.4.0"]
     name: str = Field(min_length=2, pattern=r"^[a-z0-9][a-z0-9_-]*$")
     research_question: ResearchQuestion
     description: str = ""
@@ -157,6 +158,7 @@ class ExperimentConfig(StrictModel):
     )
     output_dir: str = "experiments/results/run"
     experiment_lock_path: str | None = None
+    token_census_path: str | None = None
     analysis_views_path: str | None = None
     prompt_version: Literal["evaluation-review-v1.0.0"]
     evaluator_version: Literal["deterministic-matcher-v1.0.0"]
@@ -165,6 +167,9 @@ class ExperimentConfig(StrictModel):
     decoding: DecodingSettings = Field(default_factory=DecodingSettings)
     context: ContextPolicy = Field(default_factory=ContextPolicy)
     execution: ExecutionSettings = Field(default_factory=ExecutionSettings)
+    diagnostic_context_overflow_bands: list[LengthBandName] = Field(
+        default_factory=list
+    )
     variants: list[RunVariant] = Field(min_length=1)
 
     @property
@@ -198,12 +203,27 @@ class ExperimentConfig(StrictModel):
             and self.experiment_lock_path is None
         ):
             raise ValueError("scored configurations require experiment_lock_path")
+        if (
+            self.research_question != "SMOKE"
+            and self.token_census_path is None
+        ):
+            raise ValueError("scored configurations require token_census_path")
         if self.score_predictions and self.references_path is None:
             raise ValueError("scored configurations require references_path")
         if not self.score_predictions and self.research_question != "SMOKE":
             raise ValueError("only SMOKE configs may disable prediction scoring")
         if not self.score_predictions and self.references_path is not None:
             raise ValueError("unscored smoke configs must not load references")
+        if self.diagnostic_context_overflow_bands and (
+            self.research_question != "SMOKE" or self.score_predictions
+        ):
+            raise ValueError(
+                "context-overflow capacity records are limited to unscored smoke"
+            )
+        if len(self.diagnostic_context_overflow_bands) != len(
+            set(self.diagnostic_context_overflow_bands)
+        ):
+            raise ValueError("diagnostic context-overflow bands must be unique")
 
         uses_few_shot = any(variant.prompt == "few_shot" for variant in self.variants)
         if uses_few_shot and self.calibration_pool_id is None:

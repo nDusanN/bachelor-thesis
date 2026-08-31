@@ -89,9 +89,60 @@ unresolved candidate pairs. JSONL and CSV are atomically rebuilt convenience
 projections, never the source of truth. Invalid responses remain explicit
 failed records and never become empty successful predictions.
 
+Every Ollama chat sets top-level `truncate=false`. Ollama's structured
+`exceed_context_size_error` is parsed with `n_prompt_tokens` and `n_ctx` and is
+never treated as a transient transport error. Before the lock is finalized, a
+resumable diagnostic census sends each exact rendered scored request with the
+same JSON schema at temporary `num_ctx=16384` for primary and `32768` for
+ablation, `num_predict=1`, and `truncate=false`. Its private artifact stores
+only experiment/request/sample/condition/model identities, prompt hashes, token
+count, probe-overflow facts, and eligibility—never source, prompt text,
+generated content, or score. Eligibility is frozen as
+`prompt_tokens <= 8192 - 1536 = 6656`.
+
+All 1,331 canonical request identities are counted (1,197 primary and 134
+ablation), including requests already excluded by the separate character
+policy. The stability subset reuses exact primary-baseline facts after matching
+sample/model and system/user prompt hashes, avoiding 60 redundant probes. This
+keeps the tokenizer census complete and prevents the character proxy from being
+mistaken for model-specific token evidence. Two identical probes must report
+the same count before acquisition continues, making cache-sensitive usage
+metrics a fail-closed error.
+
+The approved pre-results primary diagnostic counted 1,197 unique requests:
+1,081 eligible and 116 excluded. Token min/p50/p90/max was
+1,045/3,712/6,617.8/9,340, with no probe overflow or error at 16,384. Eligible
+cell counts were Qwen 127/118/121, CodeLlama 120/101/109, and Llama
+133/124/128 for baseline/few-shot/static respectively. All 19 short samples fit
+every cell; all token exclusions were medium. The resulting common
+intersections were 120 for the three baseline models, 118/101/124 for RQ2 by
+model, and 121/109/128 for RQ3 by model. These are frozen eligibility facts,
+not model-quality outcomes.
+
+For context ablation, 11/67 full-context and 40/67 reduced-context requests fit
+the final budget. The paired F1/token/latency analysis uses only their common
+11; the 29/67 reduction eligibility gain is a separate operational outcome.
+Full/reduced token min/p50/p90/max was
+5,486/8,457/17,114.4/50,223 and 1,734/5,942/12,431/49,772. Two requests exceeded
+the 32,768 diagnostic context; their structured `n_prompt_tokens` facts were
+captured without truncation.
+
+Primary token exclusions are condition-specific; each predeclared contrast
+still uses the intersection of eligible sample IDs on its two sides, so a shared
+baseline can remain available to another view. Stability and context ablation
+apply paired exclusion across their variants. Intentional exclusions are
+records, not task failures; final analysis reports scheduled/included/excluded
+coverage by variant and remains final when every included task succeeds.
+
+The census identifies the clean source commit used to generate it. Freezing the
+census hash creates the next commit, which becomes the scored run commit;
+embedding that future commit in the hashed census would be circular. The frozen
+lock instead authenticates the census bytes and the current code/config
+artifacts, while each run manifest records both source and run commits.
+
 For the unattended acquisition, the frozen execution policy is
 `continue_after_task_failure=true`. An expected per-task JSON, prediction-schema,
-transport, coordinate, context-budget, or completion-truncation failure is
+transport, coordinate, or completion-truncation failure is
 persisted and later independent scheduled tasks continue. This is continuation,
 not retry: the failed attempt stays current and no schema/model output is called
 again unless the operator later supplies `--resume --retry-failed`. Runtime
@@ -99,6 +150,8 @@ model digest/context/placement mismatches and manifest, hash, storage,
 configuration, evaluator, or record corruption remain fatal because continuing
 would mix treatments or damage provenance. Any failed record makes the summary
 non-final and blocks final analysis.
+An unexpected runtime context overflow or post-response prompt count above the
+frozen census budget is also fatal drift, not an ordinary model-output failure.
 
 Repeatability is measured on repeated identical runs by mean pairwise Jaccard
 similarity of primary structured signatures
@@ -161,13 +214,15 @@ call. Freeze and record:
 - RunPod image, network volume identity, driver and CUDA compatibility version
   when RunPod is the execution host;
 - sample/reference SHA-256 values;
+- token-census SHA-256, exact per-request model token counts and eligibility;
 - experiment YAML hash, deterministic schedule, per-sample source/reference
   hashes, and atomic task-record contract.
 
 The runner fails when a frozen model is missing instead of pulling a possibly
-changed model during an experiment. A common character budget and fixed Ollama
-context/output settings apply across model slots. Direct overflow is recorded
-per acquired condition. Each planned contrast then uses the intersection of
+changed model during an experiment. A common character budget, frozen
+model-specific token census, and fixed Ollama context/output settings apply
+across model slots. Direct overflow is excluded before inference. Each planned
+contrast then uses the intersection of
 eligible sample IDs for its two sides, so the shared baseline can still serve
 another RQ view without creating unequal pairs. No hidden source truncation is
 permitted. Context reduction preserves original line coordinates.
@@ -196,6 +251,9 @@ permitted. Context reduction preserves original line coordinates.
   Before selecting the final execution environment, a separate deterministic
   short/medium/long hardware smoke may compare VRAM fit and actual CPU/GPU
   placement on candidate machines. Its cross-hardware latency is diagnostic only.
+  An expected long-prompt context rejection is recorded as a capacity finding,
+  not a failed inference; every model must still complete the short and medium
+  probes with full GPU placement.
   Every paired final condition must run on one fixed hardware/software environment.
   RunPod is only execution infrastructure, not an experimental factor. The
   public/calibration hardware smoke is not included in scored research results.

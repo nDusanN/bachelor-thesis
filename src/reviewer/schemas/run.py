@@ -147,6 +147,32 @@ class ContractSnapshot(StrictModel):
         default=None,
         pattern=r"^[a-f0-9]{64}$",
     )
+    token_census_schema_version: str | None = None
+    token_census_sha256: str | None = Field(
+        default=None,
+        pattern=r"^[a-f0-9]{64}$",
+    )
+    token_census_source_git_commit_sha: str | None = Field(
+        default=None,
+        pattern=r"^[a-f0-9]{40,64}$",
+    )
+    token_census_input_budget_tokens: int | None = Field(default=None, ge=1)
+    token_census_entry_count: int | None = Field(default=None, ge=1)
+
+    @model_validator(mode="after")
+    def validate_token_census_contract(self) -> "ContractSnapshot":
+        census_fields = (
+            self.token_census_schema_version,
+            self.token_census_sha256,
+            self.token_census_source_git_commit_sha,
+            self.token_census_input_budget_tokens,
+            self.token_census_entry_count,
+        )
+        if any(value is not None for value in census_fields) and any(
+            value is None for value in census_fields
+        ):
+            raise ValueError("token census contract fields must appear together")
+        return self
 
 
 class DatasetSampleSnapshot(StrictModel):
@@ -400,6 +426,8 @@ class ResponseSnapshot(StrictModel):
     runtime_context_length: int | None = Field(default=None, ge=1)
     runtime_processor: Literal["gpu", "cpu", "partial_gpu_cpu"] | None = None
     placement_error: str | None = None
+    context_overflow_prompt_tokens: int | None = Field(default=None, ge=1)
+    context_overflow_context_length: int | None = Field(default=None, ge=1)
 
     @model_validator(mode="after")
     def validate_response_state(self) -> "ResponseSnapshot":
@@ -425,6 +453,20 @@ class ResponseSnapshot(StrictModel):
             raise ValueError("runtime placement fields must be complete")
         if self.placement_error is not None and self.runtime_processor is not None:
             raise ValueError("placement error and placement data are mutually exclusive")
+        overflow_fields = (
+            self.context_overflow_prompt_tokens,
+            self.context_overflow_context_length,
+        )
+        if any(value is not None for value in overflow_fields) and any(
+            value is None for value in overflow_fields
+        ):
+            raise ValueError("context overflow token facts must appear together")
+        if any(value is not None for value in overflow_fields) != (
+            self.error_type == "OllamaContextOverflowError"
+        ):
+            raise ValueError(
+                "context overflow token facts require the explicit overflow error"
+            )
         return self
 
 
@@ -432,7 +474,14 @@ class RunRecord(StrictModel):
     schema_version: Literal["run-record-v1.0.0"]
     manifest_id: str
     attempt_index: int = Field(default=1, ge=1)
-    status: Literal["completed", "diagnostic", "warmup", "excluded", "failed"]
+    status: Literal[
+        "completed",
+        "diagnostic",
+        "capacity_overflow",
+        "warmup",
+        "excluded",
+        "failed",
+    ]
     task: ScheduleEntry
     request: RequestSnapshot
     started_at: AwareDatetime
@@ -487,6 +536,19 @@ class RunRecord(StrictModel):
                 raise ValueError(
                     "diagnostic records require one valid unscored response"
                 )
+        elif self.status == "capacity_overflow":
+            if (
+                self.task.kind != "measured"
+                or self.task.score_prediction
+                or self.response is None
+                or self.response.error_type != "OllamaContextOverflowError"
+                or self.evaluation is not None
+                or self.failure_type != "OllamaContextOverflowError"
+            ):
+                raise ValueError(
+                    "capacity-overflow records require one explicit unscored "
+                    "Ollama context rejection"
+                )
         elif (
             self.task.kind != "measured"
             or not self.task.score_prediction
@@ -508,6 +570,7 @@ class RunSummary(StrictModel):
     completed_measured_tasks: int = Field(ge=0)
     warmup_tasks: int = Field(ge=0)
     diagnostic_tasks: int = Field(ge=0)
+    capacity_overflow_tasks: int = Field(default=0, ge=0)
     excluded_tasks: int = Field(ge=0)
     failed_tasks: int = Field(ge=0)
     unresolved_candidate_pairs: int = Field(ge=0)

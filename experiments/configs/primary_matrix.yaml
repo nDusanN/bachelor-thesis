@@ -1,4 +1,4 @@
-schema_version: experiment-config-v1.3.0
+schema_version: experiment-config-v1.4.0
 name: primary_matrix
 research_question: PRIMARY
 description: >
@@ -12,6 +12,7 @@ expected_sample_count: 200
 evaluation_scopes: [core]
 output_dir: experiments/results/primary_matrix
 experiment_lock_path: experiments/experiment-lock-v1.json
+token_census_path: data/dataset/token_census/token-census-v1.json
 analysis_views_path: experiments/views/primary-matrix-views-v1.yaml
 prompt_version: evaluation-review-v1.0.0
 evaluator_version: deterministic-matcher-v1.0.0

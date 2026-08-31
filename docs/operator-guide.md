@@ -91,6 +91,7 @@ data/dataset/raw/samples.jsonl
 data/dataset/adjudicated/reference-v1.jsonl
 data/dataset/calibration/samples.jsonl
 data/dataset/calibration/few_shot_examples.jsonl
+data/dataset/token_census/token-census-v1.json  # generated pre-freeze
 ```
 
 Before any scored inference, complete the Serbian
@@ -105,9 +106,11 @@ python scripts/experiment_lock.py resolve-inputs
 python scripts/experiment_lock.py verify --allow-unresolved
 ```
 
-Exactly thirteen placeholders remain: three model slots × tag/digest/
-quantization/advertised context, plus `lock.environment.runtime`. They are
-resolved by `finalize` on the measurement machine. Offline preflight verifies
+Exactly fourteen placeholders remain: three model slots × tag/digest/
+quantization/advertised context, `lock.environment.runtime`, and the generated
+token-census hash. The detached RunPod freeze workflow generates/resumes the
+content-free census, then `finalize` resolves all fourteen on the measurement
+machine. Offline preflight verifies
 every already locked hash; online scored preflight refuses until the lock is
 finalized, committed, clean, and identical to the chosen machine.
 
@@ -129,6 +132,53 @@ or AST symbol, snippet text/hash, labels, and total rendered size all fail
 closed on mismatch. Context overflow is explicit; each RQ contrast is analyzed
 only on the intersection of sample IDs eligible for both conditions, while the
 shared baseline remains available to the other RQ views.
+
+The census uses exact rendered requests and model-specific tokenizers:
+
+```bash
+python scripts/token_census.py \
+  --output data/dataset/token_census/token-census-v1.json \
+  --progress /workspace/runpod-state/freeze/current/token-census-progress.json
+```
+
+It performs unscored one-token calls with `truncate=false`, using
+`num_ctx=16384` for primary and `num_ctx=32768` for the longer ablation
+requests. It stores no code/prompt/output and marks requests above 6,656 tokens
+ineligible before the scored schedule is built. A missing census, changed
+request hash/config/model/Ollama version, or eligibility mismatch blocks scored
+preflight. The hardware smoke may record an expected long-band context overflow
+as capacity evidence; short and medium probes must still succeed on GPU for all
+slots.
+
+The canonical census has 1,331 requests: 1,197 primary and 134 ablation.
+Stability reuses the hash-identical primary baseline facts for its frozen
+20-sample subset rather than making 60 redundant model calls. The census counts
+requests already excluded by the character policy as well, so the artifact
+contains complete token facts rather than treating the character proxy as
+tokenizer evidence. Before bulk acquisition, two consecutive identical probes
+must report the same count; a cache-sensitive `prompt_eval_count` aborts.
+
+The approved pre-results primary census contains 1,197 unique requests: 1,081
+eligible and 116 excluded, with 1,045/3,712/6,617.8/9,340 token
+min/p50/p90/max and no 16,384-context probe overflow or error. Eligible counts
+by slot are 366/399 (Qwen), 330/399 (CodeLlama), and 385/399 (Llama); by
+condition they are 380/399 baseline, 343/399 few-shot, and 358/399 static.
+Every cell retains all 19 short samples and all exclusions are medium. Frozen
+paired intersections are 120 for the three-model baseline; 118/101/124 for
+few-shot versus baseline; and 121/109/128 for static versus baseline.
+
+The approved ablation census has 134 requests. Full context retains 11/67 and
+reduced context 40/67; their paired quality/token/latency comparison therefore
+uses the common 11, while the 29-sample eligibility gain is reported as a
+separate operational outcome. Full/reduced token min/p50/p90/max are
+5,486/8,457/17,114.4/50,223 and 1,734/5,942/12,431/49,772. Two requests exceed
+even the 32,768 diagnostic context and are captured as typed overflow counts.
+
+The census records the clean source commit on which it was generated. Freezing
+its SHA-256 necessarily creates the next commit, so the scored run commit is one
+commit later rather than being circularly embedded in the census itself. The
+frozen lock authenticates the census bytes and current code/config hashes; every
+run manifest preserves both the census source commit and the frozen run commit.
 
 Select the three snippets using calibration sources and their independent
 verification only, before any benchmark prediction/result is available.

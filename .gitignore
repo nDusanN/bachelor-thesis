@@ -16,6 +16,7 @@ apps/vscode-extension/coverage/
 # scripts/dataset/build_raw_dataset.py; do not publish without permission.
 data/dataset/raw/*.jsonl
 data/dataset/calibration/*.jsonl
+data/dataset/token_census/*.json
 archive/legacy/*
 !archive/legacy/.gitkeep
 

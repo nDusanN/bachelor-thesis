@@ -26,6 +26,7 @@ def test_committed_lock_template_verifies_static_methodology():
     assert lock.experiment_version == "thesis-experiment-v1.2.0"
     assert set(unresolved) == {
         "lock.environment.runtime",
+        "lock.private_artifacts[4].sha256",
         *(
             f"lock.models[{index}].{field}"
             for index in range(3)
@@ -37,7 +38,11 @@ def test_committed_lock_template_verifies_static_methodology():
             )
         ),
     }
-    assert not any(path.startswith("lock.private_artifacts[") for path in unresolved)
+    assert [
+        path
+        for path in unresolved
+        if path.startswith("lock.private_artifacts[")
+    ] == ["lock.private_artifacts[4].sha256"]
     assert "lock.methodology.resolved_subsets" not in unresolved
     subsets = lock.methodology["resolved_subsets"]
     assert len(subsets["benchmark_sample_order"]) == 200
@@ -46,6 +51,13 @@ def test_committed_lock_template_verifies_static_methodology():
     assert subsets["stability_sample_ids"]
     assert subsets["context_reduction_sample_ids"]
     assert subsets["few_shot_exemplars"]["exemplar_count"] == 3
+    census_artifact = next(
+        artifact
+        for artifact in lock.private_artifacts
+        if artifact.name == "token_census"
+    )
+    assert census_artifact.sha256.startswith("UNRESOLVED_")
+    assert lock.methodology["token_census"]["input_budget_tokens"] == 6656
     execution = lock.methodology["execution"]
     assert execution["continue_after_task_failure"] is True
     assert set(execution["continuable_failure_types"]) == CONTINUABLE_TASK_FAILURES
@@ -56,6 +68,8 @@ def test_committed_lock_template_verifies_static_methodology():
         "runpod_gpu_attestation",
         "runpod_overnight",
         "runpod_stop_hook",
+        "token_census_implementation",
+        "token_census_schema",
     } <= {artifact.name for artifact in lock.static_artifacts}
     with pytest.raises(ValueError, match="scored inference requires"):
         verify_experiment_lock(lock, require_frozen=True)

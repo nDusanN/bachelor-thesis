@@ -38,7 +38,6 @@ class ExperimentRunError(RuntimeError):
 CONTINUABLE_TASK_FAILURES = frozenset(
     {
         "CompletionTruncatedError",
-        "ContextBudgetError",
         "JSONDecodeError",
         "OllamaTransportError",
         "PredictionSchemaError",
@@ -93,6 +92,8 @@ CSV_COLUMNS = [
     "model_size_vram_bytes",
     "model_vram_fraction",
     "runtime_context_length",
+    "context_overflow_prompt_tokens",
+    "context_overflow_context_length",
     "placement_error",
     "n_pred",
     "n_quality_findings",
@@ -174,6 +175,8 @@ def _response_snapshot(run: ReviewRun) -> ResponseSnapshot:
         runtime_context_length=run.runtime_context_length,
         runtime_processor=run.runtime_processor,
         placement_error=run.placement_error,
+        context_overflow_prompt_tokens=run.context_overflow_prompt_tokens,
+        context_overflow_context_length=run.context_overflow_context_length,
     )
 
 
@@ -275,6 +278,18 @@ def _record_csv_row(record: RunRecord, manifest: RunManifest) -> dict[str, objec
         "runtime_context_length": (
             response.runtime_context_length if response else ""
         ),
+        "context_overflow_prompt_tokens": (
+            response.context_overflow_prompt_tokens
+            if response
+            and response.context_overflow_prompt_tokens is not None
+            else ""
+        ),
+        "context_overflow_context_length": (
+            response.context_overflow_context_length
+            if response
+            and response.context_overflow_context_length is not None
+            else ""
+        ),
         "placement_error": response.placement_error if response else "",
         "n_pred": evaluation.prediction_count if evaluation else "",
         "n_quality_findings": (
@@ -299,7 +314,14 @@ def _checkpoint(store: RunArtifactStore, manifest: RunManifest) -> list[RunRecor
     )
     counts = {
         status: sum(record.status == status for record in records)
-        for status in ("completed", "diagnostic", "warmup", "excluded", "failed")
+        for status in (
+            "completed",
+            "diagnostic",
+            "capacity_overflow",
+            "warmup",
+            "excluded",
+            "failed",
+        )
     }
     atomic_write_json(
         store.run_dir / "progress.json",
@@ -349,6 +371,9 @@ def _summarize(
         completed_measured_tasks=len(completed),
         warmup_tasks=sum(record.status == "warmup" for record in records),
         diagnostic_tasks=sum(record.status == "diagnostic" for record in records),
+        capacity_overflow_tasks=sum(
+            record.status == "capacity_overflow" for record in records
+        ),
         excluded_tasks=sum(record.status == "excluded" for record in records),
         failed_tasks=failed,
         unresolved_candidate_pairs=unresolved,
@@ -498,11 +523,23 @@ def run_experiment(
             if not run.is_valid:
                 failure_type = run.error_type or "UnknownReviewFailure"
                 failure_message = run.error or "review response was invalid"
+                sample = sample_by_id[task.sample_id]
+                is_capacity_overflow = (
+                    failure_type == "OllamaContextOverflowError"
+                    and task.kind == "measured"
+                    and not task.score_prediction
+                    and sample.length_band
+                    in preflight.config.diagnostic_context_overflow_bands
+                )
                 record = RunRecord(
                     schema_version="run-record-v1.0.0",
                     manifest_id=manifest.manifest_id,
                     attempt_index=attempt_index,
-                    status="failed",
+                    status=(
+                        "capacity_overflow"
+                        if is_capacity_overflow
+                        else "failed"
+                    ),
                     task=task,
                     request=request,
                     started_at=record_started,
@@ -515,7 +552,18 @@ def run_experiment(
                 store.write_record(record)
                 _checkpoint(store, manifest)
                 if progress is not None:
-                    progress(task.index, total_tasks, f"failed {failure_type}")
+                    progress(
+                        task.index,
+                        total_tasks,
+                        (
+                            f"capacity-overflow {run.prompt_tokens} tokens"
+                            if is_capacity_overflow
+                            else f"failed {failure_type}"
+                        ),
+                    )
+                if is_capacity_overflow:
+                    completed_since_checkpoint = 0
+                    continue
                 if (
                     not preflight.config.execution.continue_after_task_failure
                     or failure_type not in CONTINUABLE_TASK_FAILURES

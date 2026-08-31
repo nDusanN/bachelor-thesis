@@ -87,6 +87,25 @@ class OllamaProtocolError(OllamaError):
     """Permanent API/response contract failure; never retried."""
 
 
+class OllamaContextOverflowError(OllamaProtocolError):
+    """Ollama rejected an untruncated prompt that exceeds the active context."""
+
+    def __init__(
+        self,
+        *,
+        prompt_tokens: int,
+        context_length: int,
+        attempts: int,
+    ):
+        super().__init__(
+            f"prompt has {prompt_tokens} tokens but active context is "
+            f"{context_length} tokens"
+        )
+        self.prompt_tokens = prompt_tokens
+        self.context_length = context_length
+        self.attempts = attempts
+
+
 class OllamaModelError(OllamaError):
     """Configured model is not available under the exact frozen tag."""
 
@@ -150,6 +169,40 @@ class OllamaClient:
             else:
                 if response.status_code < 400:
                     return self._response_json(response, path), attempts
+                if response.status_code == 400:
+                    try:
+                        error_payload = response.json()
+                    except ValueError:
+                        error_payload = None
+                    nested_error = (
+                        error_payload.get("error")
+                        if isinstance(error_payload, dict)
+                        else None
+                    )
+                    if (
+                        isinstance(nested_error, dict)
+                        and "exceed_context_size_error"
+                        in {
+                            nested_error.get("code"),
+                            nested_error.get("type"),
+                        }
+                    ):
+                        prompt_tokens = nested_error.get("n_prompt_tokens")
+                        context_length = nested_error.get("n_ctx")
+                        if (
+                            not isinstance(prompt_tokens, int)
+                            or prompt_tokens < 1
+                            or not isinstance(context_length, int)
+                            or context_length < 1
+                        ):
+                            raise OllamaProtocolError(
+                                f"{path} context overflow lacks valid token facts"
+                            )
+                        raise OllamaContextOverflowError(
+                            prompt_tokens=prompt_tokens,
+                            context_length=context_length,
+                            attempts=attempts,
+                        )
                 detail = response.text.strip()[:500]
                 if response.status_code not in TRANSIENT_HTTP_STATUSES:
                     raise OllamaProtocolError(
@@ -189,6 +242,7 @@ class OllamaClient:
             ],
             "format": json_schema,
             "stream": False,
+            "truncate": False,
             "options": options,
         }
         data, attempts = self._request(
@@ -244,6 +298,59 @@ class OllamaClient:
             placement=placement,
             placement_error=placement_error,
         )
+
+    def count_prompt_tokens(
+        self,
+        model: str,
+        system: str,
+        user: str,
+        *,
+        options: dict[str, int | float],
+        json_schema: dict[str, Any],
+        probe_context_length: int,
+        timeout_s: float,
+    ) -> int:
+        """Run one untruncated diagnostic token and return only input token count."""
+
+        probe_options = dict(options)
+        probe_options["num_ctx"] = probe_context_length
+        probe_options["num_predict"] = 1
+        data, _ = self._request(
+            "POST",
+            "/api/chat",
+            payload={
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ],
+                "format": json_schema,
+                "stream": False,
+                "truncate": False,
+                "options": probe_options,
+            },
+            timeout_s=timeout_s,
+            retries=0,
+        )
+        prompt_tokens = data.get("prompt_eval_count")
+        eval_tokens = data.get("eval_count")
+        if data.get("done") is not True:
+            raise OllamaProtocolError(
+                "/api/chat token census response is not marked done"
+            )
+        if (
+            not isinstance(eval_tokens, int)
+            or eval_tokens < 0
+            or eval_tokens > 1
+        ):
+            raise OllamaProtocolError(
+                "/api/chat token census exceeded its one-token output cap"
+            )
+        if not isinstance(prompt_tokens, int) or prompt_tokens < 1:
+            raise OllamaProtocolError(
+                "/api/chat token census lacks a positive prompt_eval_count"
+            )
+        return prompt_tokens
 
     def version(self) -> str:
         data, _ = self._request("GET", "/api/version", timeout_s=30, retries=1)

@@ -10,6 +10,12 @@ from .common import (
     Severity,
     SourceLocation,
 )
+from .census import (
+    TOKEN_CENSUS_SCHEMA_VERSION,
+    TokenCensus,
+    TokenCensusEntry,
+    TokenCensusModel,
+)
 from .prediction import (
     PredictionIssueType,
     QualityFinding,
@@ -103,6 +109,10 @@ __all__ = [
     "Severity",
     "SourceLocation",
     "TeacherProposal",
+    "TOKEN_CENSUS_SCHEMA_VERSION",
+    "TokenCensus",
+    "TokenCensusEntry",
+    "TokenCensusModel",
     "VSCodeReviewViewModel",
     "to_vscode_view_model",
 ]
