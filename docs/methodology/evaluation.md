@@ -116,6 +116,11 @@ Pre-excluded requests retain their complete preprocessed/rendered prompt solely
 for identity and diagnostic counting. They are not sent during scored
 acquisition. The census refuses blank placeholders and verifies that stored
 system/user hashes and sizes match the exact strings submitted to Ollama.
+After that complete identity validation, exact frozen token eligibility becomes
+authoritative: a token-eligible request is reconciled to a sendable prepared
+request even if the coarse character guard had excluded it, while a
+token-ineligible request keeps the frozen token reason. Without a census, the
+coarse guard remains the fail-safe.
 
 The approved pre-results primary diagnostic counted 1,197 unique requests:
 1,081 eligible and 116 excluded. Token min/p50/p90/max was

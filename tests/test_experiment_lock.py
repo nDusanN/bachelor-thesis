@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
@@ -9,6 +10,7 @@ from pydantic import ValidationError
 from src.reviewer.experiment_lock import (
     _census_preparation_preflights,
     _validate_approved_census_aggregates,
+    _validate_effective_census_eligibility,
     create_lock_template,
     load_experiment_lock,
     verify_experiment_lock,
@@ -79,6 +81,59 @@ def test_finalizer_accepts_only_approved_census_aggregates():
     ablation["by_variant"]["model_1_full"]["eligible"] += 1
     with pytest.raises(ValueError, match="ablation aggregate"):
         _validate_approved_census_aggregates(primary, ablation)
+
+
+def test_finalizer_accepts_only_approved_effective_census_eligibility():
+    primary_samples = [
+        SimpleNamespace(sample_id=f"primary-{index}")
+        for index in range(133)
+    ]
+    primary_counts = EXPECTED_PRIMARY_CENSUS_AGGREGATE[
+        "eligible_by_cell"
+    ]
+    primary = SimpleNamespace(
+        selected_samples=primary_samples,
+        config=SimpleNamespace(
+            variants=[
+                SimpleNamespace(name=name) for name in primary_counts
+            ]
+        ),
+        context_exclusions={
+            (name, sample.sample_id): "token exclusion"
+            for name, count in primary_counts.items()
+            for sample in primary_samples[count:]
+        },
+    )
+    ablation_samples = [
+        SimpleNamespace(sample_id=f"ablation-{index}")
+        for index in range(67)
+    ]
+    ablation = SimpleNamespace(
+        selected_samples=ablation_samples,
+        config=SimpleNamespace(
+            variants=[
+                SimpleNamespace(name="model_1_full"),
+                SimpleNamespace(name="model_1_reduced"),
+            ]
+        ),
+        context_exclusions={
+            (name, sample.sample_id): "paired token exclusion"
+            for name in ("model_1_full", "model_1_reduced")
+            for sample in ablation_samples[11:]
+        },
+    )
+    _validate_effective_census_eligibility(primary, ablation)
+
+    first_exclusion = next(iter(primary.context_exclusions))
+    primary.context_exclusions.pop(first_exclusion)
+    with pytest.raises(ValueError, match="effective primary"):
+        _validate_effective_census_eligibility(primary, ablation)
+    primary.context_exclusions[first_exclusion] = "token exclusion"
+
+    first_ablation_exclusion = next(iter(ablation.context_exclusions))
+    ablation.context_exclusions.pop(first_ablation_exclusion)
+    with pytest.raises(ValueError, match="effective ablation"):
+        _validate_effective_census_eligibility(primary, ablation)
 
 
 def test_committed_lock_template_verifies_static_methodology():

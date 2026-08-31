@@ -14,7 +14,9 @@ from src.reviewer.ollama_client import OllamaClient, OllamaModel
 from src.reviewer.preflight import (
     PreflightError,
     _context_exclusions,
+    _reconcile_census_eligibility,
     _validate_eligibility_coverage,
+    build_schedule,
     preflight_experiment,
 )
 from src.reviewer.preprocessing import preprocess_code
@@ -534,6 +536,167 @@ def test_census_exclusions_are_model_specific_then_pairing_aware():
     }
     with pytest.raises(PreflightError, match="fewer than two"):
         _validate_eligibility_coverage(config, [sample], {})
+
+
+def test_validated_census_eligibility_overrides_only_coarse_exclusion():
+    config = load_experiment_config(CONFIG_PATHS["primary_matrix"])
+    variant = next(
+        candidate
+        for candidate in config.variants
+        if candidate.name == "model_3_baseline"
+    )
+    sample = SimpleNamespace(
+        sample_id="asp1-dz1-2020-014",
+        length_band="medium",
+    )
+    full_prompt = prepare_review(
+        "value = 1\n",
+        preprocess=variant.preprocess,
+        prompt=variant.prompt,
+    )
+    coarse = replace(
+        full_prompt,
+        excluded=True,
+        exclusion_reason="source has 20072 characters; limit is 18000",
+    )
+    request = request_snapshot(
+        "REQ-0000000000000001",
+        sample.sample_id,
+        variant.name,
+        coarse,
+    ).model_copy(
+        update={
+            "directly_excluded": True,
+            "direct_exclusion_reason": coarse.exclusion_reason,
+        }
+    )
+    key = (variant.name, sample.sample_id)
+    context_config = SimpleNamespace(
+        variants=[variant],
+        research_question="PRIMARY",
+    )
+    original_identity = (
+        request.request_id,
+        request.system_prompt_sha256,
+        request.user_prompt_sha256,
+        request.prompt_char_count,
+        request.prompt_byte_count,
+    )
+
+    assert key in _context_exclusions(
+        context_config,
+        [sample],
+        {key: coarse},
+        None,
+    )
+    census = complete_census(
+        [
+            census_entry(
+                experiment="primary_matrix",
+                config_sha="a" * 64,
+                request=request,
+                model_slot=variant.model_slot,
+                prompt_tokens=6_488,
+            ),
+            census_entry(
+                experiment="ablation_context_reduction",
+                config_sha="b" * 64,
+                request=request.model_copy(
+                    update={
+                        "request_id": "REQ-0000000000000002",
+                        "variant": "model_1_full",
+                    }
+                ),
+                model_slot="model_1",
+                prompt_tokens=6_000,
+            ),
+        ]
+    )
+    validated_token_exclusions = census_exclusions(
+        census,
+        config=config,
+        config_source_sha256="a" * 64,
+        requests=[request],
+        prepared={key: coarse},
+        model_tags=MODEL_TAGS,
+    )
+    assert validated_token_exclusions == {}
+    reconciled, reconciled_requests = _reconcile_census_eligibility(
+        {key: coarse},
+        {key: request},
+        validated_token_exclusions,
+    )
+    assert not reconciled[key].excluded
+    assert reconciled[key].exclusion_reason is None
+    assert not reconciled_requests[key].directly_excluded
+    assert reconciled_requests[key].direct_exclusion_reason is None
+    assert (
+        reconciled_requests[key].request_id,
+        reconciled_requests[key].system_prompt_sha256,
+        reconciled_requests[key].user_prompt_sha256,
+        reconciled_requests[key].prompt_char_count,
+        reconciled_requests[key].prompt_byte_count,
+    ) == original_identity
+    assert _context_exclusions(
+        context_config,
+        [sample],
+        reconciled,
+        validated_token_exclusions,
+    ) == {}
+
+    minimal_config = SimpleNamespace(
+        variants=[variant],
+        execution=SimpleNamespace(
+            order="sequential",
+            order_seed=1,
+            repetitions=1,
+            warmup_runs=0,
+        ),
+        diagnostic_context_overflow_bands=[],
+        score_predictions=True,
+    )
+    schedule = build_schedule(
+        minimal_config,
+        [sample],
+        reconciled_requests,
+        {variant.model_slot: MODEL_TAGS[variant.model_slot]},
+        validated_token_exclusions,
+    )
+    assert len(schedule) == 1
+    assert schedule[0].included_in_metrics
+    assert not schedule[0].excluded
+
+    drifted_value = census.model_dump(mode="json")
+    drifted_value["entries"][0]["user_prompt_sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="identity drift"):
+        census_exclusions(
+            TokenCensus.model_validate(drifted_value),
+            config=config,
+            config_source_sha256="a" * 64,
+            requests=[request],
+            prepared={key: coarse},
+            model_tags=MODEL_TAGS,
+        )
+    assert coarse.excluded
+
+    token_reason = (
+        "frozen token census: 7000 tokens exceed 6656 input-token budget"
+    )
+    token_prepared, token_requests = _reconcile_census_eligibility(
+        {key: coarse},
+        {key: request},
+        {key: token_reason},
+    )
+    assert token_prepared[key].excluded
+    assert token_prepared[key].exclusion_reason == token_reason
+    assert token_requests[key].directly_excluded
+    assert token_requests[key].direct_exclusion_reason == token_reason
+    assert _context_exclusions(
+        context_config,
+        [sample],
+        token_prepared,
+        {key: token_reason},
+    )[key] == f"direct context exclusion: {token_reason}"
 
 
 def test_census_generation_resumes_without_storing_prompt_content(

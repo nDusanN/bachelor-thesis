@@ -292,6 +292,12 @@ builder-om; zatim ostaje označen kao isključen i ne šalje se u scored
 akviziciji, dok census broji upravo taj puni prompt i verifikuje njegove
 system/user hash-eve.
 
+Kada su kompletan census i identiteti zahteva validirani, njegova tačna
+token-podobnost postaje autoritativna: coarse-only isključen zahtev koji staje u
+6.656 tokena postaje sendable bez promene ID-a/hash-eva/veličina, dok
+token-ineligible zahtev zadržava frozen token razlog. Bez census-a coarse guard
+ostaje fail-safe.
+
 Pre-results census primarne matrice obuhvatio je 1.197 jedinstvenih zahteva:
 1.081 je eligible, a 116 isključeno. Min/p50/p90/max iznosili su
 1.045/3.712/6.617,8/9.340 tokena, bez overflow-a ili greške na privremenom

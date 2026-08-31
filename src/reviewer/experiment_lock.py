@@ -230,6 +230,41 @@ def _validate_approved_census_aggregates(
         )
 
 
+def _validate_effective_census_eligibility(
+    primary_preflight: PreflightResult,
+    ablation_preflight: PreflightResult,
+) -> None:
+    primary_effective = {
+        variant.name: sum(
+            (variant.name, sample.sample_id)
+            not in primary_preflight.context_exclusions
+            for sample in primary_preflight.selected_samples
+        )
+        for variant in primary_preflight.config.variants
+    }
+    if primary_effective != EXPECTED_PRIMARY_CENSUS_AGGREGATE[
+        "eligible_by_cell"
+    ]:
+        raise ValueError(
+            "effective primary context exclusions differ from the approved census"
+        )
+    ablation_effective = {
+        variant.name: sum(
+            (variant.name, sample.sample_id)
+            not in ablation_preflight.context_exclusions
+            for sample in ablation_preflight.selected_samples
+        )
+        for variant in ablation_preflight.config.variants
+    }
+    if ablation_effective != {
+        "model_1_full": 11,
+        "model_1_reduced": 11,
+    }:
+        raise ValueError(
+            "effective ablation exclusions differ from the approved paired census"
+        )
+
+
 METHODOLOGY = {
     "condition_matrix": {
         "PRIMARY": {
@@ -366,6 +401,11 @@ METHODOLOGY = {
         "observed_primary_aggregate": EXPECTED_PRIMARY_CENSUS_AGGREGATE,
         "observed_ablation_aggregate": EXPECTED_ABLATION_CENSUS_AGGREGATE,
         "eligibility": "prompt_tokens <= 6656",
+        "authority": (
+            "After exact census request identity validation, frozen token "
+            "eligibility overrides coarse character guards. Coarse guards remain "
+            "the fail-safe when no census is loaded."
+        ),
         "pairing": (
             "Primary conditions are excluded directly and each planned contrast "
             "uses its common eligible sample intersection; stability and ablation "
@@ -841,41 +881,16 @@ def finalize_experiment_lock(
             for sample in primary_preflight.selected_samples
         },
     )
-    primary_effective = {
-        variant.name: sum(
-            (variant.name, sample.sample_id)
-            not in primary_preflight.context_exclusions
-            for sample in primary_preflight.selected_samples
-        )
-        for variant in primary_preflight.config.variants
-    }
-    if primary_effective != EXPECTED_PRIMARY_CENSUS_AGGREGATE[
-        "eligible_by_cell"
-    ]:
-        raise ValueError(
-            "effective primary context exclusions differ from the approved census"
-        )
     observed_ablation = ablation_census_aggregate(census)
     _validate_approved_census_aggregates(
         observed_primary,
         observed_ablation,
     )
     ablation_preflight = scored_preflights[TOKEN_CENSUS_SCORED_CONFIG_PATHS[2]]
-    ablation_effective = {
-        variant.name: sum(
-            (variant.name, sample.sample_id)
-            not in ablation_preflight.context_exclusions
-            for sample in ablation_preflight.selected_samples
-        )
-        for variant in ablation_preflight.config.variants
-    }
-    if ablation_effective != {
-        "model_1_full": 11,
-        "model_1_reduced": 11,
-    }:
-        raise ValueError(
-            "effective ablation exclusions differ from the approved paired census"
-        )
+    _validate_effective_census_eligibility(
+        primary_preflight,
+        ablation_preflight,
+    )
     methodology = dict(lock.methodology)
     methodology["resolved_subsets"] = resolved_subsets
     frozen = ExperimentLock(

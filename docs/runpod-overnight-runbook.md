@@ -290,6 +290,13 @@ before any scored inference. Online preflight for all three acquisitions must
 then reproduce the census identities, models, config/prompt hashes, and
 eligibility exclusions.
 
+Only after the exact census identities validate does preflight reconcile coarse
+character status to frozen token eligibility. A coarse-only exclusion that is
+token-eligible becomes sendable with unchanged request/prompt hashes and sizes;
+token-ineligible requests retain the frozen token exclusion. This is not a
+relaxation when the census is missing: the original character guards remain the
+offline/template fail-safe.
+
 At the 32k ablation boundary, Ollama 0.33.2 may JSON-encode its structured
 overflow object inside the outer `error` string. The client performs one
 bounded decode and one known `error` unwrap, then records
@@ -339,9 +346,9 @@ mv -- /workspace/runpod-state/freeze/current/token-census-progress.json \
   "/workspace/runpod-state/freeze/current/token-census-progress.stale-$(date -u +%Y%m%dT%H%M%SZ).json"
 ```
 
-If any pre-freeze census from an older source commit completed incorrectly or
-stopped with partial progress (including an unrecognized string-encoded
-overflow), preserve its unscored census/progress and freeze state, then start
+If any pre-freeze census from an older source commit completed or stopped before
+lock finalization (including a census whose exact eligibility had not yet been
+reconciled), preserve its unscored census/progress and freeze state, then start
 from an empty `current` directory on the newly integrated commit:
 
 ```bash

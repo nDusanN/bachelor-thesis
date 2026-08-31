@@ -200,7 +200,7 @@
     {
       "name": "preflight",
       "path": "src/reviewer/preflight.py",
-      "sha256": "5f4779ba39c92c0a70532ae09873596a05143b0f8f8761b71c1e52e5d8f20230",
+      "sha256": "57ddbc43032a6198610a0bcc1e0740eeed341d33df3821636e1850cb85eb8ff1",
       "purpose": "dataset, model, environment, and schedule validation"
     },
     {
@@ -224,7 +224,7 @@
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "ea70ed77624436e8a2411be7434b797d2ed04f8da0b52854eb6579ab2be68c2d",
+      "sha256": "a68c51f3d8e61dbb79e17ada957d22d284770d668b550b69199edb27c3738df1",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -314,7 +314,7 @@
     {
       "name": "evaluation_protocol",
       "path": "docs/methodology/evaluation.md",
-      "sha256": "7aae4c49e4573f8a141d865542eb275c9ec38d29e085c42c9440db34f38c143e",
+      "sha256": "71b83293cb6b498bd71aee9d9416de2965b82221205548a894faf348c91aee99",
       "purpose": "human-readable frozen evaluation protocol"
     },
     {
@@ -416,7 +416,7 @@
     {
       "name": "runpod_runbook",
       "path": "docs/runpod-overnight-runbook.md",
-      "sha256": "8994fc50f622b67489e35de450e2ecbc53e211918456ec2ec658584a914b3d69",
+      "sha256": "895cee4bbbcf9751c4227de8f99b7898bb897ab34a24f1a95fd5afa872514a86",
       "purpose": "production transfer and overnight operations"
     }
   ],
@@ -683,6 +683,7 @@
         "reduction_coverage_gain": 29
       },
       "eligibility": "prompt_tokens <= 6656",
+      "authority": "After exact census request identity validation, frozen token eligibility overrides coarse character guards. Coarse guards remain the fail-safe when no census is loaded.",
       "pairing": "Primary conditions are excluded directly and each planned contrast uses its common eligible sample intersection; stability and ablation apply paired exclusion across their variants."
     },
     "matching": {

@@ -174,6 +174,12 @@ unsent during scored acquisition, but their census hashes and token facts refer
 to that exact full prompt. Blank or hash-inconsistent census prompts fail before
 an Ollama request.
 
+Once the complete census request set and every config/model-tag/prompt identity
+validate, frozen token eligibility is authoritative over the coarse character
+guard. Eligible requests are reconciled to `excluded=false` without changing
+their request ID, prompt hashes, or sizes; ineligible requests receive the
+frozen token reason. If no census is loaded, coarse guards still apply.
+
 The approved pre-results primary census contains 1,197 unique requests: 1,081
 eligible and 116 excluded, with 1,045/3,712/6,617.8/9,340 token
 min/p50/p90/max and no 16,384-context probe overflow or error. Eligible counts

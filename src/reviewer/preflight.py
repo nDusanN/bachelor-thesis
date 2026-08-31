@@ -14,7 +14,7 @@ import re
 import shutil
 import subprocess
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -543,17 +543,23 @@ def _context_exclusions(
     token_exclusions: dict[tuple[str, str], str] | None = None,
 ) -> dict[tuple[str, str], str]:
     exclusions: dict[tuple[str, str], str] = {}
-    token_failures = token_exclusions or {}
     for sample in samples:
-        failures = {
-            variant.name: (
-                prepared[(variant.name, sample.sample_id)].exclusion_reason
-                or token_failures.get((variant.name, sample.sample_id))
-            )
-            for variant in config.variants
-            if prepared[(variant.name, sample.sample_id)].excluded
-            or (variant.name, sample.sample_id) in token_failures
-        }
+        if token_exclusions is None:
+            failures = {
+                variant.name: prepared[
+                    (variant.name, sample.sample_id)
+                ].exclusion_reason
+                for variant in config.variants
+                if prepared[(variant.name, sample.sample_id)].excluded
+            }
+        else:
+            failures = {
+                variant.name: token_exclusions[
+                    (variant.name, sample.sample_id)
+                ]
+                for variant in config.variants
+                if (variant.name, sample.sample_id) in token_exclusions
+            }
         if failures:
             if config.research_question == "PRIMARY":
                 for variant_name, reason in failures.items():
@@ -571,6 +577,42 @@ def _context_exclusions(
                 for variant in config.variants:
                     exclusions[(variant.name, sample.sample_id)] = reason
     return exclusions
+
+
+def _reconcile_census_eligibility(
+    prepared: dict[tuple[str, str], PreparedReview],
+    requests: dict[tuple[str, str], RequestSnapshot],
+    token_exclusions: dict[tuple[str, str], str],
+) -> tuple[
+    dict[tuple[str, str], PreparedReview],
+    dict[tuple[str, str], RequestSnapshot],
+]:
+    """Make validated token eligibility authoritative over coarse char guards."""
+
+    if set(prepared) != set(requests):
+        raise PreflightError("prepared reviews and request snapshots differ")
+    unknown = set(token_exclusions) - set(prepared)
+    if unknown:
+        raise PreflightError(
+            "token census exclusions contain unknown prepared requests"
+        )
+    reconciled_prepared: dict[tuple[str, str], PreparedReview] = {}
+    reconciled_requests: dict[tuple[str, str], RequestSnapshot] = {}
+    for key, review in prepared.items():
+        reason = token_exclusions.get(key)
+        excluded = reason is not None
+        reconciled_prepared[key] = replace(
+            review,
+            excluded=excluded,
+            exclusion_reason=reason,
+        )
+        reconciled_requests[key] = requests[key].model_copy(
+            update={
+                "directly_excluded": excluded,
+                "direct_exclusion_reason": reason,
+            }
+        )
+    return reconciled_prepared, reconciled_requests
 
 
 def _validate_eligibility_coverage(
@@ -944,7 +986,7 @@ def preflight_experiment(
     token_census = None
     token_census_path = None
     token_census_sha = None
-    direct_token_exclusions: dict[tuple[str, str], str] = {}
+    direct_token_exclusions: dict[tuple[str, str], str] | None = None
     if config.token_census_path is not None:
         token_census_path = _resolve_repository_path(config.token_census_path)
         if token_census_path.exists():
@@ -982,6 +1024,11 @@ def preflight_experiment(
                 primary_config_source_sha256=sha256_file(
                     REPOSITORY_ROOT / TOKEN_CENSUS_PRIMARY_CONFIG_PATH
                 ),
+            )
+            prepared, request_lookup = _reconcile_census_eligibility(
+                prepared,
+                request_lookup,
+                direct_token_exclusions,
             )
         elif online:
             raise PreflightError(

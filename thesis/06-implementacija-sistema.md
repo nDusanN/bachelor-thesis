@@ -310,6 +310,12 @@ raspored ga i dalje ne šalje modelu. Generator pre poziva odbija prazan prompt
 ili neslaganje stvarnog sadržaja sa system/user hash-evima i veličinama u
 `RequestSnapshot`-u.
 
+Posle potpune census identity validacije, helper kopira tačan frozen
+eligibility u `PreparedReview` i `RequestSnapshot`: token-eligible coarse-only
+zahtev dobija `excluded=false`, a token-ineligible zahtev frozen token razlog.
+Bez učitanog census-a (`None`, ne prazan rečnik) postojeći coarse status ostaje
+na snazi; `run_prepared_review` i dalje odbija svaki stvarno isključen zahtev.
+
 Preflight zatim zahteva isti census SHA, config/request/prompt hash, model
 tag/digest/kvantizaciju/context i Ollama verziju. Zahtevi iznad 6.656 tokena
 postaju manifestom označeni `excluded` pre poziva modela. Primarni kontrasti

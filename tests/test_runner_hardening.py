@@ -167,6 +167,34 @@ def test_offline_dry_run_never_calls_ollama_and_is_deterministic(tmp_path: Path)
     assert randomized_first.schedule_sha256 != different_seed.schedule_sha256
 
 
+def test_run_prepared_review_still_rejects_excluded_input():
+    prepared = prepare_review(
+        "value = 1\n",
+        preprocess="raw",
+        prompt="zero_shot",
+    )
+    excluded = replace(
+        prepared,
+        excluded=True,
+        exclusion_reason="coarse fail-safe exclusion",
+    )
+
+    class BombClient:
+        def chat_json(self, *_args, **_kwargs):
+            raise AssertionError("excluded input reached Ollama")
+
+    with pytest.raises(ValueError, match="must not be sent"):
+        run_prepared_review(
+            excluded,
+            model="fake:latest",
+            decoding=DecodingSettings(),
+            timeout_s=10,
+            transport_retries=0,
+            retry_backoff_s=0,
+            client=BombClient(),
+        )
+
+
 def test_invalid_json_fails_closed_and_retry_preserves_attempt(tmp_path: Path):
     config = smoke_config(tmp_path)
     invalid_client = FakeClient(["not-json"])
