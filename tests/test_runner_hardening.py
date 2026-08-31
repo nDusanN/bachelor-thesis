@@ -12,7 +12,11 @@ import yaml
 from src.reviewer.analysis import analyze_run
 from src.reviewer.artifacts import RunArtifactStore
 from src.reviewer.artifacts import atomic_write_text
-from src.reviewer.experiment import ExperimentRunError, run_experiment
+from src.reviewer.experiment import (
+    CONTINUABLE_TASK_FAILURES,
+    ExperimentRunError,
+    run_experiment,
+)
 from src.reviewer.ollama_client import (
     OllamaContextOverflowError,
     OllamaModel,
@@ -709,6 +713,112 @@ def test_hardware_smoke_records_expected_long_context_capacity(
     }
     assert all(finding["length_band"] == "long" for finding in findings)
     assert all(finding["prompt_tokens"] == 7_220 for finding in findings)
+    assert all(finding["effective_limit"] == 8_192 for finding in findings)
+    assert all(
+        finding["limit_source"] == "ollama_context"
+        for finding in findings
+    )
+
+
+def test_hardware_smoke_records_soft_input_budget_capacity(
+    tmp_path: Path,
+):
+    records = []
+    for band, line_count in (("short", 10), ("medium", 101), ("long", 401)):
+        code = "".join(f"value_{index} = {index}\n" for index in range(line_count))
+        records.append(
+            {
+                "sample_id": f"calibration-{band}",
+                "dataset_version": "0.2.0",
+                "language": "python",
+                "code": code,
+                "code_sha256": hashlib.sha256(code.encode("utf-8")).hexdigest(),
+                "provenance": {},
+                "metadata": {"syntax_valid": True, "length_band": band},
+                "annotation": {"status": "unlabeled", "ground_truth": None},
+            }
+        )
+    samples_path = tmp_path / "calibration.jsonl"
+    samples_path.write_text(
+        "".join(json.dumps(record) + "\n" for record in records),
+        encoding="utf-8",
+    )
+    raw = yaml.safe_load(
+        (ROOT / "experiments/configs/hardware_benchmark.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    raw["samples_path"] = str(samples_path)
+    raw["expected_sample_count"] = 3
+    raw["output_dir"] = str(tmp_path / "run")
+    raw["model_slots"] = {
+        "model_1": "fake-one:latest",
+        "model_2": "fake-two:latest",
+        "model_3": "fake-three:latest",
+    }
+    config_path = tmp_path / "hardware.yaml"
+    config_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+
+    class SoftBudgetClient(FakeClient):
+        def chat_json(self, *args, **kwargs) -> OllamaResponse:
+            response = super().chat_json(*args, **kwargs)
+            if args[0] == "fake-one:latest" and "value_400 = 400" in args[2]:
+                return replace(response, prompt_eval_count=7_046)
+            return response
+
+    outcome = run_experiment(
+        config_path,
+        client=SoftBudgetClient(),
+        allow_dirty=True,
+    )
+    assert outcome.summary is not None
+    assert outcome.summary.failed_tasks == 0
+    assert outcome.summary.diagnostic_tasks == 8
+    assert outcome.summary.capacity_overflow_tasks == 1
+    store = RunArtifactStore(tmp_path / "run")
+    manifest = store.load_manifest()
+    findings = validate_hardware_smoke_run(
+        manifest,
+        store.ordered_records(manifest),
+    )
+    assert findings == [
+        {
+            "model_slot": "model_1",
+            "sample_id": "calibration-long",
+            "length_band": "long",
+            "prompt_tokens": 7_046,
+            "effective_limit": 6_656,
+            "limit_source": "fixed_input_budget",
+        }
+    ]
+
+
+def test_soft_input_budget_overflow_remains_fatal_for_scored_work():
+    class SoftBudgetClient(FakeClient):
+        def chat_json(self, *args, **kwargs) -> OllamaResponse:
+            return replace(
+                super().chat_json(*args, **kwargs),
+                prompt_eval_count=7_046,
+            )
+
+    run = run_prepared_review(
+        prepare_review(
+            "value = 1\n",
+            preprocess="raw",
+            prompt="zero_shot",
+        ),
+        model="fake-one:latest",
+        decoding=DecodingSettings(num_ctx=8_192, num_predict=1_536),
+        timeout_s=30,
+        transport_retries=0,
+        retry_backoff_s=0,
+        client=SoftBudgetClient(),
+    )
+    assert run.error_type == "ContextBudgetError"
+    assert run.capacity_prompt_tokens == 7_046
+    assert run.capacity_effective_limit == 6_656
+    assert run.capacity_limit_source == "fixed_input_budget"
+    assert "ContextBudgetError" not in CONTINUABLE_TASK_FAILURES
 
 
 def test_hardware_smoke_allows_long_exclusion_but_checks_warmup_gpu():

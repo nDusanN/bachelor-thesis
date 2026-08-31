@@ -426,8 +426,12 @@ class ResponseSnapshot(StrictModel):
     runtime_context_length: int | None = Field(default=None, ge=1)
     runtime_processor: Literal["gpu", "cpu", "partial_gpu_cpu"] | None = None
     placement_error: str | None = None
-    context_overflow_prompt_tokens: int | None = Field(default=None, ge=1)
-    context_overflow_context_length: int | None = Field(default=None, ge=1)
+    capacity_prompt_tokens: int | None = Field(default=None, ge=1)
+    capacity_effective_limit: int | None = Field(default=None, ge=1)
+    capacity_limit_source: Literal[
+        "ollama_context",
+        "fixed_input_budget",
+    ] | None = None
 
     @model_validator(mode="after")
     def validate_response_state(self) -> "ResponseSnapshot":
@@ -453,20 +457,36 @@ class ResponseSnapshot(StrictModel):
             raise ValueError("runtime placement fields must be complete")
         if self.placement_error is not None and self.runtime_processor is not None:
             raise ValueError("placement error and placement data are mutually exclusive")
-        overflow_fields = (
-            self.context_overflow_prompt_tokens,
-            self.context_overflow_context_length,
+        capacity_fields = (
+            self.capacity_prompt_tokens,
+            self.capacity_effective_limit,
+            self.capacity_limit_source,
         )
-        if any(value is not None for value in overflow_fields) and any(
-            value is None for value in overflow_fields
+        if any(value is not None for value in capacity_fields) and any(
+            value is None for value in capacity_fields
         ):
-            raise ValueError("context overflow token facts must appear together")
-        if any(value is not None for value in overflow_fields) != (
-            self.error_type == "OllamaContextOverflowError"
+            raise ValueError("capacity token facts must appear together")
+        capacity_error_sources = {
+            "OllamaContextOverflowError": "ollama_context",
+            "ContextBudgetError": "fixed_input_budget",
+        }
+        if any(value is not None for value in capacity_fields) != (
+            self.error_type in capacity_error_sources
         ):
             raise ValueError(
-                "context overflow token facts require the explicit overflow error"
+                "capacity token facts require an explicit capacity error"
             )
+        if (
+            self.error_type in capacity_error_sources
+            and self.capacity_limit_source
+            != capacity_error_sources[self.error_type]
+        ):
+            raise ValueError("capacity limit source differs from error type")
+        if (
+            self.capacity_prompt_tokens is not None
+            and self.capacity_prompt_tokens != self.prompt_tokens
+        ):
+            raise ValueError("capacity prompt tokens differ from response count")
         return self
 
 
@@ -541,13 +561,17 @@ class RunRecord(StrictModel):
                 self.task.kind != "measured"
                 or self.task.score_prediction
                 or self.response is None
-                or self.response.error_type != "OllamaContextOverflowError"
+                or self.response.error_type
+                not in {
+                    "OllamaContextOverflowError",
+                    "ContextBudgetError",
+                }
                 or self.evaluation is not None
-                or self.failure_type != "OllamaContextOverflowError"
+                or self.failure_type != self.response.error_type
             ):
                 raise ValueError(
-                    "capacity-overflow records require one explicit unscored "
-                    "Ollama context rejection"
+                    "capacity-overflow records require one typed unscored "
+                    "context-capacity finding"
                 )
         elif (
             self.task.kind != "measured"

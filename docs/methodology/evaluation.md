@@ -251,9 +251,12 @@ permitted. Context reduction preserves original line coordinates.
   Before selecting the final execution environment, a separate deterministic
   short/medium/long hardware smoke may compare VRAM fit and actual CPU/GPU
   placement on candidate machines. Its cross-hardware latency is diagnostic only.
-  An expected long-prompt context rejection is recorded as a capacity finding,
-  not a failed inference; every model must still complete the short and medium
-  probes with full GPU placement.
+  An expected long-prompt hard Ollama rejection or successful response above the
+  fixed input budget is recorded as a typed capacity finding, not a failed
+  inference. The record preserves prompt tokens, effective limit, and limit
+  source. This exception applies only to declared unscored smoke bands; every
+  model must still complete the short and medium probes with full GPU placement,
+  and the same event during scored work remains fatal drift.
   Every paired final condition must run on one fixed hardware/software environment.
   RunPod is only execution infrastructure, not an experimental factor. The
   public/calibration hardware smoke is not included in scored research results.

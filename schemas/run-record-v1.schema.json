@@ -359,6 +359,48 @@
           "title": "Attempts",
           "type": "integer"
         },
+        "capacity_effective_limit": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capacity Effective Limit"
+        },
+        "capacity_limit_source": {
+          "anyOf": [
+            {
+              "enum": [
+                "ollama_context",
+                "fixed_input_budget"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capacity Limit Source"
+        },
+        "capacity_prompt_tokens": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capacity Prompt Tokens"
+        },
         "completion_tokens": {
           "minimum": 0,
           "title": "Completion Tokens",
@@ -376,32 +418,6 @@
           ],
           "default": null,
           "title": "Completion Tokens Per Second"
-        },
-        "context_overflow_context_length": {
-          "anyOf": [
-            {
-              "minimum": 1,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Context Overflow Context Length"
-        },
-        "context_overflow_prompt_tokens": {
-          "anyOf": [
-            {
-              "minimum": 1,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Context Overflow Prompt Tokens"
         },
         "done_reason": {
           "anyOf": [

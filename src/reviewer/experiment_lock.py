@@ -212,6 +212,12 @@ METHODOLOGY = {
             "task records are never retried without --retry-failed."
         ),
         "ollama_truncate": False,
+        "hardware_capacity_findings": (
+            "Only measured unscored SMOKE tasks in declared diagnostic overflow "
+            "bands may normalize OllamaContextOverflowError or "
+            "ContextBudgetError as capacity_overflow; scored occurrences remain "
+            "fatal."
+        ),
     },
     "context": {
         "num_ctx": 8192,

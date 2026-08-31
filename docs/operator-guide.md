@@ -146,9 +146,11 @@ It performs unscored one-token calls with `truncate=false`, using
 requests. It stores no code/prompt/output and marks requests above 6,656 tokens
 ineligible before the scored schedule is built. A missing census, changed
 request hash/config/model/Ollama version, or eligibility mismatch blocks scored
-preflight. The hardware smoke may record an expected long-band context overflow
-as capacity evidence; short and medium probes must still succeed on GPU for all
-slots.
+preflight. The hardware smoke may record either a hard Ollama context rejection
+or a successful long response above the fixed 6,656-token input budget as typed
+capacity evidence; short and medium probes must still succeed on GPU for all
+slots. This exception is limited to unscored measured smoke tasks in the
+declared long band.
 
 The canonical census has 1,331 requests: 1,197 primary and 134 ablation.
 Stability reuses the hash-identical primary baseline facts for its frozen

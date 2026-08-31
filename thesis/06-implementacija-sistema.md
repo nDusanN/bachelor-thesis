@@ -309,6 +309,11 @@ Ablacioni izveštaj dodatno čuva direktnu podobnost 11/67 naspram 40/67 i
 operativni dobitak redukcije 29/67, dok se metričko poređenje vrši na zajedničkih
 11.
 
+Hardware smoke normalizuje dve vrste očekivanog long capacity nalaza: hard
+Ollama odbijanje i soft prekoračenje fiksnog input budžeta posle uspešnog
+odgovora. Oba čuvaju `prompt_tokens`, efektivni limit i izvor limita, ali samo
+za neocenjeni deklarisani long band; scored pojava ostaje fatalna.
+
 ### 6.4.6 Konfiguracija i konsolidacija koje padaju zatvoreno
 
 **Problem.** Zamrznut dizajn iz poglavlja 5.3 lako se naruši običnom izmenom

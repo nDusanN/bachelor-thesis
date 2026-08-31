@@ -123,8 +123,23 @@ def run_mode(run_dir: Path, *, retry_failed: bool = False) -> str:
     summary = run_dir / "summary.json"
     if not manifest.is_file():
         raise ValueError(f"non-empty smoke directory lacks manifest: {run_dir}")
-    if summary.is_file() and not retry_failed:
-        return "complete"
+    if summary.is_file():
+        if not retry_failed:
+            return "complete"
+        try:
+            summary_value = json.loads(summary.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise ValueError(f"smoke summary is unreadable: {summary}") from error
+        failed_tasks = (
+            summary_value.get("failed_tasks")
+            if isinstance(summary_value, dict)
+            else None
+        )
+        if type(failed_tasks) is not int or failed_tasks < 0:
+            raise ValueError(
+                f"smoke summary lacks a valid failed_tasks count: {summary}"
+            )
+        return "resume" if failed_tasks else "complete"
     return "resume"
 
 

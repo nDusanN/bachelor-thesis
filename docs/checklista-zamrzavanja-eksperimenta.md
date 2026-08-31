@@ -82,8 +82,9 @@ finalizacije lock-a.
    bez izmene već upisanih hash-eva.
 2. Preko `scripts/runpod/preflight_and_freeze.sh --pull-models` eksplicitno
    preuzmi tri kandidata; proveri digest/quantization/placement kroz neocenjeni
-   calibration-only hardware smoke na finalnom podu. Očekivani overflow dugog
-   probe-a beleži se kao capacity nalaz; short/medium moraju uspeti na GPU-u.
+   calibration-only hardware smoke na finalnom podu. Očekivani hard Ollama
+   overflow ili soft prelazak fiksnog input budžeta dugog probe-a beleži se kao
+   capacity nalaz; short/medium moraju uspeti na GPU-u.
 3. Zabeleži tačan RunPod image, network volume, CUDA/driver/GPU, pinovanu Ollama
    verziju i installer SHA-256; port 11434 ostaje samo na loopback-u.
 4. Pokreni/resume token census za primary i ablation; stability mora

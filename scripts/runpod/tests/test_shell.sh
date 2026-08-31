@@ -34,6 +34,10 @@ grep -q "No model would be pulled" <<<"${bootstrap_output}"
 
 freeze_output="$(bash "${RUNPOD_DIR}/preflight_and_freeze.sh" --dry-run)"
 grep -q "no scored private inference would run" <<<"${freeze_output}"
+retry_freeze_output="$(
+  bash "${RUNPOD_DIR}/preflight_and_freeze.sh" --dry-run --retry-failed
+)"
+grep -q "completed smoke runs stay reused" <<<"${retry_freeze_output}"
 
 bash "${SCRIPT_DIR}/test_stop.sh"
 bash "${SCRIPT_DIR}/test_gpu_attest.sh"

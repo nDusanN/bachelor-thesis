@@ -92,8 +92,9 @@ CSV_COLUMNS = [
     "model_size_vram_bytes",
     "model_vram_fraction",
     "runtime_context_length",
-    "context_overflow_prompt_tokens",
-    "context_overflow_context_length",
+    "capacity_prompt_tokens",
+    "capacity_effective_limit",
+    "capacity_limit_source",
     "placement_error",
     "n_pred",
     "n_quality_findings",
@@ -175,8 +176,9 @@ def _response_snapshot(run: ReviewRun) -> ResponseSnapshot:
         runtime_context_length=run.runtime_context_length,
         runtime_processor=run.runtime_processor,
         placement_error=run.placement_error,
-        context_overflow_prompt_tokens=run.context_overflow_prompt_tokens,
-        context_overflow_context_length=run.context_overflow_context_length,
+        capacity_prompt_tokens=run.capacity_prompt_tokens,
+        capacity_effective_limit=run.capacity_effective_limit,
+        capacity_limit_source=run.capacity_limit_source,
     )
 
 
@@ -278,16 +280,21 @@ def _record_csv_row(record: RunRecord, manifest: RunManifest) -> dict[str, objec
         "runtime_context_length": (
             response.runtime_context_length if response else ""
         ),
-        "context_overflow_prompt_tokens": (
-            response.context_overflow_prompt_tokens
+        "capacity_prompt_tokens": (
+            response.capacity_prompt_tokens
             if response
-            and response.context_overflow_prompt_tokens is not None
+            and response.capacity_prompt_tokens is not None
             else ""
         ),
-        "context_overflow_context_length": (
-            response.context_overflow_context_length
+        "capacity_effective_limit": (
+            response.capacity_effective_limit
             if response
-            and response.context_overflow_context_length is not None
+            and response.capacity_effective_limit is not None
+            else ""
+        ),
+        "capacity_limit_source": (
+            response.capacity_limit_source
+            if response and response.capacity_limit_source is not None
             else ""
         ),
         "placement_error": response.placement_error if response else "",
@@ -525,7 +532,11 @@ def run_experiment(
                 failure_message = run.error or "review response was invalid"
                 sample = sample_by_id[task.sample_id]
                 is_capacity_overflow = (
-                    failure_type == "OllamaContextOverflowError"
+                    failure_type
+                    in {
+                        "OllamaContextOverflowError",
+                        "ContextBudgetError",
+                    }
                     and task.kind == "measured"
                     and not task.score_prediction
                     and sample.length_band

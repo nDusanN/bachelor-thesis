@@ -40,6 +40,8 @@ Would run or resume the public smoke and unscored calibration hardware smoke.
 Would finalize all 14 remaining lock fields from observed census/model/runtime facts.
 Would recover a frozen-but-uncommitted lock, verify a prior lock commit, run all
 online preflights, and atomically republish the exact Git bundle.
+With --retry-failed, completed smoke runs stay reused while failed attempts are
+archived and retried explicitly.
 The real workflow detaches; no scored private inference would run.
 EOF
   exit 0

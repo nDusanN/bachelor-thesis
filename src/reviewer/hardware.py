@@ -92,8 +92,9 @@ def validate_hardware_smoke_run(
             if (
                 band not in expected_overflow_bands
                 or record.response is None
-                or record.response.context_overflow_prompt_tokens is None
-                or record.response.context_overflow_context_length is None
+                or record.response.capacity_prompt_tokens is None
+                or record.response.capacity_effective_limit is None
+                or record.response.capacity_limit_source is None
             ):
                 raise ValueError(
                     "hardware smoke contains an unexpected context overflow"
@@ -104,11 +105,12 @@ def validate_hardware_smoke_run(
                     "sample_id": record.task.sample_id,
                     "length_band": band,
                     "prompt_tokens": (
-                        record.response.context_overflow_prompt_tokens
+                        record.response.capacity_prompt_tokens
                     ),
-                    "active_context_length": (
-                        record.response.context_overflow_context_length
+                    "effective_limit": (
+                        record.response.capacity_effective_limit
                     ),
+                    "limit_source": record.response.capacity_limit_source,
                 }
             )
             continue

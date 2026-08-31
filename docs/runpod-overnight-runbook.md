@@ -277,8 +277,9 @@ llama3.1:8b
 It verifies that exactly 14 lock fields remain, runs the public smoke and the
 unscored 15-program calibration hardware smoke, and reads real Ollama
 tag/digest/quantization/context metadata and `/api/ps` placement. Expected
-long-band context rejection is a typed capacity finding; all short/medium probes
-must succeed on GPU. It then generates/resumes the content-free token census for
+long-band hard context rejection or successful response above the fixed input
+budget is a typed capacity finding; all short/medium probes must succeed on GPU.
+It then generates/resumes the content-free token census for
 1,197 primary requests at temporary 16k context and 134 ablation requests at
 32k, with one output token and `truncate=false`; stability reuses its exact
 primary-baseline facts.
@@ -299,6 +300,16 @@ Token-census progress is atomic at
 `frozen-token-census.json` without overwriting unrelated diagnostic census data.
 Only an inspected smoke failure may be retried, with explicit
 `--retry-failed`.
+
+After deploying a capacity-classification fix, resume an existing failed
+hardware smoke explicitly:
+
+```bash
+bash scripts/runpod/preflight_and_freeze.sh --pull-models --retry-failed
+```
+
+The completed public smoke is reused. The failed hardware attempt is archived
+before retry; this flag never makes scored `ContextBudgetError` continuable.
 
 If census resume reports a metadata mismatch after a deliberate code/config or
 model change, preserve the named stale checkpoint before restarting the new

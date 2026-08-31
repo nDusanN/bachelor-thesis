@@ -61,8 +61,9 @@ class ReviewRun:
     placement_error: str | None = None
     error_type: str | None = None
     error: str | None = None
-    context_overflow_prompt_tokens: int | None = None
-    context_overflow_context_length: int | None = None
+    capacity_prompt_tokens: int | None = None
+    capacity_effective_limit: int | None = None
+    capacity_limit_source: str | None = None
 
     @property
     def valid_json(self) -> bool:
@@ -134,8 +135,9 @@ def _response_run(
     error: str | None = None,
     attempts: int = 0,
     latency_s: float = 0.0,
-    context_overflow_prompt_tokens: int | None = None,
-    context_overflow_context_length: int | None = None,
+    capacity_prompt_tokens: int | None = None,
+    capacity_effective_limit: int | None = None,
+    capacity_limit_source: str | None = None,
 ) -> ReviewRun:
     if response is None:
         return ReviewRun(
@@ -144,14 +146,15 @@ def _response_run(
             json_valid=json_valid,
             schema_valid=schema_valid,
             latency_s=latency_s,
-            prompt_tokens=context_overflow_prompt_tokens or 0,
+            prompt_tokens=capacity_prompt_tokens or 0,
             completion_tokens=0,
             completion_tokens_per_second=None,
             attempts=attempts,
             error_type=error_type,
             error=error,
-            context_overflow_prompt_tokens=context_overflow_prompt_tokens,
-            context_overflow_context_length=context_overflow_context_length,
+            capacity_prompt_tokens=capacity_prompt_tokens,
+            capacity_effective_limit=capacity_effective_limit,
+            capacity_limit_source=capacity_limit_source,
         )
     return ReviewRun(
         result=result,
@@ -191,8 +194,9 @@ def _response_run(
         placement_error=response.placement_error,
         error_type=error_type,
         error=error,
-        context_overflow_prompt_tokens=context_overflow_prompt_tokens,
-        context_overflow_context_length=context_overflow_context_length,
+        capacity_prompt_tokens=capacity_prompt_tokens,
+        capacity_effective_limit=capacity_effective_limit,
+        capacity_limit_source=capacity_limit_source,
     )
 
 
@@ -242,11 +246,14 @@ def run_prepared_review(
             latency_s=time.monotonic() - started,
             error_type=type(error).__name__,
             error=str(error),
-            context_overflow_prompt_tokens=(
+            capacity_prompt_tokens=(
                 overflow.prompt_tokens if overflow is not None else None
             ),
-            context_overflow_context_length=(
+            capacity_effective_limit=(
                 overflow.context_length if overflow is not None else None
+            ),
+            capacity_limit_source=(
+                "ollama_context" if overflow is not None else None
             ),
         )
     try:
@@ -357,6 +364,9 @@ def run_prepared_review(
                 f"model evaluated {response.prompt_eval_count} prompt tokens; "
                 f"the fixed input budget is {prompt_budget}"
             ),
+            capacity_prompt_tokens=response.prompt_eval_count,
+            capacity_effective_limit=prompt_budget,
+            capacity_limit_source="fixed_input_budget",
         )
     if response.done_reason == "length":
         return _response_run(

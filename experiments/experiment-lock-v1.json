@@ -50,7 +50,7 @@
     {
       "name": "run_record_schema",
       "path": "schemas/run-record-v1.schema.json",
-      "sha256": "e5efdade44e1e9342bf34fb14b3c8f5293b2f13af09a95573af254da14a4bf0b",
+      "sha256": "95bf6164214f7e096f042c5570c7c969ff34ab46fdeee6f2cca284241132c5e3",
       "purpose": "raw and parsed output layout"
     },
     {
@@ -80,7 +80,7 @@
     {
       "name": "run_contract_model",
       "path": "src/reviewer/schemas/run.py",
-      "sha256": "78343921cdc1cbb19eaea947d8457f199141f42038c08e6406d5c0e36efc8938",
+      "sha256": "146c8fad86d280705288ae46a7c80f251e3299a7ccbb81d123abb1622285c71b",
       "purpose": "manifest and task validation implementation"
     },
     {
@@ -188,13 +188,13 @@
     {
       "name": "review_runner",
       "path": "src/reviewer/reviewer.py",
-      "sha256": "d74cff08da05550861b4fa029ce2502b8679b4985969450dc6b53b52d6d4500e",
+      "sha256": "209da23fbc21a95fd1d59a63bc06b23f033479929da42b0084fe9b67875b8742",
       "purpose": "prompt budget and prediction validation"
     },
     {
       "name": "batch_runner",
       "path": "src/reviewer/experiment.py",
-      "sha256": "37880a7f8e1ecf73c4f37bb3399cda548a929dab9ddef43942a838698413b0a0",
+      "sha256": "e43d06caf7d4451576b64b62407f986f066b10fe1854c6e3ea4007e41439f8d9",
       "purpose": "timeout, checkpoint, resume, and output behavior"
     },
     {
@@ -224,7 +224,7 @@
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "5b677cd930852d820aeea875235748b182865bd8f66071287dd0b44d5ed86024",
+      "sha256": "a6a002cf73c525c9477fbfbbb7b672992dd975e65529a9b640e9ff0646652d27",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -314,7 +314,7 @@
     {
       "name": "evaluation_protocol",
       "path": "docs/methodology/evaluation.md",
-      "sha256": "20f1e5ddf933dee9bf6a6b73f5f406a065ff7f28961a2cb404c9ee650905ca83",
+      "sha256": "14d9340f3d2a7d4ca823b58c42516f2b85933ac951445d70fca4f0ee608b046f",
       "purpose": "human-readable frozen evaluation protocol"
     },
     {
@@ -362,13 +362,13 @@
     {
       "name": "runpod_freeze",
       "path": "scripts/runpod/preflight_and_freeze.sh",
-      "sha256": "cc17bd5b5918d4a246eb9b4b262f264339b553104e3c493c8c0ee916d864dbcd",
+      "sha256": "e2396c657cee8cc672a1dd0dd1c03779d56425a5e3b2d5b723779d8903f8a9ab",
       "purpose": "model pull, smoke, and lock finalization"
     },
     {
       "name": "runpod_freeze_recovery",
       "path": "scripts/runpod/freeze_recovery.py",
-      "sha256": "1040b29a5a340630c46fe2dfdb0d6d2a9be62c11f590472bd50034b69a911720",
+      "sha256": "22bf04acc1e96d2ae8d50d2824bd5602432c3e3fadb29df7655ca5d832cd96f4",
       "purpose": "interruption-safe lock and bundle recovery"
     },
     {
@@ -416,7 +416,7 @@
     {
       "name": "runpod_runbook",
       "path": "docs/runpod-overnight-runbook.md",
-      "sha256": "da41adcc2152514ffd159f6c8e5f50af90937f3f713b8bd39ae2de3f71e5baa4",
+      "sha256": "f98af54e9b6e46b9e5e85ae76c844a765fb6a0520a7bfa15501d05011b83180c",
       "purpose": "production transfer and overnight operations"
     }
   ],
@@ -553,7 +553,8 @@
         "SourceCoordinateError"
       ],
       "retry_policy": "Only configured transient transport retries are automatic; failed task records are never retried without --retry-failed.",
-      "ollama_truncate": false
+      "ollama_truncate": false,
+      "hardware_capacity_findings": "Only measured unscored SMOKE tasks in declared diagnostic overflow bands may normalize OllamaContextOverflowError or ContextBudgetError as capacity_overflow; scored occurrences remain fatal."
     },
     "context": {
       "num_ctx": 8192,

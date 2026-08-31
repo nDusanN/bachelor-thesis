@@ -406,6 +406,8 @@ Potpuna kontrolna lista reproducibilnosti nalazi se u Prilogu A.
 RunPod Secure Cloud je izvršna infrastruktura, ne eksperimentalni tretman. Svi
 primarni uslovi, podskup stabilnosti i ablacija izvršavaju se na istom
 RTX 4090 podu i zamrznutom runtime-u; hardware smoke je neocenjena dijagnostika.
-Očekivano odbijanje dugog hardware prompta beleži se kao capacity nalaz, dok
-short i medium probe moraju uspešno potvrditi puni GPU placement za sva tri
-modela.
+Očekivano hard odbijanje dugog hardware prompta ili uspešan odgovor iznad
+fiksnog input budžeta beleži se kao tipiziran capacity nalaz sa brojem tokena,
+efektivnim limitom i izvorom limita. Ovo važi samo za deklarisani neocenjeni
+long smoke; short i medium probe moraju uspešno potvrditi puni GPU placement za
+sva tri modela, a isti događaj u scored run-u ostaje fatalan drift.

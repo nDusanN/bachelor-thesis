@@ -1440,8 +1440,16 @@ def test_freeze_recovery_survives_every_durable_boundary(tmp_path: Path):
     smoke_dir.mkdir()
     (smoke_dir / "manifest.json").write_text("{}\n", encoding="utf-8")
     assert freeze_recovery.run_mode(smoke_dir) == "resume"
-    (smoke_dir / "summary.json").write_text("{}\n", encoding="utf-8")
+    (smoke_dir / "summary.json").write_text(
+        '{"failed_tasks": 0}\n',
+        encoding="utf-8",
+    )
     assert freeze_recovery.run_mode(smoke_dir) == "complete"
+    assert freeze_recovery.run_mode(smoke_dir, retry_failed=True) == "complete"
+    (smoke_dir / "summary.json").write_text(
+        '{"failed_tasks": 1}\n',
+        encoding="utf-8",
+    )
     assert freeze_recovery.run_mode(smoke_dir, retry_failed=True) == "resume"
 
     lock_path.write_text(
