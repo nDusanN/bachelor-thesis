@@ -7,7 +7,6 @@ pitanje „odakle vam ovo” može odgovoriti bez traženja.
 **Legenda statusa provere:**
 `P` — potvrđeno na primarnom izdavačkom izvoru;
 `D` — potvrđeno na zvaničnoj dokumentaciji projekta;
-`Č` — delimično, jedan podatak zahteva ručnu proveru pred predaju.
 
 ## C.1 Izvor → tvrdnja
 
@@ -23,7 +22,7 @@ pitanje „odakle vam ovo” može odgovoriti bez traženja.
 | 8 | `hui2024` | **preprint** | Dokumentacija porodice Qwen2.5-Coder, iz koje potiče `qwen2.5-coder:7b`. | 3.2, 5.4 | P |
 | 9 | `grattafiori2024` | **preprint** | Dokumentacija porodice Llama 3, iz koje potiče `llama3.1:8b`. | 3.2, 5.4 | P |
 | 10 | `liu2023` | konferencija, recenzirano | Strožija evaluacija menja procenu i poredak modela nad kodom; metodološka pouka za ovaj rad. | 3.3 | P |
-| 11 | `li2022` | konferencija, recenzirano | Postojeći pristup automatizaciji pregleda koda zasnovan na velikim skupovima istorijskih pregleda. | 3.4 | Č |
+| 11 | `li2022` | konferencija, recenzirano | Postojeći pristup automatizaciji pregleda koda zasnovan na velikim skupovima istorijskih pregleda. | 3.4 | P |
 | 12 | `efron1993` | monografija | Butstrep procena intervala poverenja. | 5.10, 8.5 | P |
 | 13 | `wilcoxon1945` | časopis, recenzirano | Upareni neparametarski test rangova sa znakom. | 5.10, 8.5 | P |
 | 14 | `holm1979` | časopis, recenzirano | Silazna korekcija za višestruko testiranje uz kontrolu porodične greške. | 5.10, 8.5 | P |
@@ -42,7 +41,7 @@ metodologije. Navode se odvojeno da se ne bi pogrešno pripisale literaturi.
 | Tri zamrznute clarifikacije v1.1.0 | `docs/methodology/calibration-freeze-v1.1.md` |
 | Taksonomija i definicije težine | `docs/methodology/reference-annotation.md`, `src/reviewer/schemas/common.py` |
 | Pragovi sekundarnih nalaza (6 linija, složenost 10, dužina 60) | `docs/methodology/reference-annotation.md` |
-| Stratifikacija slepe provere (15/7/4/4) | `docs/methodology/reference-annotation.md` |
+| Status ljudskog porekla u scoring referenci (`human_audit = null` u 200/200) | `data/dataset/adjudicated/reference-v1.jsonl`, agregatna provera metapodataka |
 | Pravila uparivanja i izdvajanja dvosmislenih parova | `docs/methodology/evaluation.md`, `src/reviewer/evaluation/metrics.py` |
 | Primarne i operativne metrike | `docs/methodology/evaluation.md` |
 | Statistički plan (butstrep 10 000, Holm, veličina efekta) | `docs/methodology/evaluation.md`, `src/reviewer/evaluation/statistics.py` |
@@ -50,17 +49,12 @@ metodologije. Navode se odvojeno da se ne bi pogrešno pripisale literaturi.
 | Ugovori podataka i njihove verzije | `schemas/`, `src/reviewer/schemas/` |
 | Ponašanje pri otkazu i zatvoreni otkazi | izvorni kod, naveden u Prilogu B.3 |
 
-## C.3 Otvorene provere bibliografskih podataka
+## C.3 Završna bibliografska provera
 
-| Ref. | Šta nije potvrđeno na primarnom izvoru | Radnja |
-|---|---|---|
-| [11] `li2022` | opseg strana u ESEC/FSE 2022 zborniku | proveriti u ACM DL; do tada strane izostavljene |
-| [5] `habib2018` | mesto održavanja konferencije | dodati samo ako to uputstvo šablona zahteva |
-| [6], [10] | tačan oblik navođenja NeurIPS zbornika | uskladiti sa uputstvom šablona |
-| [7], [8], [9] | verzija arXiv zapisa na dan predaje | zabeležiti verziju ako je stil zahteva |
-| [3], [4], [14], [15] | dostupnost URL-a na dan predaje | ponovo otvoriti i ažurirati datum pristupa |
-
-`[PROVERITI: sve stavke iz tabele C.3 pre predaje.]`
+DOI podaci, strane za [11], mesto konferencije za [5], arXiv verzije v3 za
+[7]–[9] i dostupnost mrežne dokumentacije provereni su 31. avgusta 2026.
+Literatura sadrži 15 stavki, a automatska provera potvrđuje da njihov redosled
+odgovara prvom citiranju u tekstu.
 
 ## C.4 Pravila korišćenja izvora u ovom radu
 
@@ -70,6 +64,6 @@ metodologije. Navode se odvojeno da se ne bi pogrešno pripisale literaturi.
    7.6–7.14).
 2. **Konkretan broj iz tuđeg rada se ne navodi bez provere na primarnom izvoru.**
    Zato je u poglavlju 2.2 tvrdnja o pokrivenosti statičkih detektora data
-   kvalitativno, uz `[PROVERITI]` marker za slučaj da se navede tačan udeo.
+   kvalitativno, bez izdvajanja procenta van konteksta originalne studije.
 3. **Dokumentacija alata se citira sa datumom pristupa**, jer se sadržaj menja.
 4. **Sopstveni rezultati se ne citiraju kao literatura**, nego kao tabele.

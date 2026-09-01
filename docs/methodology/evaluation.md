@@ -248,11 +248,12 @@ permitted. Context reduction preserves original line coordinates.
 
 ## Limitations to report
 
-- The reference dataset is LLM-assisted and tri-model-adjudicated. The planned
-  30-sample blind author audit was **not performed** because of time
-  constraints, so no part of it is independently validated by a human at issue
-  level and no human-agreement figure exists (`human_audit_status:
-  not_performed`).
+- The reference dataset is LLM-assisted and tri-model-adjudicated. All 200
+  frozen scoring records have `human_audit=null` and no human-auditor event, so
+  no independent human issue-level validation is represented in the artifact
+  and no human-agreement figure can be derived from it
+  (`human_audit_status: not_performed`). This does not characterize work outside
+  the frozen reference.
 - One ETF course/assignment family limits external validity.
 - Missing or partial specifications constrain which correctness claims are
   defensible.

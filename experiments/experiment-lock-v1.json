@@ -314,13 +314,13 @@
     {
       "name": "evaluation_protocol",
       "path": "docs/methodology/evaluation.md",
-      "sha256": "3a4d9ed8f002217840a18dd14be2ad1a124fb4d479e82b98690ee2eb838f0315",
+      "sha256": "3bdf644816ba0ee04394c5960bccc023883da225646fd1a76c017c1470a2943d",
       "purpose": "human-readable frozen evaluation protocol"
     },
     {
       "name": "reference_protocol",
       "path": "docs/methodology/reference-annotation.md",
-      "sha256": "b0e8f0e75797c36e743c7d2cb0644a554631994af02a664f2bf76540a2c0d8bd",
+      "sha256": "0b015a5f5a2a17b956a4b86fe4a943c71713a43e973c01ab8ed0f2288c6990c1",
       "purpose": "human-readable reference construction protocol"
     },
     {

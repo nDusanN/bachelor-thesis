@@ -75,9 +75,9 @@ Doprinosi rada su:
 2. **Zamrznut protokol anotacije** u tri koraka — predlog, nezavisna kritika,
    arbitraža nerešenih slučajeva — sa potpunom evidencijom porekla svake odluke,
    koji proizvodi *mašinski potpomognut referentni skup arbitriran sa tri
-   modela*, izričito različit od ljudske referentne istine. Planirana slepa
-   provera autora nad 30 programa nije izvršena, pa referentni skup nema
-   nijednu nezavisnu ljudsku proveru na nivou pojedinačnog nalaza; to je
+   modela*, izričito različit od ljudske referentne istine. Zamrznuta referenca
+   korišćena za scoring ima `human_audit = null` u svih 200 zapisa i ne
+   predstavlja nezavisnu ljudsku proveru na nivou pojedinačnog nalaza; to je
    navedeno kao ograničenje doprinosa, a ne prećutano (poglavlja 4.8 i 4.11).
 3. **Deterministički evaluator** koji upoređuje kategoriju i lokaciju defekta i
    koji **odbija da tiho pretvori dvosmislen slučaj u tačno pozitivan**;

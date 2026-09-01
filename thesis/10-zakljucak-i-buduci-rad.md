@@ -2,12 +2,10 @@
 
 ## 10.1 Šta je urađeno
 
-> **Status.** Ovo poglavlje je napisano u obliku u kom će stajati u gotovom radu.
-> U trenutku pisanja izgrađena je i zamrznuta **platforma i metodologija**, a
-> anotacija 200 programa je završena; sva merenja tek predstoje (Prilog E).
-> Planirana slepa provera autora nad 30 programa **nije izvršena** i neće se
-> izvršiti (poglavlje 4.8). Formulacije u prošlom vremenu odnose se isključivo
-> na ono što je stvarno izgrađeno.
+> **Status.** Kanonska akvizicija `final-20260831-r2`, arbitraža kandidata za
+> uparivanje i failure-aware analiza su završene. Zamrznuta referenca korišćena
+> za scoring nema predstavljen ljudski issue-level audit i ima status
+> `human_audit_status: not_performed`.
 
 Rad postavlja kontrolisano poređenje tri lokalno pokrenuta jezička modela u ulozi
 recenzenta studentskog Python koda i gradi platformu koja to poređenje čini
@@ -22,10 +20,9 @@ Izgrađeno je i zamrznuto:
 2. **Zamrznut protokol anotacije** sa tri odvojene uloge, obaveznom arbitražom
    spornih slučajeva i potpuno zabeleženim poreklom svake odluke (poglavlje 4.6),
    kalibrisan pilotom nad svih 15 kalibracionih programa i zamrznut jednom
-   jedinom dozvoljenom revizijom uputstva (poglavlje 4.7). Protokol je dovršen
-   **bez** planirane slepe provere autora: ona nije izvršena zbog vremenskog
-   ograničenja, pa referentni skup nema nezavisnu ljudsku proveru i tako se i
-   izveštava (poglavlje 4.8).
+   jedinom dozvoljenom revizijom uputstva (poglavlje 4.7). Zamrznuta referenca
+   korišćena za scoring ima `human_audit = null` u svih 200 zapisa, pa ne
+   predstavlja nezavisnu ljudsku proveru i tako se i izveštava (poglavlje 4.8).
 3. **Deterministički evaluator** koji dvosmislene slučajeve izdvaja umesto da ih
    tiho razreši, i koji konačnu tabelu rezultata uslovljava time da nerazrešenih
    slučajeva nema (poglavlja 5.7 i 6.4.2).
@@ -40,23 +37,36 @@ Izgrađeno je i zamrznuto:
    u `apps/vscode-extension/` koji postojeći spoljni prototip proširenja
    usklađuje sa istim ugovorima. Ovaj repozitorijum namerno **ne sadrži** drugi,
    duplirani klijent uređivača (poglavlje 6.6).
+7. **Potpuna kanonska akvizicija** na jednoj RTX 4090 platformi: svih 1.525
+   planiranih zadataka u primarnoj matrici, stabilnosti i ablaciji ima trajan
+   zapis. Modelski otkazi su sačuvani i nijedan nije ponovljen radi ulepšavanja
+   ishoda.
+8. **Deterministički izlaz za publikovanje** koji proverava zapečaćen paket,
+   odvaja uslovni kvalitet od sposobnosti od kraja do kraja, izračunava uparene
+   intervale, Wilcoxonove testove, Holmovu korekciju, veličine efekta i
+   identifikacione granice, i generiše tabele i slike bez privatnih identifikatora.
 
 ## 10.2 Odgovori na istraživačka pitanja
 
-`[REZULTAT: popuniti tek posle poglavlja 7. Za svako pitanje jedan pasus koji
-navodi izmerenu vrednost, tabelu iz koje potiče, da li je razlika značajna posle
-Holmove korekcije, veličinu efekta i interval poverenja.]`
-
 | Pitanje | Odgovor | Uput |
 |---|---|---|
-| IP1 — poređenje modela | `[REZULTAT]` | tabele 7.6, 7.7 |
-| IP2 — bez primera / sa primerima | `[REZULTAT]` | tabele 7.8, 7.9 |
-| IP3 — sirov ulaz / statička analiza | `[REZULTAT]` | tabela 7.10 |
-| A1 — redukcija konteksta | `[REZULTAT]`, istraživački nalaz | tabela 7.11 |
+| IP1 — poređenje modela | Qwen ima najveći tačkasti mikro F1 na zajedničkom validnom skupu (0,119), ali nijedna razlika nije značajna posle Holmove korekcije; najmanje `p_Holm = 0,0732`. | tabele 7.6, 7.7 |
+| IP2 — bez primera / sa primerima | Nema dovoljno dokaza da tri zamrznuta primera menjaju F1 bilo kog modela; failure-penalized razlike su 0,000, 0,028 i 0,018, sa intervalima koji sadrže nulu. | tabele 7.8, 7.9 |
+| IP3 — sirov ulaz / statička analiza | Statički kontekst nije dao potkrepljeno poboljšanje; sve tri tačkaste failure-penalized razlike su negativne, a `p_Holm ≥ 0,6399`. | tabela 7.10 |
+| A1 — redukcija konteksta | Podobnost dugih programa raste sa 11 na 40, tokeni i latencija opadaju, ali nema dokaza o promeni F1 (`Δ = -0,013`, 95 % IP [-0,136; 0,104]). | tabela 7.11 |
 
-Formulacija odgovora mora da poštuje pravila iz poglavlja 7.10: bez tvrdnji o
-razumevanju, bez izjednačavanja neznačajnosti sa jednakošću, i uvek uz napomenu
-da je referenca mašinski potpomognuta.
+IP1 ne potvrđuje hipotezu da specijalizovan model nužno nadmašuje opšti model:
+tačkasti poredak ide u korist Qwena, ali je statistička neizvesnost prevelika za
+takvu tvrdnju. IP2 i IP3 takođe ne potvrđuju očekivane koristi od nekoliko
+primera i statičkog konteksta. Izostanak značajnosti nije dokaz jednakosti;
+intervali pokazuju da podaci dopuštaju i manje pozitivne i manje negativne
+efekte.
+
+Operativni rezultat je jednako važan kao odgovori na IP: stopa uspešnog izlaza
+u primarnoj matrici varira od 81,2 % do 97,5 %. Zato model koji izgleda
+prihvatljivo kada se gledaju samo validni izlazi može biti slabiji izbor od
+kraja do kraja. Svi brojevi predstavljaju slaganje sa mašinski potpomognutom
+referencom, ne slaganje sa ljudskim recenzentom.
 
 ## 10.3 Granice zaključaka
 
@@ -79,8 +89,9 @@ uopšte smisleni (poglavlje 8).
    adapter i uputstvo postoje (poglavlje 6.6); nedostaje spajanje sa spoljnim
    prototipom i snimci prikaza. Ovo je najmanji korak sa najvidljivijim efektom.
 2. **Slepa arbitraža.** Razrešavanje dvosmislenih parova bez podatka o tome koja
-   varijanta je proizvela predviđanje, čime bi se uklonila pretnja iz poglavlja
-   8.3.
+   varijanta je proizvela predviđanje već je primenjeno; sledeći korak je
+   nezavisna ljudska provera uzorka tih odluka, koja nije predstavljena u
+   artefaktima ove verzije.
 3. **Analiza po kategorijama defekata.** Odziv po kategoriji i po težini, koji
    bi pokazao *koju vrstu* defekata modeli sistematski propuštaju; podaci za to
    već postoje u zamrznutoj referenci.
@@ -105,10 +116,10 @@ uopšte smisleni (poglavlje 8).
    pomaže studentu da ispravi program, i da li menja obrazac grešaka u narednim
    zadacima. To zahteva odobrenje i zaseban dizajn sa ljudskim ispitanicima i
    izlazi iz okvira ovog rada.
-10. **Ljudska provera reference.** Prvi i najvažniji sledeći korak jeste
-    izvršavanje već pripremljene slepe provere nad 30 programa, koja u ovom radu
-    nije izvršena. Paket, seme i stratumi su zamrznuti i spremni, pa je
-    postupak neposredno izvodljiv.
+10. **Sledljiva ljudska provera reference.** Prvi i najvažniji sledeći korak
+    jeste izrada nove verzije reference u kojoj je ljudski issue-level prolaz
+    eksplicitno povezan sa svakim proveravanim zapisom. Samo takav artefakt može
+    podržati brojke o ljudskom slaganju ili ispravkama.
 11. **Ljudska referenca kao gornja granica.** Nezavisna anotacija podskupa od
     strane više nastavnika, koja bi dala slaganje među ljudima i time realnu
     gornju granicu za automatsko poređenje.
@@ -120,7 +131,11 @@ je kratak i dobro dokumentovan zadatak. Otišao je na izgradnju postupka u kome
 rezultat ne može tiho da se ulepša: na disjunktne podele koje se proveravaju pri
 svakom upitu, na uparivanje koje odbija da pogađa, na zamrznut plan koji pada
 umesto da se prilagodi, i na eksplicitno priznanje da referenca nije ljudska
-istina i da planirana ljudska provera nije izvršena.
+istina i da zamrznuti scoring artefakt ne predstavlja ljudsku proveru.
 
-`[REZULTAT: jedna ili dve završne rečenice sa glavnim nalazom, tek nakon
-eksperimenata.]`
+Glavni nalaz nije pobeda jednog tretmana, nego granica ove klase sistema:
+tačkaste razlike postoje, ali nijedna od devet planiranih razlika nije opstala
+posle korekcije, dok operativni otkazi ostaju česti i neravnomerno raspoređeni.
+Lokalni model zato ne treba procenjivati samo po kvalitetu odgovora koji je
+uspeo da proizvede, već po verovatnoći da korisniku pouzdano vrati validan i
+upotrebljiv rezultat.

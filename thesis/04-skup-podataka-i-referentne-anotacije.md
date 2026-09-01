@@ -256,53 +256,47 @@ reviziju uputstva. Posle zamrzavanja dalje uterivanje uputstva nije dozvoljeno.
 Pilot artefakti su sačuvali identitet predlagača i kritičara, ali ne i tačan
 identifikator arbitra. Ta praznina se ne popunjava naknadnom pretpostavkom: u
 konsolidaciji kalibracije koristi se eksplicitna oznaka
-`gemini-model-not-recorded`. Za prolaz nad svih 200 programa tačni identifikatori
-svih modela su obavezni.
-`[TODO: zabeležiti tačne identifikatore i datume izvršavanja sva tri modela pre
-početka anotacije referentnog skupa.]`
+`gemini-model-not-recorded`. Ista ograničena oznaka ostala je u zamrznutoj
+referenci, pa tačan Gemini model arbitra **nije moguće naknadno utvrditi**.
+Sačuvani identiteti i vremenski opsezi prolaza nad 200 programa su:
 
-## 4.8 Planirana slepa provera 30 programa i razlog izostanka
+| Uloga | Identifikator u artefaktu | Vreme izvršavanja |
+|---|---|---|
+| predlagač | `gpt-5.6-sol` | 20. avgust 2026, 23:29–23:49 CEST |
+| kritičar | `claude-opus-5` | 30. avgust 2026, 15:26–15:27 UTC |
+| arbitar | `gemini-model-not-recorded` | 30. avgust 2026, 15:30–15:31 UTC |
 
-Protokol `reference-protocol-v1.1.0` predviđao je da autor nezavisno pregleda 30
-programa, koristeći isključivo kod i specifikaciju kada postoji, i to **pre**
-nego što vidi referentne oznake ili izlaz bilo kog ocenjivanog modela.
-Stratifikacija uzorka bila je unapred definisana:
+Nedostajući tačan identifikator arbitra je odstupanje od planirane
+reproducibilnosti anotacije. Ono ne utiče na integritet već zamrznutih bajtova,
+ali sprečava potpuno ponavljanje te faze sa identičnim modelom i zato se
+zadržava kao ograničenje umesto da se popuni pretpostavkom.
 
-| Stratum | Broj |
-|---|---:|
-| slučajno izabrani, po zabeleženom semenu | 15 |
-| programi sa najvećim neslaganjem faza | 7 |
-| kandidati sa statusom `verified_clean` | 4 |
-| najduži programi i programi iz opsega `context_stress` | 4 |
+## 4.8 Status ljudske provere u zamrznutoj referenci
 
-**Ta provera nije izvršena.** Paket od 30 stavki je determinističkim postupkom
-napravljen i zamrznut, ali je zbog vremenskog ograničenja pred predaju rada
-ostao neiskorišćen i neće biti izvršen. Svih 30 obrazaca za odgovor ostaje na
-šablonskoj vrednosti `unreviewed`; nijedan nije popunjen ni delimično. Paket se
-čuva privatno isključivo kao evidencija planirane, a neizvršene procedure, a
-njegov manifest nosi oznaku `status: not_performed` uz pisani zapis u
-`data/dataset/human_audit/audit-status-v1.1.json`.
+Šema je predviđala opciono polje `human_audit` i događaje
+`human_confirmed`/`human_corrected`. U tačnoj datoteci `reference-v1.jsonl`
+korišćenoj za ocenjivanje svih 200 zapisa ima `human_audit = null`; nijedna
+istorija defekta nema događaj ili aktera sa ulogom `human_auditor`. Svi
+zabeleženi predlozi, kritike i arbitraže pripisani su trima LLM ulogama.
+
+Zato status `human_audit_status: not_performed` u ovom radu ima precizno,
+artefaktno značenje: **ljudska provera na nivou pojedinačnog nalaza nije
+ugrađena niti predstavljena u zamrznutoj referenci korišćenoj za scoring**. Iz
+tog statusa se ne izvodi šira tvrdnja o beleškama ili anotacijama koje su možda
+nastale izvan zamrznutog artefakta; takav rad, ako nije sledljiv u referenci, ne
+može uticati na metriku niti biti prikazan kao validacija njenog sadržaja.
 
 Posledice se navode bez ublažavanja:
 
-1. **Ne postoji nijedna nezavisna ljudska provera reference na nivou
-   pojedinačnog nalaza.** Polje `human_audit` je `null` u sva 200 zamrznuta
-   zapisa reference.
-2. Ne postoji i ne sme se izveštavati nijedna brojka o slaganju sa čovekom,
-   stopi ispravki, niti o slaganju oko toga da li je program bez defekata.
-3. Nijedan dodatni prolaz jezičkog modela nije korišćen kao zamena za tu
-   proveru niti se sme tako predstaviti.
-4. Konstruktna validnost referentnog skupa počiva **isključivo** na protokolu
-   sa tri modela (predlagač, nezavisni kritičar, arbitar) i na zabeleženom
-   poreklu svake odluke.
-5. Naknadno uvođenje provere zahteva njeno stvarno izvršenje i novu verziju
-   protokola, a ne izmenu ove.
-
-Verzija protokola konstrukcije reference se zbog toga podiže na
-`reference-protocol-v1.2.0`. Ta revizija menja samo zapis o statusu provere;
-strukturna šema (`reference-annotation-v1.0.0`), uputstvo
-(`annotation-guidelines-v1.1.0`), sva tri upita i sve semantičke oznake ostaju
-nepromenjeni.
+1. Iz zamrznutog artefakta nije moguće izračunati slaganje sa čovekom, stopu
+   ljudskih ispravki ni slaganje o statusu „bez defekata”.
+2. Udeo referentnih zapisa sa predstavljenim `human_audit` poreklom je 0 od 200.
+3. AI-potpomognuta arbitraža kandidata za uparivanje iz poglavlja 7 nije zamena
+   za ljudsku proveru same reference.
+4. Konstruktna validnost skupa, u obliku u kome je stvarno korišćen, počiva na
+   protokolu tri modela i proverljivosti njegovih sačuvanih odluka.
+5. Buduća ljudska validacija mora proizvesti novu, sledljivu verziju reference;
+   ne sme se retroaktivno pripisati ovoj verziji bez artefakta koji je dokazuje.
 
 ## 4.9 Kontrola curenja podataka
 
@@ -331,9 +325,12 @@ skupa ne postaje primer u upitu.
 
 ## 4.10 Poreklo podataka i režim korišćenja
 
-Korišćenje ovog korpusa u istraživačke svrhe, uključujući obradu na udaljenoj
-infrastrukturi, izričito je odobreno.
-`[TODO: navesti ko je dao odobrenje, kada i na osnovu kog dokumenta.]`
+Autor je prijavio da je korišćenje korpusa u istraživačke svrhe, uključujući
+obradu na udaljenoj infrastrukturi, odobreno. Međutim, u artefaktima rada nije
+sačuvan identitet davaoca odobrenja, datum niti prateći dokument. Zbog toga se
+odobrenje u ovom radu navodi isključivo kao **izjava autora koju nije moguće
+nezavisno proveriti iz repozitorijuma**, a ne kao dokumentovana institucionalna
+saglasnost.
 
 Odobrenje pokriva istraživačku obradu u okviru ovog rada; ono **ne** pokriva
 redistribuciju. Skup podataka se ne objavljuje.
@@ -366,9 +363,8 @@ jer:
 - predloge defekata generiše jezički model, a ne nastavnik;
 - kritiku i traženje propuštenog takođe obavlja jezički model;
 - arbitražu spornih slučajeva obavlja treći jezički model;
-- **nijedan program nije nezavisno proverio čovek** — planirana slepa provera
-  30 programa nije izvršena (poglavlje 4.8), pa je udeo ljudski proverenih
-  programa 0 %.
+- zamrznuti zapisi korišćeni za scoring ne sadrže `human_audit` prolaz ni ljudske
+  događaje na nivou pojedinačnog nalaza (poglavlje 4.8).
 
 Šta ovakva konstrukcija ipak obezbeđuje: zatvorenu taksonomiju umesto slobodne
 procene; obavezan dokaz vezan za kod i verifikaciju za svaki prihvaćen defekt;
@@ -378,9 +374,9 @@ arbitražu svakog spora; i potpuno zabeleženo poreklo svake odluke, uključuju�
 
 Šta ne obezbeđuje: nezavisnost od svojstava korišćenih modela za anotaciju. Ako
 predlagač i kritičar dele sistematsku slepu tačku, ona može ostati u referenci.
-Ta pretnja je trebalo da se **izmeri** slepom proverom autora; pošto provera
-nije izvršena, pretnja ostaje **nemerena** i o njoj se može govoriti samo
-kvalitativno (poglavlja 4.8 i 8.2).
+U zamrznutoj referenci nema sledljivog ljudskog prolaza kojim bi se ta pretnja
+izmerila, pa ona ostaje **nemerena** i o njoj se može govoriti samo kvalitativno
+(poglavlja 4.8 i 8.2).
 
 Praktična posledica za čitanje rezultata: brojevi u poglavlju 7 mere slaganje
 ocenjivanog lokalnog modela sa **ovom** referencom pod **ovim** protokolom, a ne

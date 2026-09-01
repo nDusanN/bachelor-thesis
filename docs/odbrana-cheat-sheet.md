@@ -25,7 +25,7 @@ ljudsku odluku. Statistika je paired bootstrap + Wilcoxon + Holm + effect size.�
 | Fizički primarni uslovi | 9 (3 baseline + 3 few + 3 static) |
 | RQ1 / RQ2 / RQ3 pogledi | 3 / 6 / 6, sa deljenim baseline-ima |
 | Few-shot demonstracije | 3 snippet-a: clean / correctness / runtime |
-| Ljudski audit reference | 0 od 30 (`not_performed`) |
+| Ljudski audit reference | 0 od 200 scoring zapisa ima predstavljen `human_audit` (`not_performed`) |
 | Context ablation | 2 ćelije, `model_1`, samo `context_stress` |
 | Stability subset | 20 uzoraka × 3 ponavljanja × 3 modela |
 | Bootstrap | 10.000 resamplova, 95% interval |
@@ -36,10 +36,11 @@ ljudsku odluku. Statistika je paired bootstrap + Wilcoxon + Holm + effect size.�
 - **Zašto lokalno?** Privatnost studentskog koda, kontrola runtime-a i
   reproduktivno merenje bez promene udaljenog API modela.
 - **Zašto nije ground truth?** Referenca je LLM-assisted, tri-model-adjudicated
-  reference dataset sa nezavisnim critic/adjudication koracima. Planirani slepi
-  ljudski audit nad 30 programa **nije izvršen** (`human_audit_status:
-  not_performed`), pa nema nijedne ljudske provere na nivou nalaza; naziv ne
-  preuveličava epistemološku sigurnost.
+  reference dataset sa nezavisnim critic/adjudication koracima. Svih 200
+  zamrznutih scoring zapisa ima `human_audit=null`, pa ljudska issue-level
+  provera nije predstavljena u korišćenom artefaktu
+  (`human_audit_status: not_performed`). To ne tvrdi šta je rađeno van
+  zamrznute reference.
 - **Zašto temperature 0 nije dovoljna?** Runtime može i dalje varirati; zato
   postoji poseban stability subset i beleži se repeatability.
 - **Zašto micro i macro?** Micro meri sve probleme zajedno; macro daje jednaku

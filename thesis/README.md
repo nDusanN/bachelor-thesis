@@ -10,16 +10,16 @@ istorija izmena; prenos u `.dotx` je poslednji korak (odeljak „Prenos u zvani�
 
 ## Status
 
-Ovo je **temeljni nacrt (draft foundation)**. Poglavlja koja opisuju motivaciju,
-problem, teorijske osnove, konstrukciju skupa podataka, protokol anotacije,
-kontrolu curenja podataka, evaluacioni protokol, arhitekturu sistema i dizajn
-proizvoda napisana su kao stabilan tekst. Sva mesta koja zavise od još
-neizvršenih eksperimenata, nedostupnog hardvera, snimaka ekrana ili odluka
-autora obeležena su eksplicitnim rezervisanim mestima.
+Tekst uključuje proverenu kanonsku akviziciju `final-20260831-r2`, svih devet
+planiranih kontrasta, failure-aware analizu, diskusiju, zaključak i javne
+agregatne tabele/slike. Nijedan broj nije prepisan iz starog GPU pokušaja niti
+izmišljen. Zamrznuta scoring referenca ima `human_audit = null` u svih 200
+zapisa; status `human_audit_status: not_performed` odnosi se na ono što je
+predstavljeno u tom artefaktu, ne na beleške van njega.
 
-**Nijedan numerički rezultat u ovom nacrtu nije izmišljen.** Tabele rezultata
-postoje kao prazne strukture sa definisanim kolonama, potpisima i uputstvima za
-tumačenje.
+Sadržajno je pripremljen mentor dokument. Za formalnu predaju još se unose
+podaci koje repozitorijum nema: studijski program, kandidat/broj indeksa i
+mentor. Adapter nije ugrađen u spoljni VS Code prototip i tekst to ne prikriva.
 
 ## Konvencija rezervisanih mesta
 
@@ -131,22 +131,26 @@ eksplicitno navedena u poglavlju 5 da bi rad i repozitorijum ostali sledljivi.
 
 ## Prenos u zvanični šablon
 
-1. Otvoriti `docs/template/thesis-template.dotx` i sačuvati kao `.docx`.
-2. Prenositi poglavlje po poglavlje, koristeći **stilove šablona**, a ne ručno
-   formatiranje. Markdown naslovi `#`/`##`/`###` mapiraju se na stilove naslova
-   prvog, drugog i trećeg nivoa.
-3. Tabele preneti kao Word tabele; potpis tabele ide **iznad** tabele, potpis
-   slike **ispod** slike, u skladu sa uputstvom šablona.
-   `[PROVERITI: potvrditi poziciju potpisa u konkretnom ETF šablonu.]`
-4. Numeraciju tabela i slika prepustiti Word poljima (`Insert Caption`), a ne
-   ručnim brojevima.
-5. Ukloniti radne ključeve izvora `{...}` i sve markere iz tabele iznad.
-6. Ubaciti literaturu iz `11-literatura.md` ručno, u istom redosledu.
-7. Generisati sadržaj (`Table of Contents`) na kraju, nakon što su svi stilovi
-   primenjeni.
+`src/reviewer/thesis_document.py` automatizuje prenos bez menjanja Markdown
+izvora:
 
-Automatska konverzija (npr. `pandoc`) je dozvoljena kao prvi korak, ali izlaz
-uvek zahteva ručno usklađivanje sa stilovima šablona; šablon je merodavan.
+1. proverava rezervisana mesta, redosled citata, 15 bibliografskih stavki,
+   numeraciju tabela/slika, postojanje slika i privatne identifikatore;
+2. uklanja radne ključeve citata i sastavlja poglavlja i priloge A–B;
+3. koristi `docs/template/thesis-template.dotx` kao Pandoc reference dokument i
+   mapira naslove/telo/priloge na ETF stilove;
+4. ugrađuje samo javne agregatne slike;
+5. proverava DOCX strukturu i eksplicitnu audit ogradu;
+6. izvozi PDF preko headless LibreOffice-a (ili Microsoft Word-a kada njegova
+   AppleScript podrška radi) i zapisuje SHA-256 oba artefakta.
+
+```bash
+python cli.py check-thesis
+python cli.py build-thesis --output-dir /privatna/putanja --pdf
+```
+
+Potvrđeni lični podaci su uneti. Opcija `--submission` zahteva i proverava
+njihovo prisustvo i generiše zasebno imenovane predajne artefakte.
 
 ## Provere pre predaje
 
@@ -159,6 +163,7 @@ grep -rn "\]{[a-z0-9]*}" thesis/ ; echo "---"
 python scripts/export_schemas.py --check
 python -m pytest -q
 (cd apps/vscode-extension && npm run check)
+python cli.py check-thesis
 ```
 
 ## Šta ovaj direktorijum ne sme da sadrži

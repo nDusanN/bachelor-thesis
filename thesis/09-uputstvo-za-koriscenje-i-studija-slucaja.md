@@ -8,7 +8,7 @@ ne prikazuje (poglavlje 4.10).
 
 | Preduslov | Napomena |
 |---|---|
-| Python | `[HW: verzija]`; zavisnosti u `requirements.txt` |
+| Python | `3.12.3`; zavisnosti u `requirements.txt` |
 | Ollama [3]{ollama} | instaliran i pokrenut lokalno |
 | Instalirani modeli | bar jedan od tri zamrznuta modela |
 | Privatni skup podataka | potreban **samo** za eksperimente, ne za demonstraciju |
@@ -56,15 +56,17 @@ Dostupne opcije:
 
 | Opcija | Vrednosti | Podrazumevano |
 |---|---|---|
-| `--model` | oznaka modela iz Ollama registra | `qwen2.5-coder:7b` |
+| `--model` | tačna oznaka instaliranog modela | obavezno, nema skrivene vrednosti |
 | `--preprocess` | `raw`, `static_analysis`, `context_reduction` | `raw` |
 | `--prompt` | `zero_shot`, `few_shot` | `zero_shot` |
-| `--temperature` | `0.0`–`2.0` | `0.0` |
 
 > `--prompt few_shot` zahteva privatni kalibracioni skup i njegove primere; bez
 > njih komanda namerno pada sa jasnom porukom (poglavlje 6.4.4).
 
-`[SLIKA: terminal sa izvršenom komandom i validiranim JSON izlazom — slika 9.1.]`
+Komanda nije ponovo pokretana radi snimka ekrana posle završetka kanonske
+akvizicije, jer bi to bila nova inferencija izvan zamrznutog rezultata. Format
+izlaza je u celosti prikazan javnim primerima u `examples/predictions/` i šemom
+`schemas/review-prediction-v1.schema.json`.
 
 ## 9.4 Pokretanje eksperimenta
 
@@ -81,7 +83,9 @@ izvršavanja raw-zero baseline-a.
 
 Oba izlaza su privatni artefakti i isključeni su iz verzionisanja.
 
-`[SLIKA: ispis napretka pokretača eksperimenta — slika 9.2.]`
+Kanonski terminalski dnevnik ostaje u privatnom, ignorisanom paketu rezultata
+jer sadrži interne identifikatore uzoraka. U radu se zato prikazuju agregatni
+statusi iz poglavlja 7, a ne snimak privatnog dnevnika.
 
 ## 9.5 Studija slučaja: pretraga polovljenjem sa dva defekta
 
@@ -109,7 +113,7 @@ Program sadrži dva nezavisna defekta, oba zabeležena u zamrznutoj referenci
 | ID | Kategorija / podtip | Težina | Linija | Opis |
 |---|---|---|---:|---|
 | `binary_search_buggy:PRI-001` | `runtime` / `unhandled_exception` | `high` | 3 | Gornja granica počinje od `len(arr)`, pa indeks može izaći iz opsega. |
-| `binary_search_buggy:PRI-002` | `[REZULTAT: preuzeti iz zamrznute reference]` | `[REZULTAT]` | 9 | `low = mid` ne pomera donju granicu, pa petlja može da se ne završi. |
+| `binary_search_buggy:PRI-002` | `runtime` / `non_termination` | `high` | 9 | `low = mid` ne pomera donju granicu, pa petlja može da se ne završi. |
 
 Primer okidača za prvi defekt zabeležen je u referenci kao
 `binary_search([1], 2)`; očekivano ponašanje je povratna vrednost `-1`, a uočeno
@@ -128,11 +132,11 @@ Ovaj primer ilustruje tri elementa metodologije odjednom:
    od svih elemenata” je uslov koji aktivira defekt, a ne vrsta defekta
    (poglavlje 4.4).
 
-`[REZULTAT: nakon izvršavanja upisati šta je svaki od tri modela prijavio na ovom
-primeru — koje defekte, na kojim linijama, sa kojom težinom — i koji su parovi
-bili dvosmisleni. Ne pisati unapred.]`
-
-`[SLIKA: uporedni prikaz izlaza tri modela na istom programu — slika 9.3.]`
+Javni primer nije bio deo privatnog kanonskog rasporeda i posle akvizicije nije
+izvršena dodatna inferencija samo radi ilustracije. Zbog toga se ne prikazuje
+izmišljeno „poređenje tri modela”. Studija slučaja ovde proverava sledljivost
+ulaza, reference, lokacije i ugovora evaluatora; empirijsko poređenje modela
+ostaje isključivo u poglavlju 7.
 
 ## 9.6 Prikaz u razvojnom okruženju
 
@@ -141,9 +145,6 @@ Radni prototip proširenja postoji izvan ovog repozitorijuma
 adapter u `apps/vscode-extension/`, koji taj prototip usklađuje sa javnim
 ugovorima rada; korak-po-korak uputstvo za ugrađivanje je u
 `apps/vscode-extension/README.md`.
-
-`[TODO: nakon ugrađivanja adaptera u prototip dopuniti ovaj odeljak stvarnim
-ponašanjem — aktivacijom komande, izgledom panela i porukama o greškama.]`
 
 Tok rada korisnika:
 
@@ -169,12 +170,17 @@ lokalnim modelima:
 Prikaz delimično validiranog izlaza se izričito zabranjuje: korisnik bi dobio
 dijagnostike koje ne odgovaraju nijednom ugovoru.
 
-`[SLIKA: prototip sa ugrađenim adapterom i dijagnostikama u uređivaču — slika 9.4.]`
+Adapter nije ugrađen u spoljni prototip u okviru ove verzije rada, pa se ne
+prikazuje snimak ekrana koji bi sugerisao suprotno. Implementirani i testirani
+doprinos je granica ugovora i transformacija podataka; registracija komande i
+vizuelni panel ostaju u spoljašnjem projektu i navedeni su kao budući rad.
 
 ## 9.7 Scenario demonstracije za odbranu
 
-Scenario je vremenski ograničen na oko pet minuta i namerno uključuje jedan
-neuspeh, jer se ograničenja alata najbolje pokazuju uživo.
+Scenario je projektovan za približno pet minuta i namerno uključuje jedan
+neuspeh, jer se ograničenja alata najbolje pokazuju uživo. Nije vremenski
+uvežban na mernoj platformi; navedena trajanja su plan demonstracije, ne
+izmerene latencije.
 
 | # | Korak | Trajanje | Poenta koju dokazuje |
 |---:|---|---:|---|
@@ -187,16 +193,9 @@ neuspeh, jer se ograničenja alata najbolje pokazuju uživo.
 | 7 | Prikazati CSV iz ranijeg izvršavanja i kolonu dvosmislenih parova | 45 s | metodologija ne skriva nejednoznačnost |
 | 8 | Prikazati pregled u uređivaču preko prototipa sa ugrađenim adapterom | 60 s | proizvodna vrednost rada |
 
-`[TODO: uvežbati scenario i izmeriti stvarno trajanje na mernoj platformi; ako
-latencija modela prelazi predviđeno vreme, pripremiti snimljen izlaz kao rezervu.]`
-
 ## 9.8 Lista slika u poglavlju
 
-| Oznaka | Sadržaj | Status |
-|---|---|---|
-| Slika 9.1 | terminal: pregled jedne datoteke i JSON izlaz | `[SLIKA]` |
-| Slika 9.2 | terminal: napredak pokretača eksperimenta | `[SLIKA]` |
-| Slika 9.3 | uporedni izlazi tri modela na istom programu | `[SLIKA]` |
-| Slika 9.4 | prototip sa ugrađenim adapterom: dijagnostike u uređivaču | `[SLIKA]` |
-
-Detaljna produkciona uputstva za snimanje nalaze se u Prilogu D.
+U poglavlju nisu dodati snimci ekrana koji bi zahtevali novu inferenciju,
+otkrivali privatne identifikatore iz dnevnika ili predstavljali neugrađen
+spoljni prototip kao završen. Umesto toga, javni sintetički primer daje potpuni
+tok podataka, a poglavlje 7 sadrži sedam reproduktivno generisanih grafikona.

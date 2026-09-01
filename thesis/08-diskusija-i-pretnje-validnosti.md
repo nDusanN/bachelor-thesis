@@ -2,20 +2,64 @@
 
 ## 8.1 Tumačenje nalaza
 
-`[REZULTAT: diskusija se piše tek nakon popunjavanja poglavlja 7. Struktura koja
-se popunjava data je ispod; okvir se ne menja, popunjavaju se samo nalazi.]`
+### IP1 — razlike između modela
 
-Diskusija se organizuje po istraživačkim pitanjima, i za svako odgovara na četiri
-pitanja istim redom:
+Qwen2.5-Coder ima najveći tačkasti mikro F1 na 93 programa sa validnim baseline
+izlazom sva tri modela (0,119), ispred Llama 3.1 (0,095) i CodeLlame (0,022).
+Međutim, u analizi od kraja do kraja nijedno poređenje nije značajno posle
+Holmove korekcije: najmanja korigovana *p*-vrednost je 0,0732 za
+Qwen–CodeLlama, uz srednju razliku 0,046 i 95 % IP [-0,006; 0,098] (tabela 7.7).
+Complete-case pogled daje isti zaključak.
 
-1. **Šta je izmereno?** Konkretan broj sa uputom na tabelu.
-2. **Da li je razlika značajna posle korekcije?** Sirova i Holmova *p*-vrednost,
-   interval poverenja i veličina efekta.
-3. **Šta to znači u praksi?** Prevod razlike u posledicu za korisnika alata, ne u
-   tvrdnju o sposobnosti modela uopšte.
-4. **Šta ovaj nalaz ne dokazuje?** Eksplicitno ograničenje.
+Praktično, Qwen je najrazumniji izbor među merenim modelima ako se traži
+ravnoteža detekcije i operativne pouzdanosti, ali podaci nisu dovoljno jaki za
+tvrdnju da je univerzalno bolji. Posebno, identifikacione granice pokazuju da
+različit obrazac otkaza može menjati veličinu poređenja sa Llamom. Nalaz ne
+dokazuje ništa o drugim kvantizacijama, većim modelima ili ljudskom pregledu.
 
-Četvrta stavka je obavezna za svaki nalaz i nije stilski dodatak.
+### IP2 — nekoliko primera u upitu
+
+Tačkaste failure-penalized razlike su 0,000 za Qwen, 0,028 za CodeLlamu i 0,018
+za Llamu. Sva tri intervala poverenja obuhvataju nulu, a korigovane
+*p*-vrednosti su 1,0000, 0,6084 i 1,0000 (tabela 7.9). Uslovni porast CodeLlame
+od 0,041 ima sirovo `p = 0,0428`, ali ne ostaje značajan posle korekcije.
+
+Primeri su kod sva tri modela podigli preciznost, ali su kod Qwena i Llame
+smanjili odziv. Za korisnika to znači da primeri mogu menjati stil prijavljivanja
+bez pouzdanog neto dobitka u F1. Nalaz ne dokazuje da je few-shot pristup
+beskoristan uopšte: rezultat važi za tačno tri kratka, zamrznuta primera i ove
+modele.
+
+### IP3 — kontekst statičke analize
+
+Failure-penalized razlike `static − raw` su negativne za sva tri modela:
+-0,032, -0,005 i -0,006. Nijedna nije značajna posle korekcije, a svi intervali
+obuhvataju nulu (tabela 7.10). Kod Qwena je statički kontekst povećao i latenciju
+i broj otkaza; kod CodeLlame je uslovni mikro F1 blago porastao, ali bez
+statističke potpore.
+
+Za proizvod to znači da dodavanje izlaza statičke analize nije besplatno i ne
+treba ga uključiti kao podrazumevani kontekst samo zato što sadrži više
+informacija. Nalaz ne govori o drugim alatima ili drugačijem filtriranju
+upozorenja; odnosi se na `pylint 4.0.5` i ovu serijalizaciju.
+
+### A1 — redukcija konteksta
+
+Redukcija je povećala broj dugih programa koji staju u budžet sa 11 na 40,
+smanjila srednji ulaz sa 6.178 na 3.993 tokena i medijanu latencije sa 5,13 na
+2,94 sekunde. Failure-penalized razlika F1 je -0,013, 95 % IP
+[-0,136; 0,104], `p = 0,7150` (tabela 7.11). Operativna korist je jasna, dok je
+uticaj na kvalitet neodređen zbog samo 11 uparenih programa. Nalaz ne dokazuje
+očuvanje kvaliteta; pokazuje samo da koordinatno očuvana redukcija širi
+pokrivenost i ubrzava obradu u ovom malom podskupu.
+
+### Operativni nalaz
+
+Stopa uspešnog završetka u primarnoj matrici kreće se od 81,2 % do 97,5 %.
+Najveći broj otkaza ima Llama baseline (25/133), dok CodeLlama baseline ima
+najnižu medijanu latencije (1,64 s). Zato kvalitet uslovljen validnim izlazom ne
+može sam opisati upotrebljivost: model sa sličnim F1, ali češćim nevalidnim
+izlazom, korisniku češće ne daje nikakav rezultat.
 
 ## 8.2 Validnost konstrukta
 
@@ -23,11 +67,13 @@ pitanja istim redom:
 
 ### Referenca nije ljudska referentna istina i nema ljudsku proveru
 
-Najozbiljnija pretnja konstruktu, i posle izostanka slepe provere ozbiljnija
-nego što je bila planirana. Predloge, kritiku i arbitražu proizvode jezički
-modeli (poglavlje 4.6). Planirana slepa provera autora nad 30 programa **nije
-izvršena** (poglavlje 4.8), pa je udeo ljudski proverenih programa **0 %**. Ako
-predlagač i kritičar dele sistematsku slepu tačku, ona ostaje u referenci i
+Najozbiljnija pretnja konstruktu potiče od izostanka predstavljene ljudske
+provere u scoring artefaktu. Predloge, kritiku i arbitražu proizvode jezički
+modeli (poglavlje 4.6). U svih 200 zamrznutih zapisa korišćenih za scoring polje
+`human_audit` je `null`, a istorije ne sadrže ljudskog aktera. Zato je udeo
+zapisa sa **predstavljenom i sledljivom** ljudskom proverom 0 %. Ovaj iskaz je
+ograničen na scoring artefakt; ne tvrdi šta je moglo biti napisano izvan njega.
+Ako predlagač i kritičar dele sistematsku slepu tačku, ona ostaje u referenci i
 model koji tu istu klasu defekata takođe propušta biće **nagrađen** za propust.
 
 *Ublažavanje:* dve različite porodice modela u ulogama predlagača i kritičara;
@@ -95,10 +141,10 @@ razlika bi se pripisala pogrešnom uzroku.
 validacija zamrznutog plana (poglavlje 6.4.6); beleženje sažetaka modela i
 verzija u svakom redu rezultata.
 
-*Preostali rizik:* verzija `pylint`-a mora biti ista za sva izvršavanja IP3.
-Ovo trenutno nije mašinski osigurano.
-`[TODO: zabeležiti verziju `pylint`-a pre početka IP3 i proveriti je ponovo posle
-poslednjeg izvršavanja.]`
+*Preostali rizik:* sva izvršavanja IP3 koristila su verziju `pylint 4.0.5`,
+zabeleženu u zamrznutom runtime manifestu i svakom manifestu eksperimenta.
+Time je promena verzije unutar akvizicije isključena, ali nalaz i dalje ne mora
+važiti za druga izdanja alata.
 
 ### Nedeterminizam izvršne sredine
 
@@ -112,18 +158,33 @@ Uparivanje je nezavisno od redosleda po konstrukciji: kandidati se sortiraju, a
 prihvataju se samo jedinstveni parovi (poglavlje 6.4.2). Iteracija po varijantama
 ne utiče na rezultat jer su izvršavanja međusobno nezavisna.
 
-### Arbitraža dvosmislenih parova
+### AI-potpomognuta arbitraža dvosmislenih parova
 
-Ovde odlučuje čovek koji zna koja varijanta je proizvela koje predviđanje, pa je
-moguća nesvesna pristrasnost u korist očekivanog ishoda.
+Kandidatski paket je bio slep u odnosu na model i varijantu i nije sadržao
+izvorni kod. GitHub Copilot CLI (GPT-5.6 Sol) odlučio je o svih 671 kandidatskih
+parova na osnovu opisa mehanizma defekta: 40 parova je prihvaćeno, a 631
+odbijen. Postupak je smeo samo da odlučuje o već formiranim parovima i
+mašinski je provereno pravilo jedan-prema-jedan.
 
-*Ublažavanje:* arbitraža sme samo da prihvati ili odbije već formiran par, ne i
-da stvori novi; svaka odluka se beleži; stratifikovan podskup se ponovo
-proverava.
+*Preostali rizik:* odluke nisu doneo čovek i nisu nezavisno proverene. Jezički
+model koji arbitira opis drugog modela može deliti semantičke slepe tačke sa
+modelima koji su učestvovali u referenci. Ovaj postupak nije ljudski audit i ne
+ublažava `human_audit_status: not_performed`; on je dodatna pretnja konstruktu.
 
-*Preostali rizik:* nije eliminisan.
-`[TODO: razmotriti izvođenje arbitraže bez oznake varijante (slepo) i izveštavanje
-udela dvosmislenih parova od ukupnog broja kandidata.]`
+### Otkazi izlaza i postakviziciono odstupanje
+
+Prvobitni plan je blokirao konačnu analizu čim postoji otkaz. Kanonska akvizicija
+ima 103 takva merena zapisa u primarnoj matrici, šest u stabilnosti i četiri u
+ablaciji. Pošto se otkazi verovatno češće javljaju na težim programima i dužim
+izlazima, complete-case skup nije slučajan i može preceniti kvalitet.
+
+*Ublažavanje:* otkazi nisu ponavljani; izveštane su stope i tipovi po varijanti;
+uz uslovni kvalitet prikazan je failure-penalized F1 na celom podobnom skupu i
+identifikacione granice 0–1.
+
+*Preostali rizik:* nijedan postakvizicioni postupak ne vraća neostvareni uslov
+potpunosti. Zato se testovi ne predstavljaju kao neizmenjena potvrdna analiza,
+a zaključci se zasnivaju na saglasnosti ili jasno opisanoj razlici oba pogleda.
 
 ## 8.4 Eksterna validnost
 
@@ -148,17 +209,20 @@ modela pokazuju…”, a ne u obliku opšte tvrdnje o jezičkim modelima.
 - **Snaga testa.** Broj uzoraka opsega `core` određuje snagu; mali efekti mogu
   ostati neotkriveni. Interval poverenja se izveštava upravo zato da pokaže šta
   podaci nisu mogli da isključe.
-- **Višestruko testiranje.** Devet potvrdnih poređenja bez korekcije davalo bi
-  visoku verovatnoću lažnog otkrića; primenjuje se Holmova korekcija
-  [14]{holm1979}.
+- **Višestruko testiranje.** Devet planiranih poređenja bez korekcije davalo bi
+  visoku verovatnoću lažnog otkrića. Zbog postakvizicionog razdvajanja populacija,
+  Holmova korekcija je primenjena odvojeno na devet complete-case i devet
+  failure-penalized testova [14]{holm1979}; nijedna porodica se ne bira prema
+  povoljnijem rezultatu.
 - **Izbor testa.** Raspodela F1-mere po uzorku je ograničena na `[0, 1]` i
   koncentrisana na krajevima, pa se koristi neparametarski upareni test
   [13]{wilcoxon1945}, a interval poverenja se dobija butstrepom [12]{efron1993}.
 - **Nezavisnost.** Uzorci su različiti studentski programi; pretpostavka
   nezavisnosti je razumna, ali programi iz iste generacije mogu deliti obrasce.
-- **Selektivno izveštavanje.** Potvrdna porodica je **unapred** definisana
-  (poglavlje 5.10). Ablacija je izričito označena kao istraživačka i ne ulazi u
-  korekciju. Nijedno poređenje se ne dodaje posle uvida u podatke.
+- **Selektivno izveštavanje.** Devet kontrasta je **unapred** definisano
+  (poglavlje 5.10) i nijedan nije dodat posle uvida u podatke. Dve populacije
+  analize uvedene su tek zbog sačuvanih otkaza i zato su označene kao odstupanje.
+  Ablacija je istraživačka i ne ulazi u korekciju.
 - **Nekorektno tumačenje neznačajnosti.** Izostanak značajnosti se ne izveštava
   kao ekvivalentnost; ovo je navedeno i kao zabranjena formulacija u poglavlju
   7.10.
@@ -177,15 +241,16 @@ brojevi potrebni za proveru izvedenih statistika.
 
 | # | Pretnja | Tip | Mera | Preostali rizik |
 |---:|---|---|---|---|
-| 1 | Referenca je mašinski potpomognuta i bez ljudske provere | konstrukt | tri uloge, dve porodice, obavezan dokaz, potpuno poreklo; slepa provera 30 uzoraka **nije izvršena** | značajan i **nemeren**; izričito naveden |
+| 1 | Referenca je mašinski potpomognuta i bez predstavljene ljudske provere | konstrukt | tri LLM uloge, obavezan dokaz i sledljivo poreklo; `human_audit = null` u svih 200 scoring zapisa | značajan i **nemeren**; izričito naveden |
 | 2 | Uparivanje po kategoriji i liniji | konstrukt | normalizacija sinonima, arbitraža dvosmislenih | umeren; smer opreza |
 | 3 | F1 nije korisnost | konstrukt | odvojeni P/O, stopa lažnih prijava | mali |
 | 4 | Curenje podataka | interna | disjunktne podele, provera sažetaka pri svakom upitu | mali |
 | 5 | Promena verzije modela ili alata | interna | zabrana tihog preuzimanja, beleženje sažetaka | mali |
 | 6 | Nedeterminizam | interna | merena ponovljivost | umeren |
-| 7 | Pristrasnost arbitraže | interna | ograničen opseg odluka, evidencija, ponovna provera | umeren |
-| 8 | Jedan kurs i jedan jezik | eksterna | opseg zaključaka izričito ograničen | značajan po definiciji |
-| 9 | Tri mala modela | eksterna | tvrdnje ograničene na merene modele | značajan po definiciji |
-| 10 | Višestruko testiranje | zaključivanje | unapred definisana porodica, Holm | mali |
-| 11 | Mala snaga testa | zaključivanje | intervali poverenja i veličina efekta | umeren |
-| 12 | Nemogućnost replikacije nad istim podacima | replikacija | javna metodologija i kod, agregatni brojevi | prihvaćen |
+| 7 | AI arbitraža uparivanja | konstrukt / interna | slep model/varijanta, ograničen opseg odluka, potpuna evidencija | značajan; nema nezavisne ljudske provere |
+| 8 | Otkazi izlaza i complete-case pristrasnost | zaključivanje | bez retry-a; failure-penalized pogled i granice | značajan; nije uklonjen |
+| 9 | Jedan kurs i jedan jezik | eksterna | opseg zaključaka izričito ograničen | značajan po definiciji |
+| 10 | Tri mala modela | eksterna | tvrdnje ograničene na merene modele | značajan po definiciji |
+| 11 | Višestruko testiranje | zaključivanje | unapred definisani kontrasti, odvojene Holmove porodice | mali |
+| 12 | Mala snaga testa | zaključivanje | intervali poverenja i veličina efekta | umeren |
+| 13 | Nemogućnost replikacije nad istim podacima | replikacija | javna metodologija i kod, agregatni brojevi | prihvaćen |

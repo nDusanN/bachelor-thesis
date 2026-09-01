@@ -371,6 +371,35 @@ slučaj u kome je kritičar tražio izmenu ili odbacivanje bez odluke arbitra.
 Nepoznat identifikator u ulazu arbitraže takođe je greška, a ne poruka
 upozorenja.
 
+### 6.4.7 Verifikacija rezultata i analiza sa očuvanim otkazima
+
+Povratni paket sa merne mašine ne prihvata se samo zato što direktorijum postoji.
+Modul `result_bundle.py` proverava tačan skup datoteka iz `SHA256SUMS`, pečat i
+terminalski marker, Git bundle i commit zamrznutog izvora, svih 69 statičkih
+artefakata iz lock-a, runtime manifest, token census, manifeste, rasporede,
+pojedinačne zapise i sažetke sve tri faze. Kanonski identitet uključuje i
+eksplicitni run ID, pa se stari `final-20260831` ne može tiho analizirati kao
+`final-20260831-r2`.
+
+Zamrznuti `analysis.py` namerno ostaje nepromenjen i odbija svaki skup sa
+otkazom. Naknadni modul `posthoc_analysis.py` zato ne menja zapis niti evaluator,
+nego jasno označava odstupanje: ponovo reprodukuje svako sačuvano uparivanje,
+primenjuje evidentirane odluke samo na postojeće kandidate i paralelno računa
+uslovni i failure-penalized pogled. Javna projekcija prolazi kroz eksplicitnu
+listu agregatnih polja; generator odbija privatne identifikatore uzoraka, zadataka
+i pojedinačnih defekata.
+
+```python
+if expected_run_id == "final-20260831":
+    raise ValueError("the immutable failed old-GPU run is not canonical")
+...
+"failed_outputs_coerced_to_success": False,
+"automatic_retries_performed": False,
+"human_audit_status": "not_performed",
+```
+*Isečak 6.8 — zaštita kanonskog identiteta i politika postakvizicione analize
+(skraćeno).*
+
 ## 6.5 Testiranje implementacije
 
 Testovi ne pokrivaju kod ravnomerno; pokrivaju **pretpostavke od kojih zavisi
@@ -402,8 +431,9 @@ python -m pytest -q
 cd apps/vscode-extension && npm ci && npm run check
 ```
 
-`[REZULTAT: broj testova i ishod poslednjeg pokretanja pre predaje, za oba
-skupa.]`
+Završno pokretanje obuhvatilo je 176 Python testova i 5 TypeScript testova;
+svi su prošli. Provera izvezenih šema, kompilacija Python modula i TypeScript
+type-check takođe su završeni bez greške (Prilog A).
 
 Ovi testovi ne dokazuju da su rezultati tačni. Oni sprečavaju klasu tihih grešaka
 koje bi rezultat učinile netačnim bez vidljivog kvara — pomereni brojevi linija,
@@ -426,7 +456,7 @@ final_verdict=(
     "primary_issues_found" if diagnostics else "no_primary_issues"
 )
 ```
-*Isečak 6.8 — `src/reviewer/schemas/product.py`, funkcija `to_vscode_view_model`.*
+*Isečak 6.9 — `src/reviewer/schemas/product.py`, funkcija `to_vscode_view_model`.*
 
 | Težina defekta | Nivo dijagnostike u uređivaču |
 |---|---|
@@ -491,8 +521,10 @@ Ugrađivanje adaptera u prototip i snimanje prikaza u uređivaču su preostali
 koraci; opisani su korak po korak u `apps/vscode-extension/README.md` i oslanjaju
 se na zvanični programski interfejs za proširenja [15]{vscode_api}.
 
-`[TODO: ugraditi adapter u prototip, pa ovaj odeljak dopuniti opisom aktivacionih
-događaja i stvarnog ponašanja pri otkazu modela.]`
+Ugradnja adaptera u spoljni prototip nije izvedena u ovoj verziji rada. Zbog
+toga se ne tvrdi da su aktivacioni događaji, panel i ponašanje proširenja
+provereni od kraja do kraja; proverena je samo ovde verzionisana granica
+ugovora.
 
 Podela odgovornosti:
 
@@ -509,5 +541,4 @@ pregleda**: on prima već validiran model prikaza. Posledica je da se pozadinski
 sloj i adapter mogu testirati bez uređivača, i da promena modela ne zahteva
 izmenu klijenta.
 
-`[SLIKA: dijagram komponenata proizvoda sa granicom klijent–pozadinski sloj —
-slika 6.1.]`
+![Slika 6.1. Komponente sistema i granice privatnih i javnih artefakata.](generated/final-20260831-r2/figures/figure-6-1-system-architecture.png)

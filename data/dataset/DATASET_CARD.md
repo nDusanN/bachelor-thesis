@@ -14,9 +14,8 @@ identifiers were removed.
 | Scored benchmark | 200 | Final experiments only | ignored/private |
 | Calibration | 15 | Sol-Opus-Gemini pilot and few-shot examples | ignored/private |
 
-Version 0.2.1 changes no sample, no label, and no schema. It records that the
-planned blind author audit was omitted, and it names the promoted final
-reference artifact.
+Version 0.2.1 changes no sample, no label, and no schema. It records the
+human-audit status represented by the promoted final reference artifact.
 
 The first 68 benchmark samples are recovered from the legacy draft. The other
 132 benchmark samples are selected deterministically and approximately evenly
@@ -39,18 +38,18 @@ truth.
 ## Reference status
 
 `human_audit_status: not_performed`. `reference_kind: LLM-assisted,
-tri-model-adjudicated`. No independent human issue-level validation of the
-reference set exists: the packaged 30-sample blind author audit was omitted
-because of time constraints, all 30 response forms remain unfilled, and the
-`human_audit` field is `null` on all 200 frozen records. No human-agreement,
-correction, or clean/defective agreement figure exists or may be reported, and
-no model pass may stand in for the omitted audit.
+tri-model-adjudicated`. The `human_audit` field is `null` on all 200 frozen
+scoring records, and no issue history contains a human-auditor event. Therefore
+no independent human issue-level validation is represented in this artifact and
+no human-agreement, correction, or clean/defective agreement figure may be
+reported from it. This statement is scoped to the frozen reference and does not
+characterize annotations or drafts outside it.
 
 | Private artifact | Content |
 |---|---|
 | `data/dataset/adjudicated/reference-v1.jsonl` | Promoted final 200-sample reference, byte-identical to the validated pre-audit build |
 | `data/dataset/adjudicated/reference-v1-summary.json` | No-code summary: audit status, reference kind, counts, stage provenance, rejected history |
-| `data/dataset/human_audit/audit-status-v1.1.json` | Written record that the blind audit was planned and not performed |
+| `data/dataset/human_audit/audit-status-v1.1.json` | Optional private provenance record; not incorporated into the frozen scoring reference |
 
 Frozen composition: 200 samples, 133 `core` and 67 `context_stress`; 889
 accepted primary issues and 21 rejected candidates retained in history; 193
@@ -66,9 +65,9 @@ samples contain defects and 7 are `verified_clean`; zero unresolved candidates.
    model outputs.
 5. Opus verifies each proposal and searches for omissions.
 6. Resolve and record every disagreement before scoring.
-7. Step 7 of protocol v1.1.0 was a blind author review of a stratified
-   30-sample subset. It was **not performed**; the reference set is frozen
-   without it and is reported as such.
+7. A human review can affect reported validation only when its decisions and
+   provenance are incorporated into a new frozen reference version. The scoring
+   reference used here contains no such represented pass.
 
 Few-shot exemplars may only be selected from the 15 calibration programs. They
 must never be copied from the scored benchmark. The frozen prompt uses exactly

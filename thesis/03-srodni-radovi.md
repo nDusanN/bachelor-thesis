@@ -36,9 +36,9 @@ označeni u spisku literature. Oni se ovde koriste kao **primarna dokumentacija
 ocenjivanih artefakata**, a ne kao dokaz o performansama; tvrdnje o kvalitetu u
 ovom radu potiču isključivo iz sopstvenog merenja.
 
-`[PROVERITI: potvrditi da oznake modela u Ollama registru odgovaraju porodicama
-navedenim u citiranim izveštajima, i zabeležiti tačne sažetke instaliranih
-modela.]`
+Oznake su proverene u zamrznutom Ollama runtime-u. Sažeci konkretnih artefakata
+su `dae161...f4364` za Qwen, `8fdf8...225f` za CodeLlamu i
+`46e0c...666e` za Llamu; pune vrednosti su u tabeli 7.1 i manifestu rezultata.
 
 ## 3.3 Evaluacija modela nad kodom
 
@@ -104,6 +104,9 @@ lokalna modela, pod zamrznutim uslovima i uz protokol koji ne skriva
 dvosmislenost, sposobna da nađu objektivno branjive defekte u studentskim Python
 programima.**
 
-`[TODO: nakon pretrage literature u završnoj fazi, proveriti da li je u
-međuvremenu objavljen rad koji koristi lokalne modele nad studentskim kodom; ako
-jeste, dodati ga u ovo poglavlje i u spisak literature.]`
+Završna pretraga naslova i sažetaka do 31. avgusta 2026. nije identifikovala rad
+sa istom kombinacijom lokalno izvršavanih otvorenih modela, studentskog Python
+koda, issue-level reference i poređenja upita/statičkog konteksta. To nije dokaz
+da takav rad ne postoji: rezultat pretrage zavisi od indeksiranih baza i
+izabranih ključnih reči, pa se doprinos ovde ne zasniva na tvrdnji o apsolutnoj
+novini.

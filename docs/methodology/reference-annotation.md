@@ -17,14 +17,13 @@ critic, and adjudication files are retained privately and linked from each
 frozen sample by model identifier, timestamp, prompt/schema version, and
 SHA-256.
 
-**`human_audit_status: not_performed`.** The blind author audit described in
-protocol v1.1.0 was planned, packaged, and then omitted because of time
-constraints before submission. It was never executed, so **no independent
-human issue-level validation of this reference set exists**, and no human
-agreement, correction, or clean/defective agreement figure exists or may be
-reported. The `human_audit` field is `null` on all 200 frozen records. Protocol
-v1.2.0 records exactly that omission; it changes no field, no JSON layout, and
-no semantic label.
+**`human_audit_status: not_performed`.** In the exact reference used for
+scoring, `human_audit` is `null` on all 200 frozen records and no issue history
+contains a human-auditor event. Thus no independent human issue-level validation
+is represented in this artifact, and no human agreement, correction, or
+clean/defective agreement figure may be reported from it. This status is scoped
+to the frozen artifact and does not characterize notes or annotations outside
+it. Protocol v1.2.0 changes no field, JSON layout, or semantic label.
 
 The structural schema remains v1.0.0 because neither the post-pilot freeze nor
 the v1.2.0 protocol revision changes a field or JSON layout. Guideline and
@@ -194,32 +193,21 @@ Only after the calibration freeze:
 6. Freeze each `ReferenceAnnotation`; rejected candidates remain in its history
    but are excluded by the evaluator.
 
-## Blind author audit: planned in v1.1.0, not performed
+## Human issue-level provenance in the scoring artifact
 
-Protocol v1.1.0 required the author to independently review 30 programs with
-code/specification only, before seeing reference labels or evaluated-model
-outputs: 15 selected by a recorded random seed, 7 highest-disagreement samples,
-4 verified-clean candidates, and 4 longest/context-stress samples.
+The schema supports a human audit pass, but the frozen scoring artifact contains
+none: all 200 `human_audit` fields are null and all recorded proposal, critique,
+and adjudication actors are LLMs. Consequently:
 
-**That audit was not performed.** The 30-item package was generated and then
-left unused because of time constraints before the submission deadline. All 30
-response forms remain at their `unreviewed` template default; none was filled
-in, in whole or in part. The package is retained privately and unpublished as
-evidence of a planned but omitted procedure, and its manifest carries
-`status: not_performed` alongside a written record in
-`data/dataset/human_audit/audit-status-v1.1.json`.
-
-Consequences that this protocol enforces:
-
-- no issue-level agreement, correction rate, or clean/defective agreement may
-  be reported, because none was measured;
-- no model pass, rerun, or automated review may be substituted for it or
-  described as human validation;
-- the reference set is reported as an LLM-assisted, tri-model-adjudicated
-  artifact, and its construct validity rests on the three-model
-  proposal/critique/adjudication protocol and its recorded provenance alone;
-- reinstating the audit requires executing it as designed and issuing a new
-  protocol version, not editing this one.
+- no issue-level human agreement, correction rate, or clean/defective agreement
+  may be reported from this version;
+- no model pass or match adjudication may be described as human validation;
+- the reference remains an LLM-assisted, tri-model-adjudicated artifact whose
+  represented construct evidence is the recorded three-model protocol;
+- any human work outside the artifact has no effect on scoring and is not
+  characterized by this status;
+- incorporating human validation requires a new frozen reference with explicit
+  per-record provenance, not a retrospective claim about this version.
 
 ## Final reference artifact
 

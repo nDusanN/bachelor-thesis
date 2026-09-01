@@ -83,6 +83,51 @@ python -m pytest -q tests
 python -m compileall -q src cli.py scripts tests
 ```
 
+## Canonical result analysis and thesis build
+
+The canonical replacement-GPU acquisition is `final-20260831-r2`; the immutable
+old-GPU `final-20260831` attempt is rejected by the verifier. With the fetched
+tree installed under the ignored results directory:
+
+```bash
+python cli.py verify-results \
+  experiments/results/runpod-return/final-20260831-r2 \
+  --expected-run-id final-20260831-r2 \
+  --expected-sha256sums-sha256 e58e583be80ef355e45848144e510868a68d83de216da3e48361bc9c7928e114
+
+python cli.py prepare-adjudications \
+  experiments/results/runpod-return/final-20260831-r2 \
+  --expected-run-id final-20260831-r2 \
+  --output experiments/results/analysis/final-20260831-r2/ambiguities.json
+
+python cli.py analyze-results \
+  experiments/results/runpod-return/final-20260831-r2 \
+  --expected-run-id final-20260831-r2 \
+  --adjudications-dir experiments/results/analysis/final-20260831-r2/adjudications \
+  --output experiments/results/analysis/final-20260831-r2/analysis.json
+
+python cli.py generate-publication \
+  experiments/results/analysis/final-20260831-r2/analysis.json \
+  --output-dir thesis/generated/final-20260831-r2
+```
+
+The post-acquisition analysis never rewrites sealed records. It reports valid
+output quality separately from a failure-penalized end-to-end view and labels
+the departure from the frozen zero-failure final-analysis gate. Public
+publication output is allowlisted aggregate data and rejects private sample,
+task, prediction, and reference-issue identifiers.
+
+The mentor document is generated from the Serbian-Latin source with the
+official ETF template styles:
+
+```bash
+python cli.py check-thesis
+python cli.py build-thesis --output-dir /private/output/directory --pdf
+```
+
+The confirmed candidate, mentor, and study-program fields are included. Use
+`--submission` for the formally validated submission build.
+
 `verify --allow-unresolved` accepts exactly fourteen remaining placeholders:
 three model slots × tag/digest/quantization/advertised context, plus
 `lock.environment.runtime` and the pre-freeze token-census SHA-256. Every
@@ -140,11 +185,12 @@ Do not commit or publish these artifacts. Cloud processing is permitted only
 under the author-reported approval and the transfer/access/cleanup controls in
 the RunPod runbook (or the older Azure fallback runbook).
 The reference artifact is an **LLM-assisted, tri-model-adjudicated reference
-dataset**, never human ground truth: the planned 30-item blind author audit was
-not performed, so `human_audit_status` is `not_performed` and no independent
-human issue-level validation exists. Prediction, reference-annotation, and
-product-view schemas remain separate; maintainability findings never enter
-primary issue scoring.
+dataset**, never human ground truth: all 200 frozen scoring records have
+`human_audit=null` and no human-auditor event, so
+`human_audit_status=not_performed` means that no independent human issue-level
+validation is represented in that artifact. It makes no claim about work outside
+the frozen reference. Prediction, reference-annotation, and product-view schemas
+remain separate; maintainability findings never enter primary issue scoring.
 The few-shot file contains exactly three bounded, provenance-verified snippets
 from distinct calibration parents: clean, correctness, and runtime. "Verified"
 means the frozen tri-model calibration pass plus a scripted re-execution, not

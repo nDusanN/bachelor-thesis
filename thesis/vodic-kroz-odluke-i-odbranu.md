@@ -32,9 +32,9 @@ Gde odgovor zavisi od merenja, to je izričito rečeno.
 > **Status odgovora.** Odgovori od 30 sekundi napisani su u obliku u kom se
 > izgovaraju **na odbrani**, dakle posle izvršenog merenja. U trenutku pisanja
 > izgrađena je i zamrznuta platforma i metodologija, izvršen je kalibracioni
-> pilot nad 15 programa i završena je anotacija svih 200 programa, dok merenja
-> tek predstoje (Prilog E). Planirana slepa provera autora **nije izvršena**,
-> pa odgovor u odeljku V.4 opisuje upravo taj izostanak. Nijedan od ovih
+> pilot nad 15 programa, anotacija svih 200 programa i kanonska merenja.
+> Zamrznuta scoring referenca nema predstavljen ljudski audit, pa odeljak V.4
+> precizno opisuje granicu tog artefakta. Nijedan od ovih
 > odgovora ne sme se koristiti pre nego što odgovarajući posao bude stvarno
 > obavljen.
 
@@ -112,9 +112,9 @@ defekt, nije izvodljiva u okviru završnog rada.
 lažnog predstavljanja: tri različita modela u tri različite uloge, zatvorena
 taksonomija sa obaveznim dokazom, obavezna arbitraža svakog spora i potpuna
 evidencija porekla. Planirana slepa provera autora nad 30 programa **nije
-izvršena** (odeljak V.4), pa terminologija ide još dalje u opreznost — artefakt
-se u celom radu zove **mašinski potpomognut referentni skup arbitriran sa tri
-modela**, bez ijedne ljudske provere.
+predstavljena u zamrznutom scoring artefaktu** (odeljak V.4), pa terminologija
+ide još dalje u opreznost — artefakt se u celom radu zove **mašinski
+potpomognut referentni skup arbitriran sa tri modela**.
 
 **Kompromisi i pretnje.** Ako predlagač i kritičar dele slepu tačku, ona ostaje u
 referenci, a model koji istu klasu defekata takođe propušta biva nagrađen. Bez
@@ -122,24 +122,22 @@ slepe provere ta pretnja nije ni izmerena. Rezultati mere slaganje sa **ovom**
 referencom, ne apsolutnu ispravnost.
 
 **Odgovor od 30 sekundi.**
-> Nemam nastavnika koji je ručno anotirao 200 programa i ne pretvaram se da
-> imam. Referencu gradi kombinacija tri modela u tri odvojene uloge, uz zatvorenu
-> taksonomiju, obavezan dokaz u kodu i obaveznu arbitražu svakog spora. Planirao
-> sam i slepu proveru 30 programa, ali je nisam izveo zbog vremena, pa referenca
-> nema nijednu ljudsku proveru — to piše u radu i tako je označeno i u samim
-> podacima. Zato je doslovno zovem mašinski potpomognutim referentnim skupom, a
-> rezultate čitam kao slaganje sa tom referencom, ne kao tačnost.
+> Zamrznuta referenca korišćena za scoring ima `human_audit = null` u svih 200
+> zapisa i nijedan ljudski događaj u istoriji defekata. Zato iz nje ne izvodim
+> nijednu brojku o slaganju sa čovekom. Ovaj iskaz je o scoring artefaktu, ne o
+> beleškama van njega. Referencu gradi predstavljena kombinacija tri modela u tri
+> uloge, pa rezultate čitam kao slaganje sa tom referencom, ne kao tačnost.
 
 **Verovatna potpitanja.**
 
-- *Ne merite li onda samo koliko se mali model slaže sa velikim?* Delimično da, i
-  to je izričito navedeno. Trebalo je da to izmerim slepom proverom autora, ali
-  ona nije izvedena, pa pretnja ostaje navedena i nemerena.
+- *Ne merite li onda samo koliko se mali model slaže sa velikim?* Delimično da,
+  i to je izričito navedeno. Zamrznuti scoring artefakt nema predstavljen
+  ljudski prolaz kojim bi se ta pretnja izmerila.
 - *Zašto verujete tim modelima?* Ne verujem im na reč. Svaki prihvaćen defekt
   mora da ima tačnu lokaciju, dokaz iz koda, okidač i verifikaciju; nešto što ne
   može da se potkrepi ne ulazi u referencu.
-- *Koliko je ljudska provera pokrila?* Nula od 200. Paket za 30 programa postoji,
-  ali nijedan obrazac nije popunjen.
+- *Koliko je ljudska provera pokrila?* U zamrznutoj scoring referenci 0 od 200
+  zapisa ima `human_audit` poreklo. Ne tvrdim šta je postojalo van tog artefakta.
 
 ---
 
@@ -196,25 +194,20 @@ obavezni.
 
 ---
 
-## V.4 Planirana slepa provera 30 programa — i zašto je nema
+## V.4 Ljudska provera koja nije predstavljena u scoring artefaktu
 
 **Problem.** Ako je referenca mašinski potpomognuta, trebalo bi da postoji
 nezavisna mera koliko je pouzdana. Ta mera u ovom radu **ne postoji**.
 
-**Šta je bilo planirano.** Slepa provera autora nad 30 programa: autor vidi samo
-kod i specifikaciju kada postoji, pre svih oznaka i pre svih izlaza ocenjivanih
-modela. Uzorak je stratifikovan tako da cilja mesta gde je referenca
-najverovatnije pogrešna: 15 nasumičnih po zabeleženom semenu, 7 sa najvećim
-neslaganjem faza, 4 kandidata označena kao „bez defekata” i 4 najduža programa,
-odnosno programa iz opsega `context_stress`.
+**Šta scoring artefakt dokazuje.** Svih 200 zapisa u
+`reference-v1.jsonl` ima `human_audit = null`; istorije sadrže samo LLM uloge
+predlagača, kritičara i arbitra. Zbog toga u korišćenoj referenci nema
+predstavljenog ljudskog issue-level prolaza.
 
-**Šta je stvarno urađeno.** Paket od 30 stavki je determinističkim postupkom
-napravljen, zamrznut — i ostavljen neiskorišćen. Zbog vremenskog ograničenja
-pred predaju provera nije izvršena i neće se izvršiti. Svih 30 obrazaca ostaje
-na vrednosti `unreviewed`, manifest nosi `status: not_performed`, a razlog i
-posledice su zapisani u `data/dataset/human_audit/audit-status-v1.1.json`.
-Nijedan prolaz jezičkog modela nije upotrebljen kao zamena i ništa se ne
-prikazuje kao ljudska provera.
+**Šta se ne tvrdi.** Ovaj nalaz ne karakteriše anotacije ili beleške van
+zamrznutog artefakta. Ako takav rad nije povezan sa scoring zapisima kroz
+provenance, on ne može promeniti metriku niti podržati brojku o ljudskom
+slaganju ove verzije.
 
 **Posledice, bez ublažavanja.**
 
@@ -223,19 +216,14 @@ prikazuje kao ljudska provera.
 | Slaganje sa čovekom na nivou nalaza | nije mereno i ne sme se navoditi |
 | Stopa ispravki reference | nije merena |
 | Slaganje o statusu „bez defekata” | nije mereno |
-| Tabela 7.4 | ostaje bez brojeva, sa oznakom `not_performed` |
+| Tabela 7.4 | navodi 0/200 zapisa sa predstavljenim `human_audit` poreklom |
 | Konstruktna validnost reference | počiva samo na slaganju i arbitraži tri modela |
 
 **Odgovor od 30 sekundi.**
-> Planirao sam slepu proveru 30 programa i za nju sam napravio ceo paket —
-> deterministički izabrane stavke, seme, stratume i obrasce. Nisam je izveo:
-> ponestalo je vremena pred predaju. Zato u radu ne postoji nijedna brojka o
-> slaganju sa čovekom, a referenca se svuda označava kao mašinski potpomognuta i
-> arbitrirana sa tri modela, sa `human_audit_status: not_performed` i u
-> podacima. Nisam popunio nijedan obrazac i nisam pustio model da to odradi
-> umesto mene, jer bi to bilo lažno predstavljanje. Konstruktna validnost zato
-> stoji na slaganju tri odvojena modela i na potpuno zabeleženom poreklu, a
-> izvođenje provere je prvi sledeći korak.
+> U zamrznutoj referenci korišćenoj za scoring svih 200 `human_audit` polja su
+> null i nema ljudskih događaja. Zato ne postoji brojka o slaganju sa čovekom
+> koju mogu da izvedem iz ovog artefakta. Status `not_performed` koristim u tom
+> preciznom smislu; ne iznosim tvrdnju o radu van zamrznute reference.
 
 **Verovatna potpitanja.**
 
@@ -341,9 +329,9 @@ pilota, kada je postalo jasno gde tačno uputstvo puca, i zamrznuto je pisano.
   tačnim linijama u kodu i mora se citirati. Ako se ne vidi, defekt ne ulazi.
 - *Zašto to niste imali od početka?* Zato što se pokazalo tek na pilotu. To je
   bila jedina dozvoljena revizija uputstva i posle nje je sve zamrznuto.
-- *Ko proverava da se pravilo ne rasteže?* Kritičar i arbitraža; slepa provera
-  autora je bila predviđena kao dodatna kontrola, ali nije izvršena (odeljak
-  V.4). Formulacija u uputstvu izričito nabraja šta **ne** uspostavlja ugovor.
+- *Ko proverava da se pravilo ne rasteže?* Kritičar i arbitraža. Zamrznuta
+  scoring referenca nema predstavljen ljudski issue-level prolaz (odeljak V.4).
+  Formulacija u uputstvu izričito nabraja šta **ne** uspostavlja ugovor.
 
 ---
 
@@ -677,7 +665,7 @@ nije, i gde bi se to merilo.**
 |---|---|
 | Koliko je alat pomogao studentima? | Nije mereno. To zahteva studiju sa ispitanicima i odobrenje; naveden je kao budući rad (10.4). |
 | Da li je bolji od nastavnika? | Nije mereno. Nema ljudske reference ni nad celim skupom ni nad podskupom; poređenje sa više nastavnika je predlog budućeg rada. |
-| Koliko se referenca slaže sa čovekom? | Nije mereno. Planirana slepa provera 30 programa nije izvršena (V.4, 4.8); `human_audit_status: not_performed`. |
+| Koliko se referenca slaže sa čovekom? | Nije merljivo iz scoring artefakta: svih 200 `human_audit` polja su null i nema ljudskih događaja (V.4, 4.8). |
 | Kako se ponaša na C++ ili Javi? | Nije mereno. Rad je ograničen na Python (8.4). |
 | Šta bi dao model od 70 milijardi parametara? | Nije mereno. Ograničenje je lokalno izvršavanje (V.8). |
 | Koliko je bolji od običnog lintera? | Nije direktno poređeno. Statička analiza je korišćena kao dodatni ulaz u IP3, ne kao takmac. |
@@ -693,13 +681,13 @@ Bolje je ova ograničenja izgovoriti sam nego ih braniti pod pritiskom.
 
 | # | Pitanje | Preduhitriti tako što se u izlaganju kaže |
 |---:|---|---|
-| 1 | „Vaša referenca je napravljena veštačkom inteligencijom — čemu onda merenje?” | Već u opisu skupa reći „mašinski potpomognut referentni skup arbitriran sa tri modela”, objasniti tri uloge i **sam** navesti da planirana slepa provera 30 programa nije izvršena, pa mere pouzdanosti u odnosu na čoveka nema. |
+| 1 | „Vaša referenca je napravljena veštačkom inteligencijom — čemu onda merenje?” | Reći „mašinski potpomognut referentni skup arbitriran sa tri modela”, objasniti tri uloge i navesti da svih 200 scoring zapisa ima `human_audit = null`, pa iz artefakta nema mere pouzdanosti u odnosu na čoveka. |
 | 2 | „Kako znate da nema curenja?” | Pokazati da je disjunktnost mašinska provera na tri mesta, a ne obećanje, i da postupak pada zatvoreno. |
 | 3 | „Zašto se rezultati ne mogu proveriti?” | Sam reći da skup podataka nije javan i da se ne redistribuira, i odmah navesti šta jeste javno: kod, šeme, upiti, konfiguracije, protokol, agregatni brojevi. |
 | 4 | „Ovo je samo poziv API-ja.” | Naglasiti da je težina rada u postupku merenja: uparivanje koje odbija da pogađa, zamrznut plan koji pada, kontrola curenja, statistika sa korekcijom. |
 | 5 | „Proširenje nije u repozitorijumu.” | Reći to prvi, uz jasno razgraničenje: radni prototip postoji kao zaseban projekat, ovde je minimalan integracioni adapter sa sopstvenim testovima, a duplirani klijent bi bio dupli posao, ne doprinos. |
 | 6 | „Zašto tako mali modeli?” | Objasniti da je lokalno izvršavanje polazno ograničenje, a ne propust, i da iz njega sledi veličina. |
-| 7 | „Rezultati su slabi.” | `[REZULTAT: ako se to pokaže, odgovor je da je nalaz o granicama malih lokalnih modela jednako validan naučni nalaz kao i pozitivan, pod uslovom da je postupak korektan. Ne popravljati postupak posle viđenja rezultata.]` |
+| 7 | „Rezultati su slabi.” | Nijedna od devet planiranih razlika nije značajna posle Holmove korekcije. To je nalaz o granicama ovih malih lokalnih modela, a ne razlog da se postupak naknadno ulepša. |
 | 8 | „Da li ste menjali metodologiju posle rezultata?” | Pokazati da su verzije zamrznute i zabeležene i da konfiguracija odbija plan koji im ne odgovara. |
 
 ---

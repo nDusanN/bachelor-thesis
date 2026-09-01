@@ -38,7 +38,9 @@ samo one klase defekata za koje postoji unapred napisano pravilo. Empirijske
 studije pokazuju da statički detektori grešaka pronalaze samo mali deo stvarnih
 defekata u realnim programima i da se skupovi defekata koje različiti alati
 otkrivaju međusobno slabo preklapaju [5]{habib2018}.
-`[PROVERITI: navesti tačan udeo iz rada Habib i Pradel ako se citira konkretan broj.]`
+Pošto se ovde prenosi kvalitativni zaključak studije, a ne njena stopa za
+pojedinačan alat i korpus, ne navodi se izdvojen procenat van originalnog
+konteksta.
 
 Semantički defekti koji su u fokusu ovog rada — pogrešan rezultat, pogrešno
 obrađena granična vrednost, izostavljeno obavezno ponašanje, netermininacija —

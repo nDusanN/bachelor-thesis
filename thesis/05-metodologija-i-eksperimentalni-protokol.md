@@ -101,18 +101,23 @@ Modeli su izabrani tako da pokriju dve nezavisne porodice specijalizovane za kod
 i jednu opštu porodicu uporedive veličine, uz ograničenje da svi moraju da se
 izvršavaju na jednoj potrošačkoj mašini.
 
-`[HW: zabeležiti tačne oznake, sažetke (digest) i nivo kvantizacije sva tri
-instalirana modela; ove vrednosti ulaze u tabelu 7.1.]`
+Zamrznuti runtime je zabeležio pune SHA-256 sažetke:
+`dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364`
+(`Q4_K_M`) za Qwen,
+`8fdf8f752f6e80de33e82f381aba784c025982752cd1ae9377add66449d2225f`
+(`Q4_0`) za CodeLlamu i
+`46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e`
+(`Q4_K_M`) za Llamu.
 
 ### Izvršna sredina i pomoćni alati
 
 | Komponenta | Uloga | Verzija |
 |---|---|---|
-| Ollama [3]{ollama} | lokalno izvršavanje modela, HTTP interfejs | `[HW: verzija]` |
-| Python | jezik implementacije i predmet analize | `[HW: verzija]` |
-| `pylint` [4]{pylint} | statička analiza za IP3 | `[HW: verzija]` |
-| `pydantic` | validacija ugovora podataka | `[HW: verzija]` |
-| `scipy` | statistički testovi | `[HW: verzija]` |
+| Ollama [3]{ollama} | lokalno izvršavanje modela, HTTP interfejs | `0.33.2` |
+| Python | jezik implementacije i predmet analize | `3.12.3` |
+| `pylint` [4]{pylint} | statička analiza za IP3 | `4.0.5` |
+| `pydantic` | validacija ugovora podataka | `2.8.2` |
+| `scipy` | statistički testovi | `1.13.1` |
 
 Verzija `pylint`-a se posebno beleži: skup pravila se menja između verzija, pa bi
 promena verzije izmenila ulaz u IP3 i obesmislila poređenje.
@@ -324,6 +329,14 @@ Neslaganje digest-a, konteksta ili GPU placement-a i oštećenje manifesta,
 hash-a, storage-a, konfiguracije ili evaluatorskog invarianta prekida ceo batch.
 Svaki neuspešan zadatak čini sažetak nekonačnim.
 
+Kanonska akvizicija je zadržala takve neuspehe, pa prvobitni uslov „nula
+otkaza” nije ostvaren. Plan nije naknadno prepravljen da bi sažetak postao
+konačan. Umesto toga, poglavlje 7 jasno odvaja zamrznutu akviziciju od
+postakvizicione analize: kvalitet se prvo izveštava uslovno nad validnim
+izlazima, a zatim kao mera od kraja do kraja u kojoj otkaz dobija F1 vrednost 0,
+uz identifikacione granice 0–1. Ovaj drugi korak je eksplicitno označeno
+odstupanje od prvobitnog uslova potpunosti, ne deo zamrznutog plana.
+
 Razdvajanje sintaksne ispravnosti od prolaza kroz šemu je namerno: to su različiti
 načini otkaza, sa različitim posledicama po proizvod (poglavlje 6.4.1).
 
@@ -336,8 +349,11 @@ potpis četvorka `(kategorija, težina, prva linija, poslednja linija)`. Sekunda
 nalazi su isključeni iz potpisa. Uporedo se izveštava i varijacija broja
 prijavljenih defekata.
 
-`[TODO: fiksirati veličinu i sastav operativnog podskupa i broj ponavljanja pre
-početka merenja; upisati u konfiguraciju, ne u tekst rada.]`
+Konfiguracija `stability_subset.yaml`, zamrznuta pre merenja, bira 20 programa
+semenom `20260830` i predviđa tri ponavljanja za svaki model. Upareno
+token-isključenje je pre inferencije zadržalo 17 programa, pa svaki model ima 51
+podoban mereni zahtev. Otkaz ostaje otkaz i ne ulazi u Žakarovu meru kao prazan
+skup.
 
 ## 5.10 Plan statističke analize
 
@@ -385,6 +401,29 @@ p-vrednost se ne uključuje u korekciju; to se izričito navodi uz tabelu 7.11.
   p-vrednošću.
 - Rezultati sa nenultim brojem nerazrešenih dvosmislenih parova se ne
   interpretiraju.
+
+### Postakviziciono postupanje sa nedostajućim validnim izlazima
+
+Prvobitna potvrdna analiza zahtevala je da svaki podobni zahtev uspe. Pošto je u
+kanonskoj akviziciji bilo modelskih otkaza, nijedna naknadna imputacija ne može
+vratiti taj unapred postavljen uslov. Zato su istih devet kontrasta izračunata u
+dva unapred jasno razdvojena postakviziciona pogleda:
+
+1. **complete-case:** samo programi sa validnim izlazom obe strane kontrasta
+   (za IP1 zajednički validni presek sva tri modela);
+2. **failure-penalized:** ceo unapred podobni upareni skup, uz F1 = 0 za neuspešan
+   izlaz.
+
+Za svaki neuspešan izlaz dodatno se dopušta ceo mogući raspon F1 od 0 do 1.
+Najnepovoljnija i najpovoljnija kombinacija po strani kontrasta daju
+identifikacione granice srednje razlike. One opisuju neizvesnost zbog
+nedostajućeg kvaliteta, dok butstrep interval opisuje uzoračku varijabilnost i
+zato te dve vrste intervala nisu međusobne zamene.
+
+Holmova korekcija se primenjuje odvojeno na devet complete-case i devet
+failure-penalized testova. Nijedna porodica se ne predstavlja kao neizmenjena
+potvrdna analiza, a zaključak mora biti stabilan ili jasno uslovljen razlikom
+između pogleda. Ablacija ostaje van obe porodice.
 
 Implementacija ovih pravila nalazi se u `src/reviewer/evaluation/statistics.py` i
 pokrivena je testovima u `tests/test_statistics.py`.

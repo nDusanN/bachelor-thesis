@@ -10,42 +10,27 @@
 
 | Polje | Vrednost |
 |---|---|
-| Ustanova | `[TODO: pun naziv univerziteta i fakulteta prema šablonu]` |
-| Studijski program | `[TODO: naziv studijskog programa]` |
+| Ustanova | Univerzitet u Beogradu, Elektrotehnički fakultet |
+| Studijski program | **Elektrotehnika i računarstvo — modul Računarska tehnika i informatika (RTI)** |
 | Vrsta rada | Završni (diplomski) rad osnovnih akademskih studija |
 | Naslov (srpski) | **Lokalni veliki jezički modeli kao automatski recenzenti Python koda: empirijsko poređenje i integracija u razvojno okruženje** |
 | Naslov (engleski) | **Local Large Language Models as Automated Python Code Reviewers: An Empirical Comparison and IDE Integration** |
-| Kandidat | `[TODO: ime i prezime, broj indeksa]` |
-| Mentor | `[TODO: titula, ime i prezime mentora]` |
-| Članovi komisije | `[TODO: sastav komisije, ako se navodi]` |
-| Mesto i datum | `[TODO: mesto], [TODO: mesec i godina odbrane]` |
+| Kandidat | **Dušan Novaković, broj indeksa 2022/0277** |
+| Mentor | **prof. dr Marko Mišić** |
+| Članovi komisije | **Nije dostavljeno — uneti ako se navodi u konačnom obrascu** |
+| Mesto i datum | Beograd, 2026. — **mesec odbrane uneti pre predaje** |
 
-`[PROVERITI: da li šablon zahteva i naslov na engleskom na posebnoj strani.]`
-
-### Alternativni naslovi (za odluku sa mentorom)
-
-Naslov mora da pokrije obe komponente rada — istraživačku i produktnu.
-
-1. *Lokalni veliki jezički modeli kao automatski recenzenti Python koda:
-   empirijsko poređenje i integracija u razvojno okruženje* — preporučeno;
-   eksplicitno imenuje i studiju i proizvod.
-2. *Evaluacija lokalnih jezičkih modela u automatskom pregledu studentskog
-   Python koda* — uže, naglašava samo istraživački deo.
-3. *Automatski pregled Python koda pomoću lokalno pokrenutih jezičkih modela* —
-   najkraće, ali gubi eksperimentalni karakter rada.
-
-`[TODO: potvrditi konačan naslov sa mentorom pre predaje prijave teme.]`
+Korišćeni ETF šablon ima jednu naslovnu stranu; engleski naslov se navodi uz
+engleski sažetak, bez dodavanja zasebne naslovne strane.
 
 ---
 
 ## Sažetak (srpski)
 
-> **Status.** Sažetak je napisan u obliku u kom će stajati u gotovom radu, ali
-> opisuje **postavku**, a ne izvršeno merenje. Anotacija 200 programa je
-> završena; planirana slepa provera autora nad 30 programa **nije izvršena**
-> zbog vremenskog ograničenja i neće se izvršiti, a eksperimenti u trenutku
-> pisanja nisu izvršeni (Prilog E). Sažetak se finalizuje tek kada rezultati
-> postoje.
+> **Status.** Sažetak uključuje rezultate kanonske akvizicije
+> `final-20260831-r2`. Zamrznuta referenca korišćena za scoring ne predstavlja
+> ljudski issue-level audit i zato ima status
+> `human_audit_status: not_performed`.
 
 Pregled koda je jedna od najefikasnijih, ali i najskupljih praksi obezbeđenja
 kvaliteta softvera, jer troši vreme iskusnih inženjera i, u nastavnom kontekstu,
@@ -62,9 +47,9 @@ ima dva dela. Prvi je kontrolisana empirijska studija: konstruisan je privatni
 referentni skup od 200 sintaksno ispravnih studentskih programa i odvojen,
 disjunktan kalibracioni skup od 15 programa; nad njima se primenjuje zamrznut
 protokol anotacije zasnovan na predlogu, nezavisnoj kritici i arbitraži tri
-odvojena modela. Planirana slepa provera 30 programa od strane autora nije
-izvršena, pa referentni skup nema nezavisnu ljudsku proveru na nivou
-pojedinačnog nalaza. Porede se tri lokalna
+odvojena modela. Svih 200 zamrznutih referentnih zapisa ima
+`human_audit = null`, pa scoring artefakt ne sadrži sledljivu nezavisnu ljudsku
+proveru na nivou pojedinačnog nalaza. Porede se tri lokalna
 modela pod zamrznutim uslovima, uticaj upita bez primera naspram upita sa
 nekoliko primera, i uticaj obogaćivanja ulaza rezultatima statičke analize.
 Drugi deo je proizvodni: integracioni sloj koji postojeći radni prototip
@@ -72,19 +57,26 @@ proširenja razvojnog okruženja usklađuje sa istim javnim ugovorima — stroga
 validacija izlaza modela, deterministički izvedene dijagnostike i verdikt — uz
 ugovor podataka strogo odvojen od naučnog dela.
 
-`[REZULTAT: 3–5 rečenica sa glavnim nalazima — dodati tek nakon izvršenih
-eksperimenata; ne pisati unapred.]`
+Na zajedničkom skupu od 93 programa sa validnim baseline izlazom sva tri modela,
+Qwen2.5-Coder 7B imao je najveći tačkasti mikro F1 (0,119), ispred Llama 3.1 8B
+(0,095) i CodeLlama 7B Instruct (0,022). Ipak, nijedno od devet unapred
+definisanih poređenja modela, strategija upita i statičkog konteksta nije bilo
+značajno posle Holmove korekcije. U primarnoj matrici 103 od 1.081 podobnog
+merenog zahteva završila su modelskim otkazom; nijedan otkaz nije ponovljen niti
+pretvoren u uspeh. Redukcija konteksta povećala je broj podobnih dugih programa
+sa 11 na 40 i smanjila srednji broj tokena i medijanu latencije, bez dokaza o
+promeni kvaliteta.
 
-Rad pokazuje `[REZULTAT: glavni zaključak]`. Ograničenja rada su jasno
-navedena: referentni skup je mašinski potpomognut i arbitriran sa tri modela,
-bez ijedne nezavisne ljudske provere na nivou nalaza, potiče iz jednog kursa, a
-ocenjena su samo tri mala lokalna modela.
+Rad zato ne potvrđuje da nekoliko primera ili statička analiza pouzdano
+poboljšavaju ova tri mala lokalna modela. Pokazuje da su kvalitet validnog izlaza
+i verovatnoća dobijanja takvog izlaza odvojene dimenzije koje se moraju zajedno
+izveštavati. Ograničenja su referentni skup bez predstavljene nezavisne ljudske
+provere na nivou nalaza, AI-potpomognuta arbitraža kandidata za uparivanje,
+postakviziciona analiza usled sačuvanih otkaza, jedan kurs i samo tri modela.
 
 **Ključne reči:** pregled koda, veliki jezički modeli, lokalna inferencija,
 Ollama, statička analiza, Python, evaluacija, referentni skup, studentski kod,
 razvojno okruženje.
-
-`[PROVERITI: da li šablon ograničava sažetak na određen broj reči.]`
 
 ---
 
@@ -105,9 +97,9 @@ programs. The work has two parts. The first is a controlled empirical study: a
 private benchmark of 200 syntactically valid student programs and a separate,
 disjoint calibration pool of 15 programs, annotated under a frozen protocol based
 on proposal, independent criticism and adjudication by three separate models.
-The planned independent blind review of 30 programs by the author was not
-carried out, so the reference set has no independent human validation at issue
-level. Three local models are compared under frozen
+All 200 frozen reference records have `human_audit = null`, so the scoring
+artifact represents no independent human validation at issue level. Three local
+models are compared under frozen
 conditions, together with the effect of zero-shot versus few-shot prompting and
 of augmenting the input with static-analysis output. The second part is a
 product integration layer that aligns an existing working editor-extension
@@ -115,8 +107,24 @@ prototype with the same public contracts — strict validation of model output a
 deterministically derived diagnostics and verdict — with a data contract
 strictly separated from the scientific pipeline.
 
-`[REZULTAT: 3–5 sentences summarising the main findings — to be written only
-after the experiments have been executed.]`
+On the common set of 93 programs for which all three baseline conditions
+produced valid output, Qwen2.5-Coder 7B had the highest point estimate of
+micro-F1 (0.119), followed by Llama 3.1 8B (0.095) and CodeLlama 7B Instruct
+(0.022). None of the nine predeclared comparisons of models, prompting
+strategies and static-analysis context remained significant after Holm
+correction. In the primary matrix, 103 of 1,081 eligible measured requests
+failed at the model-output contract; no failure was retried or converted into a
+success. Context reduction increased eligible long programs from 11 to 40 and
+reduced token use and median latency, without evidence of a quality change.
+
+The results therefore do not establish a reliable benefit from few-shot
+examples or static-analysis context for these three small local models. Valid
+output quality and the probability of obtaining a valid output must be reported
+separately. The principal limitations are an LLM-assisted scoring reference
+with no represented human issue-level audit
+(`human_audit_status: not_performed`),
+AI-assisted candidate-match adjudication, post-acquisition failure-aware
+analysis, a single course and only three evaluated models.
 
 **Keywords:** code review, large language models, local inference, Ollama, static
 analysis, Python, evaluation, benchmark, student code, IDE integration.
