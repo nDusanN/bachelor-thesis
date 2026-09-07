@@ -752,7 +752,7 @@ def resolve_lock_inputs(path: str | Path = DEFAULT_LOCK_PATH) -> ExperimentLock:
     pool, few-shot exemplars, their rendered metadata, and the derived core,
     stability, and context-ablation subsets become verifiable hashes, but the
     lock stays ``template`` because exact model tags, digests, quantizations,
-    contexts, and the final runtime are only observable during Azure preflight.
+    contexts, and the final runtime are only observable during online preflight.
     """
 
     lock_path = Path(path)

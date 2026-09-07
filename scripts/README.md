@@ -7,7 +7,6 @@ logic.
 |---|---|
 | `dataset/` | Build, validate, and consolidate private dataset artifacts |
 | `runpod/` | Controlled remote execution, transfer, verification, and cleanup |
-| `azure/` | Legacy Azure preflight |
 | `export_schemas.py` | Generate/check public JSON Schemas |
 | `experiment_lock.py` | Resolve and verify the frozen methodology lock |
 | `token_census.py` | Build the private token eligibility census |

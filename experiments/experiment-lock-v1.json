@@ -224,7 +224,7 @@
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "e765897b51976ca8f00a35b8a616d2938378aa5b2cf57f08cde7166e9ee76afb",
+      "sha256": "1fdb0dbc3275aa4dbcd9a0700f70073f8faf37c74f8c079e37ebbfd3bd2a9360",
       "purpose": "freeze creation and mismatch checks"
     },
     {
