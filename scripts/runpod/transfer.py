@@ -35,7 +35,6 @@ STOP_GUARD_FILES = (
     Path(__file__).with_name("stop_supervisor.sh"),
 )
 EXCLUDED_TRACKED_PREFIXES = (
-    "archive/",
     "data/dataset/internal/archive/",
     "experiments/results/",
 )

@@ -219,8 +219,8 @@ PINNED_HOSTS="$HOME/.runpod/ssh/known_hosts/$RUNPOD_POD_ID/known_hosts"
 test -s "$PINNED_HOSTS"
 ```
 
-The transfer stages only tracked current files, excluding `archive/`,
-`data/dataset/internal/archive/`, and prior `experiments/results/`, then adds
+The transfer stages only tracked current files, excluding
+`data/dataset/internal/archive/` and prior `experiments/results/`, then adds
 exactly the four locked ignored inputs:
 
 ```text

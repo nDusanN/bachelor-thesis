@@ -25,7 +25,6 @@ private boundaries:
 | `thesis/` | Serbian-Latin thesis source and public aggregate generated artifacts |
 | `docs/` | Methodology, operations, defense, template, and sharing guidance |
 | `notebooks/` | Non-authoritative exploratory analysis |
-| `archive/` | Retained obsolete/private legacy material, ignored by default |
 
 Each top-level directory has a README describing its contents and sharing
 status. See [`docs/mentor-sharing.md`](docs/mentor-sharing.md) before creating a

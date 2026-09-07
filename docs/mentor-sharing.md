@@ -57,7 +57,6 @@ apps/vscode-extension/node_modules/
 apps/vscode-extension/out/
 apps/vscode-extension/.vscode-test/
 *.vsix
-archive/legacy/
 ```
 
 These paths may contain student source, model outputs, reviewer identities,

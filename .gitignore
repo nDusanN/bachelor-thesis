@@ -24,8 +24,6 @@ data/dataset/reference/**/*.jsonl
 data/dataset/reference/**/*.json
 data/dataset/summaries/**/*.json
 data/dataset/token_census/*.json
-archive/legacy/*
-!archive/legacy/.gitkeep
 
 # Annotation artifacts may contain model outputs and reviewer identities.
 data/dataset/annotations/*.jsonl

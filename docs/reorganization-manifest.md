@@ -14,8 +14,6 @@ No source, data, thesis, or generated publication artifact was deleted.
 ├── .env.example                     non-secret environment template
 ├── apps/
 │   └── vscode-extension/             complete imported and adapted demo
-├── archive/
-│   └── legacy/                       ignored retention boundary
 ├── data/
 │   └── dataset/
 │       ├── raw/                      private 200-sample benchmark
@@ -99,7 +97,6 @@ All code, tests, configs, and thesis references were updated to these paths.
 
 ```text
 apps/README.md
-archive/README.md
 data/README.md
 docs/README.md
 docs/mentor-sharing.md
