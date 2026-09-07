@@ -26,7 +26,7 @@ pitanje „odakle vam ovo” može odgovoriti bez traženja.
 | 12 | `efron1993` | monografija | Butstrep procena intervala poverenja. | 5.10, 8.5 | P |
 | 13 | `wilcoxon1945` | časopis, recenzirano | Upareni neparametarski test rangova sa znakom. | 5.10, 8.5 | P |
 | 14 | `holm1979` | časopis, recenzirano | Silazna korekcija za višestruko testiranje uz kontrolu porodične greške. | 5.10, 8.5 | P |
-| 15 | `vscode_api` | zvanična dokumentacija | Programski interfejs za proširenja uređivača, na koji se oslanja spoljni prototip u koji se ugrađuje integracioni adapter. | 6.6 | D |
+| 15 | `vscode_api` | zvanična dokumentacija | Programski interfejs na koji se oslanja uvezeni i prilagođeni VS Code klijent. | 6.6 | D |
 
 ## C.2 Tvrdnje koje **nemaju** literaturni izvor
 
@@ -41,7 +41,7 @@ metodologije. Navode se odvojeno da se ne bi pogrešno pripisale literaturi.
 | Tri zamrznute clarifikacije v1.1.0 | `docs/methodology/calibration-freeze-v1.1.md` |
 | Taksonomija i definicije težine | `docs/methodology/reference-annotation.md`, `src/reviewer/schemas/common.py` |
 | Pragovi sekundarnih nalaza (6 linija, složenost 10, dužina 60) | `docs/methodology/reference-annotation.md` |
-| Status ljudskog porekla u scoring referenci (`human_audit = null` u 200/200) | `data/dataset/adjudicated/reference-v1.jsonl`, agregatna provera metapodataka |
+| Status ljudskog porekla u scoring referenci (`human_audit = null` u 200/200) | `data/dataset/reference/benchmark/reference-v1.jsonl`, agregatna provera metapodataka |
 | Pravila uparivanja i izdvajanja dvosmislenih parova | `docs/methodology/evaluation.md`, `src/reviewer/evaluation/metrics.py` |
 | Primarne i operativne metrike | `docs/methodology/evaluation.md` |
 | Statistički plan (butstrep 10 000, Holm, veličina efekta) | `docs/methodology/evaluation.md`, `src/reviewer/evaluation/statistics.py` |

@@ -147,7 +147,9 @@ class ExperimentConfig(StrictModel):
     research_question: ResearchQuestion
     description: str = ""
     samples_path: str = "data/dataset/raw/samples.jsonl"
-    references_path: str | None = "data/dataset/adjudicated/reference-v1.jsonl"
+    references_path: str | None = (
+        "data/dataset/reference/benchmark/reference-v1.jsonl"
+    )
     score_predictions: bool = True
     expected_sample_count: int = Field(default=200, ge=1)
     sample_selection: SampleSelection = "all"

@@ -32,7 +32,7 @@ Manifest sadrži SHA-256 svake PNG, CSV i Markdown datoteke.
 | terminal sa novom inferencijom nad javnim primerom | posle kanonske akvizicije nije pokretana dodatna inferencija samo radi slike |
 | dnevnik pokretača eksperimenta | privatni dnevnik sadrži interne identifikatore uzoraka |
 | tri modela nad sintetičkim primerom | taj primer nije u kanonskom rasporedu; izlazi se ne izmišljaju |
-| VS Code panel | adapter nije ugrađen u spoljni prototip u ovoj verziji |
+| VS Code panel | integracija postoji, ali snimak nije pravljen bez ručno izvedene demo sesije |
 
 Ova odluka je stroža, ali istinitija od makete ili rekonstruisanog „snimka” koji
 bi mogao da se protumači kao stvarno izvršavanje.

@@ -1,8 +1,8 @@
 # Odluke i podsetnik za odbranu
 
-Dokument opisuje samo odluke važne za tezu i minimalnu integraciju sa postojećim
-VS Code prototipom. Kod u ovom repozitorijumu je tanak adapter, ne nova
-ekstenzija.
+Dokument opisuje odluke važne za tezu i integraciju sa uvezenim VS Code
+prototipom. Kod u ovom repozitorijumu sadrži kompletno proširenje i zaseban,
+testabilan adapter ugovora.
 
 ## 1. VS Code ostaje samo proizvodni/demo sloj
 
@@ -27,8 +27,8 @@ merni instrument. Naučna evaluacija ostaje u kontrolisanom Python toku.“
 **Alternative:** cloud API, model upakovan u ekstenziju ili korisnički upravljan
 lokalni Ollama.
 
-**Izbor:** postojeći prototip šalje eksplicitno izabrani kod lokalnom Ollama
-servisu; nema automatskog preuzimanja modela.
+**Izbor:** uvezeni i prilagođeni prototip šalje eksplicitno izabrani kod
+lokalnom Ollama servisu; nema automatskog preuzimanja modela.
 
 **Razlog:** studentski kod ostaje na uređaju u podrazumevanoj konfiguraciji, bez
 cloud naloga i spoljne telemetrije.

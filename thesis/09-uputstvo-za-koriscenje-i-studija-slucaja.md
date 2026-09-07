@@ -1,8 +1,8 @@
 # 9. Korišćenje sistema i studija slučaja
 
 Ovo poglavlje pokazuje sistem iz ugla korisnika. Svi prikazani primeri koriste
-**javne, sintetičke** programe iz `data/samples/`; nijedan studentski program se
-ne prikazuje (poglavlje 4.10).
+**javne, sintetičke** programe iz `examples/python-samples/`; nijedan studentski
+program se ne prikazuje (poglavlje 4.10).
 
 ## 9.1 Preduslovi
 
@@ -41,7 +41,7 @@ menja latenciju i propusnost, pa mora biti zabeležen uz rezultate (tabela 7.1).
 Osnovni scenario je pregled jednog Python fajla:
 
 ```bash
-python cli.py review data/samples/binary_search_buggy.py \
+python cli.py review examples/python-samples/binary_search_buggy.py \
   --model qwen2.5-coder:7b \
   --preprocess raw \
   --prompt zero_shot
@@ -89,8 +89,8 @@ statusi iz poglavlja 7, a ne snimak privatnog dnevnika.
 
 ## 9.5 Studija slučaja: pretraga polovljenjem sa dva defekta
 
-Za demonstraciju se koristi javni program `data/samples/binary_search_buggy.py`,
-napisan namenski za ovaj rad:
+Za demonstraciju se koristi javni program
+`examples/python-samples/binary_search_buggy.py`, napisan namenski za ovaj rad:
 
 ```python
  1  def binary_search(arr, target):
@@ -108,7 +108,7 @@ napisan namenski za ovaj rad:
 ```
 
 Program sadrži dva nezavisna defekta, oba zabeležena u zamrznutoj referenci
-`data/reference_annotations/binary_search_buggy.json`:
+`examples/reference-annotations/binary_search_buggy.json`:
 
 | ID | Kategorija / podtip | Težina | Linija | Opis |
 |---|---|---|---:|---|
@@ -140,11 +140,10 @@ ostaje isključivo u poglavlju 7.
 
 ## 9.6 Prikaz u razvojnom okruženju
 
-Radni prototip proširenja postoji izvan ovog repozitorijuma
-(`nDusanN/ai-code-review-extension`). Ovaj repozitorijum sadrži integracioni
-adapter u `apps/vscode-extension/`, koji taj prototip usklađuje sa javnim
-ugovorima rada; korak-po-korak uputstvo za ugrađivanje je u
-`apps/vscode-extension/README.md`.
+Radni prototip iz `nDusanN/ai-code-review-extension` uvezen je u
+`apps/vscode-extension/` na tačno zabeleženom commit-u i integrisan sa javnim
+ugovorima rada. Poreklo i promene su u `IMPORTED_FROM_UPSTREAM.md`, a uputstvo
+za pokretanje u `apps/vscode-extension/README.md`.
 
 Tok rada korisnika:
 
@@ -170,10 +169,10 @@ lokalnim modelima:
 Prikaz delimično validiranog izlaza se izričito zabranjuje: korisnik bi dobio
 dijagnostike koje ne odgovaraju nijednom ugovoru.
 
-Adapter nije ugrađen u spoljni prototip u okviru ove verzije rada, pa se ne
-prikazuje snimak ekrana koji bi sugerisao suprotno. Implementirani i testirani
-doprinos je granica ugovora i transformacija podataka; registracija komande i
-vizuelni panel ostaju u spoljašnjem projektu i navedeni su kao budući rad.
+Adapter je ugrađen u aktivnu komandu uvezenog prototipa. Registracija komande,
+otkazivanje zahteva, dijagnostike i bezbedan vizuelni panel sada su deo ovog
+repozitorijuma. Snimak se i dalje ne predstavlja kao rezultat dok se demo
+ručno ne pokrene u Extension Development Host-u.
 
 ## 9.7 Scenario demonstracije za odbranu
 
@@ -196,6 +195,6 @@ izmerene latencije.
 ## 9.8 Lista slika u poglavlju
 
 U poglavlju nisu dodati snimci ekrana koji bi zahtevali novu inferenciju,
-otkrivali privatne identifikatore iz dnevnika ili predstavljali neugrađen
-spoljni prototip kao završen. Umesto toga, javni sintetički primer daje potpuni
-tok podataka, a poglavlje 7 sadrži sedam reproduktivno generisanih grafikona.
+otkrivali privatne identifikatore iz dnevnika ili predstavljali nepokrenut demo
+kao izvršen. Umesto toga, javni sintetički primer daje potpuni tok podataka, a
+poglavlje 7 sadrži sedam reproduktivno generisanih grafikona.

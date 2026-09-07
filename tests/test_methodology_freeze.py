@@ -26,7 +26,12 @@ def test_post_pilot_versions_are_frozen_without_structural_schema_bump():
 def test_current_reference_prompts_contain_all_post_pilot_guardrails():
     for name in ("teacher", "critic", "adjudicator"):
         prompt = (
-            ROOT / "prompts" / "reference" / f"{name}_v1_1.txt"
+            ROOT
+            / "data"
+            / "dataset"
+            / "prompts"
+            / "frozen-v1.1"
+            / f"{name}_v1_1.txt"
         ).read_text(encoding="utf-8")
         assert "v1.1.0" in prompt
         assert "internal" in prompt
@@ -45,13 +50,18 @@ def test_historical_pilot_prompts_remain_for_provenance():
     }
     for filename, version in expected.items():
         content = (
-            ROOT / "prompts" / "reference" / filename
+            ROOT
+            / "data"
+            / "dataset"
+            / "prompts"
+            / "pilot-v1.0"
+            / filename
         ).read_text(encoding="utf-8")
         assert content.startswith(f"PROMPT VERSION: {version}")
 
 
 def test_committed_reference_examples_use_current_guideline_and_prompts():
-    for path in (ROOT / "data" / "reference_annotations").glob("*.json"):
+    for path in (ROOT / "examples" / "reference-annotations").glob("*.json"):
         reference = json.loads(path.read_text(encoding="utf-8"))
         assert reference["guideline_version"] == ANNOTATION_GUIDELINE_VERSION
         assert (

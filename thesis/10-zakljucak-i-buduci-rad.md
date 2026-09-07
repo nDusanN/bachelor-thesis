@@ -34,9 +34,9 @@ Izgrađeno je i zamrznuto:
    efekta (poglavlje 5.10).
 6. **Ugovor i adapteri proizvoda**, koji iz validiranog predviđanja izvode
    dijagnostike i verdikt, potpuno odvojeno od naučnog toka, i integracioni sloj
-   u `apps/vscode-extension/` koji postojeći spoljni prototip proširenja
-   usklađuje sa istim ugovorima. Ovaj repozitorijum namerno **ne sadrži** drugi,
-   duplirani klijent uređivača (poglavlje 6.6).
+   u `apps/vscode-extension/`: kompletan prethodni prototip je uvezen sa
+   zabeleženim poreklom i usklađen sa istim ugovorima, bez mešanja sa naučnim
+   tokom (poglavlje 6.6).
 7. **Potpuna kanonska akvizicija** na jednoj RTX 4090 platformi: svih 1.525
    planiranih zadataka u primarnoj matrici, stabilnosti i ablaciji ima trajan
    zapis. Modelski otkazi su sačuvani i nijedan nije ponovljen radi ulepšavanja

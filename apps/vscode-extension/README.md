@@ -1,23 +1,34 @@
-# VS Code demo integration adapter
+# AI Code Review VS Code extension
 
-This directory is a small integration patch for the existing working prototype:
-[`nDusanN/ai-code-review-extension`](https://github.com/nDusanN/ai-code-review-extension).
-It is deliberately **not** a second VS Code extension or a publishable VSIX.
+This is the complete, runnable VS Code defense demo. It combines the extension
+imported from
+[`nDusanN/ai-code-review-extension`](https://github.com/nDusanN/ai-code-review-extension)
+at commit `da08ef85591e696b067534618e09ecef9cb4ba46` with the thesis
+adapter, generated prediction schema, strict validation, diagnostics, and safe
+summary rendering.
 
-The adapter keeps only the thesis-relevant changes needed to align that
-prototype with the current public contracts:
+The extension is a product/demo boundary. It does not import the Python
+research package at runtime, open private datasets or annotations, write
+experiment results, or participate in scoring.
 
-- build a versioned `/api/chat` request with the generated
-  `review-prediction-v1` JSON Schema;
-- strictly parse `issues` and separate non-scored `quality_findings`;
-- derive the verdict and diagnostic DTOs deterministically;
-- block accidental non-loopback endpoints and escape every model string placed
-  in summary HTML.
+## Prerequisites
 
-No external prototype files, private datasets, annotations, frozen prompts, or
-evaluation code are copied here.
+- Node.js 20.19 or newer (or 22.13 or newer)
+- npm
+- VS Code 1.120 or newer
+- Ollama running locally
+- an already-installed model, by default `qwen2.5-coder:7b`
 
-## Validate the adapter
+The extension never downloads a model. Install one explicitly if needed:
+
+```bash
+ollama pull qwen2.5-coder:7b
+ollama serve
+```
+
+## Install, build, and test
+
+From the repository root:
 
 ```bash
 cd apps/vscode-extension
@@ -25,169 +36,70 @@ npm ci
 npm run check
 ```
 
-The small test suite covers only risky boundaries: malformed/schema-invalid
-model output, out-of-scope lines, derived verdict/severity, Ollama envelope and
-endpoint checks, and HTML injection.
+`npm run check` verifies that the vendored JSON Schema is byte-identical to the
+canonical research schema, compiles the extension to `out/`, lints TypeScript,
+and runs the adapter unit tests.
 
-## How to integrate it into the prototype
+The upstream VS Code Electron test harness is retained. Run it separately when
+a graphical test host is available:
 
-Use `src/reviewAdapter.ts` as the replacement boundary around the prototype's
-existing command. The prototype remains responsible for VS Code command
-registration, progress/cancellation, settings, HTTP transport, diagnostics, and
-panel lifecycle.
-
-### 1. Build the local Ollama request
-
-Replace the free-form `/api/generate` payload with:
-
-```ts
-const scope = {
-  startLine: editor.selection.start.line + 1,
-  endLine: editor.selection.end.line + 1,
-};
-
-const request = buildOllamaChatRequest({
-  endpoint: "http://127.0.0.1:11434",
-  model: "qwen2.5-coder:7b",
-  code: editor.document.getText(editor.selection),
-  fileName: path.basename(editor.document.fileName),
-  scope,
-  temperature: 0,
-});
+```bash
+npm run test:vscode
 ```
 
-Selections ending at column zero should exclude that final empty line before
-calculating `endLine`. The adapter rejects a mismatch instead of guessing.
+## Run the extension
 
-Send the returned request using the prototype's Axios dependency:
+1. Open `apps/vscode-extension/` as the workspace in VS Code.
+2. Press **F5** or select **Run Extension**.
+3. In the Extension Development Host, open a Python file.
+4. Select a complete function.
+5. Run **AI Code Review** from the Command Palette.
 
-```ts
-const response = await axios.post(request.url, request.body, {
-  timeout: 120_000,
-  signal: cancellationController.signal,
-  maxRedirects: 0,
-});
-```
+The command sends only the selected source to Ollama, validates the response
+against `review-prediction-v1`, publishes primary issues to the Problems panel,
+and displays primary and non-scored quality findings in a script-free webview.
+Invalid JSON, schema violations, line ranges outside the selection, redirects,
+oversized responses, and non-local endpoints without explicit opt-in fail
+closed.
 
-The existing command should expose a cancellable VS Code progress notification.
-Do not log the selected code, prompt, raw response, or server-provided error
-text.
+## Configuration
 
-### 2. Validate before displaying anything
+These settings are machine-scoped so a checked-out workspace cannot silently
+redirect source code:
 
-```ts
-const raw = extractOllamaChatContent(
-  response.data as unknown,
-  "qwen2.5-coder:7b",
-);
-const result = parseReviewResult(raw, scope);
-const view = deriveReviewView(result);
-```
+| Setting | Default | Purpose |
+|---|---|---|
+| `aiCodeReview.endpoint` | `http://127.0.0.1:11434` | Ollama base URL |
+| `aiCodeReview.model` | `qwen2.5-coder:7b` | Exact installed model tag |
+| `aiCodeReview.allowNonLocalEndpoint` | `false` | Permit a remote endpoint with confirmation on every request |
 
-Do not preserve the prototype's Markdown-fence cleanup or `N/A` fallbacks.
-Invalid output must produce an actionable error and no success-shaped result.
+The defensible demo configuration is the loopback default. Enabling a remote
+endpoint changes the privacy boundary and is not equivalent to local inference.
 
-The imported schema comes directly from
-`schemas/review-prediction-v1.schema.json`, which is generated from the
-authoritative Python Pydantic model. There is no Python runtime dependency:
+## Directory map
+
+| Path | Role |
+|---|---|
+| `src/extension.ts` | VS Code activation, selection handling, cancellation, transport, diagnostics, and webview lifecycle |
+| `src/reviewAdapter.ts` | Versioned request, schema and semantic validation, derived view model, endpoint guard, and HTML escaping |
+| `src/schemas/` | Vendored runtime schema checked against the root canonical schema |
+| `src/test/` | Adapter unit tests and the retained upstream Extension Host smoke test |
+| `.vscode/`, `.vscode-test.mjs` | F5 and upstream Electron test configuration |
+| `scripts/check-schema.mjs` | Contract-drift guard |
+| `docs/odluke-i-odbrana.md` | Product decisions and defense notes |
+| `docs/upstream/` | Exact key upstream source/manifests retained for provenance |
+| `IMPORTED_FROM_UPSTREAM.md` | Import manifest, attribution, adaptations, and licensing caveat |
+
+## Contract boundary
+
+The authoritative schema is generated from the Python Pydantic model:
 
 ```bash
 python scripts/export_schemas.py --check
+cd apps/vscode-extension && npm run schema:check
 ```
 
-### 3. Publish only primary issues as diagnostics
-
-Each `view.diagnostics` entry already has zero-based inclusive lines and a
-mapped severity:
-
-```ts
-const range = new vscode.Range(
-  item.startLine,
-  0,
-  item.endLine,
-  editor.document.lineAt(item.endLine).text.length,
-);
-const diagnostic = new vscode.Diagnostic(
-  range,
-  `${item.message}\n\nSuggested remediation: ${item.suggestion}`,
-  severityToVSCode(item.severity),
-);
-diagnostic.code = item.code;
-```
-
-Keep `view.qualityFindings` in the summary only. They are deliberately
-non-scored and must not be presented as primary Problems entries. The adapter's
-verdict is derived solely from `result.issues.length`.
-
-### 4. Render the summary safely
-
-Create the existing webview with scripts disabled and use a random nonce:
-
-```ts
-const panel = vscode.window.createWebviewPanel(
-  "codeReview",
-  "AI Code Review",
-  vscode.ViewColumn.One,
-  { enableScripts: false, localResourceRoots: [] },
-);
-panel.webview.html = renderSafeSummary(
-  result,
-  randomBytes(18).toString("base64"),
-);
-```
-
-`renderSafeSummary` escapes all model-controlled fields and emits a restrictive
-CSP. It does not claim that an empty issue list proves correctness.
-
-## Endpoint and privacy integration checklist
-
-The adapter permits loopback (`localhost`, `.localhost`, `127.0.0.0/8`, `::1`)
-by default. If the prototype exposes endpoint/model settings:
-
-1. Declare endpoint, model, and non-local opt-in as VS Code `machine`-scoped
-   settings so a repository cannot redirect source through workspace settings.
-2. Keep `allowNonLocalEndpoint` false by default.
-3. If non-local use is enabled, require a modal confirmation for every
-   source-bearing request and state that local-only privacy no longer applies.
-4. Keep Axios redirects disabled, add a timeout and cancellation signal, and
-   never pull models automatically.
-
-For the thesis demo, the defensible default is the fixed loopback endpoint and
-an already-installed local model.
-
-## Research boundary
-
-The prototype calls local Ollama directly for an interactive demonstration. It
-does **not** call the experiment runner, load private references, write
-predictions, or participate in scoring. It reuses only the public schema
-artifact produced by the research backend.
-
-The Python backend remains authoritative for prompts, controlled experiments,
-provenance, references, and metrics. If a backend service API is added later,
-the same adapter can validate its compact response, but that service is outside
-this demo.
-
-## Minimal manual demo
-
-1. Run `ollama serve` and ensure the configured model is installed.
-2. Start the existing prototype in an Extension Development Host.
-3. Select a complete Python function and run **AI Code Review**.
-4. Show primary diagnostics on original lines, the separately labelled quality
-   section, the derived verdict, and the absence of unescaped HTML.
-5. Stop Ollama or return malformed JSON once to show fail-closed behavior.
-
-Do not promise a particular model finding; results depend on the installed
-model and selected code.
-
-## Deliberately omitted
-
-- a new extension manifest, VSIX, marketplace metadata, icon, screenshots, or
-  independent command shell;
-- duplicate VS Code lifecycle/status/output infrastructure already present in
-  the prototype;
-- automatic fixes, repository-wide review, model downloads, telemetry, result
-  persistence, or research-data integration;
-- changes to the external prototype repository itself.
-
-The architecture rationale and oral-defense cheat sheet are in
-`docs/odluke-i-odbrana.md`.
+`quality_findings` remain visibly separate and never become primary
+diagnostics. The verdict is derived from the validated primary issue list; an
+empty list means only that the model reported no primary issue, not that the
+selected program is proven correct.

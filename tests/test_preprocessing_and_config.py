@@ -127,8 +127,8 @@ def test_primary_context_exclusions_are_condition_specific():
         )
     )
     sample = load_samples(
-        ROOT / "data/samples",
-        ROOT / "data/reference_annotations",
+        ROOT / "examples/python-samples",
+        ROOT / "examples/reference-annotations",
     )[0]
     valid = prepare_review(
         sample.code,
@@ -160,8 +160,8 @@ def test_primary_schedule_acquires_each_unique_condition_once_per_sample():
         )
     )
     samples = load_samples(
-        ROOT / "data/samples",
-        ROOT / "data/reference_annotations",
+        ROOT / "examples/python-samples",
+        ROOT / "examples/reference-annotations",
     )[:2]
     prepared = {
         sample.sample_id: prepare_review(
@@ -232,8 +232,10 @@ def test_experiment_persists_metrics_and_private_prediction_records(
     )
     config.update(
         {
-            "samples_path": str(ROOT / "data" / "samples"),
-            "references_path": str(ROOT / "data" / "reference_annotations"),
+            "samples_path": str(ROOT / "examples" / "python-samples"),
+            "references_path": str(
+                ROOT / "examples" / "reference-annotations"
+            ),
             "output_dir": str(tmp_path / "run"),
             "model_slots": {
                 "model_1": "fake-one:latest",

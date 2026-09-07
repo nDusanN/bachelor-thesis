@@ -5,7 +5,7 @@ description: >
   Three repetitions on a deterministic 20-sample subset for structured-output
   repeatability and latency stability; not part of the primary factorial cells.
 samples_path: data/dataset/raw/samples.jsonl
-references_path: data/dataset/adjudicated/reference-v1.jsonl
+references_path: data/dataset/reference/benchmark/reference-v1.jsonl
 expected_sample_count: 200
 sample_selection: seeded
 sample_limit: 20

@@ -36,7 +36,7 @@ STOP_GUARD_FILES = (
 )
 EXCLUDED_TRACKED_PREFIXES = (
     "archive/",
-    "data/dataset/human_audit/",
+    "data/dataset/internal/archive/",
     "experiments/results/",
 )
 HOST_KEY_TYPES = frozenset(

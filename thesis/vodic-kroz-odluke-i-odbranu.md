@@ -617,28 +617,26 @@ validiran** model prikaza i ne sadrži nikakvu logiku pregleda. Verdikt je
 konzistentan sa njom i ne postoji u podacima nad kojima se meri. Referenca nikada
 ne ulazi u proizvodnu granu.
 
-Sam klijent nije pisan iznova. Radni prototip proširenja postoji izvan ovog
-repozitorijuma (`nDusanN/ai-code-review-extension`), a ovde se čuva samo
-minimalan integracioni adapter (`apps/vscode-extension/`) koji taj prototip
-usklađuje sa javnim ugovorima. Adapter je neutralan u odnosu na radni okvir: ne
-uvozi interfejs uređivača, pa se proverava običnim testovima
-(`npm run check`), i koristi istu generisanu šemu predviđanja, pa ugovor ne može
-tiho da se razidje između dva jezika.
+Klijent nije pisan iznova. Prethodni prototip
+`nDusanN/ai-code-review-extension` uvezen je u `apps/vscode-extension/` na
+tačno zabeleženom commit-u, a adapter je ugrađen u njegovu aktivnu komandu.
+Adapter ostaje neutralan u odnosu na radni okvir, proverava se običnim testovima
+(`npm run check`) i koristi proverenu kopiju iste generisane šeme predviđanja,
+pa ugovor ne može tiho da se razidje između dva jezika.
 
 **Kompromisi i pretnje.** Više ugovora znači više koda i potrebu da se šeme drže
 usklađene; zato se JSON Schema artefakti generišu iz modela i provera aktuelnosti
-obara build. Granica prema prototipu znači i da deo demonstracije zavisi od
-spoljnog repozitorijuma; ugrađivanje adaptera u prototip i snimci prikaza su
-preostali koraci.
+obara build. Izvorni repozitorijum nema eksplicitnu licencu, pa se proširenje ne
+objavljuje kao VSIX dok se pravo redistribucije ne razjasni. Ručno pokretanje i
+snimak prikaza ostaju demonstracioni koraci.
 
 **Odgovor od 30 sekundi.**
 > Klijent u uređivaču ne sadrži nikakvu logiku pregleda — dobija već validiran
 > rezultat. Zbog toga se ceo pozadinski sloj testira bez uređivača, a promena
 > modela ne dira klijent. Verdikt ne dolazi od modela nego se izvodi iz liste
 > defekata, pa ne može da joj protivreči i ne postoji u podacima nad kojima
-> merim. Sam prototip proširenja postoji kao zaseban projekat; u ovom
-> repozitorijumu držim samo minimalan integracioni adapter, jer druga kopija
-> klijenta ne bi bila doprinos nego dupli posao.
+> merim. Prethodni prototip je uvezen sa tačnim poreklom i adapter je ugrađen u
+> njegovu aktivnu komandu, dok naučni tok ostaje odvojen.
 
 **Verovatna potpitanja.**
 
@@ -647,8 +645,8 @@ preostali koraci.
 - *Zašto tri odvojene šeme?* Zato što su tri različita zadatka: od malog modela
   ne mogu tražiti bogat zapis sa verifikacijom, a od reference ne mogu tražiti
   kompaktnost.
-- *Zašto proširenje nije u ovom repozitorijumu?* Zato što već postoji kao radni
-  prototip u zasebnom projektu. Ovde je samo integraciona granica, koja se može
+- *Zašto je prethodni prototip uvezen?* Da bi demo bio potpun i ponovljiv iz
+  jednog repozitorijuma. Poreklo je vezano za tačan commit, a integraciona granica se može
   testirati nezavisno; duplirati klijent značilo bi održavati dve verzije.
 - *Kako znate da se ugovor ne razilazi između Pythona i TypeScripta?* Adapter
   uvozi istu generisanu JSON šemu, a `python scripts/export_schemas.py --check`
@@ -685,7 +683,7 @@ Bolje je ova ograničenja izgovoriti sam nego ih braniti pod pritiskom.
 | 2 | „Kako znate da nema curenja?” | Pokazati da je disjunktnost mašinska provera na tri mesta, a ne obećanje, i da postupak pada zatvoreno. |
 | 3 | „Zašto se rezultati ne mogu proveriti?” | Sam reći da skup podataka nije javan i da se ne redistribuira, i odmah navesti šta jeste javno: kod, šeme, upiti, konfiguracije, protokol, agregatni brojevi. |
 | 4 | „Ovo je samo poziv API-ja.” | Naglasiti da je težina rada u postupku merenja: uparivanje koje odbija da pogađa, zamrznut plan koji pada, kontrola curenja, statistika sa korekcijom. |
-| 5 | „Proširenje nije u repozitorijumu.” | Reći to prvi, uz jasno razgraničenje: radni prototip postoji kao zaseban projekat, ovde je minimalan integracioni adapter sa sopstvenim testovima, a duplirani klijent bi bio dupli posao, ne doprinos. |
+| 5 | „Da li je proširenje zaista deo rada?” | Pokazati uvezeni commit, `IMPORTED_FROM_UPSTREAM.md`, aktivnu komandu, adapter i testove; zatim naglasiti da demo nije merni instrument. |
 | 6 | „Zašto tako mali modeli?” | Objasniti da je lokalno izvršavanje polazno ograničenje, a ne propust, i da iz njega sledi veličina. |
 | 7 | „Rezultati su slabi.” | Nijedna od devet planiranih razlika nije značajna posle Holmove korekcije. To je nalaz o granicama ovih malih lokalnih modela, a ne razlog da se postupak naknadno ulepša. |
 | 8 | „Da li ste menjali metodologiju posle rezultata?” | Pokazati da su verzije zamrznute i zabeležene i da konfiguracija odbija plan koji im ne odgovara. |

@@ -88,7 +88,7 @@ Place the separately finalized artifacts at:
 
 ```text
 data/dataset/raw/samples.jsonl
-data/dataset/adjudicated/reference-v1.jsonl
+data/dataset/reference/benchmark/reference-v1.jsonl
 data/dataset/calibration/samples.jsonl
 data/dataset/calibration/few_shot_examples.jsonl
 data/dataset/token_census/token-census-v1.json  # generated pre-freeze

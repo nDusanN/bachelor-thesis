@@ -72,7 +72,8 @@ zabeleženu odluku.
 | Pokretač eksperimenta | `src/reviewer/experiment.py` | petlja varijanta × uzorak × ponavljanje, upis CSV i JSONL | ne interpretira rezultate |
 | Konsolidacija anotacija | `src/reviewer/annotation/consolidation.py` | spajanje faza anotacije u zamrznutu referencu | ne prihvata sporan slučaj bez arbitraže |
 | Adapter prikaza | `src/reviewer/schemas/product.py` | izvođenje dijagnostika i verdikta | ne dodiruje referencu i ne utiče na metrike |
-| Integracioni adapter | `apps/vscode-extension/src/reviewAdapter.ts` | granica prema spoljnom prototipu uređivača | ne uvozi interfejs uređivača i ne registruje komande |
+| VS Code klijent | `apps/vscode-extension/src/extension.ts` | komanda, transport, dijagnostike i panel | ne učitava privatne podatke i ne učestvuje u merenju |
+| Integracioni adapter | `apps/vscode-extension/src/reviewAdapter.ts` | validacija ugovora i izvedeni prikaz | ne uvozi interfejs uređivača |
 
 Pomoćne skripte odvojene su od biblioteke: `scripts/dataset/build_raw_dataset.py`
 gradi podele, `scripts/dataset/validate_jsonl.py` ih nezavisno proverava,
@@ -419,7 +420,7 @@ validnost merenja**.
 | `tests/test_runpod_automation.py` | tačan SSH parser, image/runtime manifest, privatni allowlist i dry-run bez provisioning-a |
 | `tests/test_experiment_lock.py` | hash površina metode i zabrana scored run-a sa unresolved lock-om |
 | `tests/test_methodology_freeze.py` | zamrznute verzije uputstva i upita, očuvano poreklo pilota, agregatnost izveštaja o kalibraciji |
-| `apps/vscode-extension/test/reviewAdapter.test.ts` | granice proizvodnog adaptera: neispravan izlaz modela, linije van opsega, izvedeni verdikt i težina, omotač odgovora i provera adrese, umetanje HTML-a |
+| `apps/vscode-extension/src/test/reviewAdapter.test.ts` | granice proizvodnog adaptera: neispravan izlaz modela, linije van opsega, izvedeni verdikt i težina, omotač odgovora i provera adrese, umetanje HTML-a |
 
 Pokretanje:
 
@@ -477,11 +478,10 @@ konzistentan sa listom i da **ne postoji** u podacima nad kojima se meri.
 
 ### Stanje implementacije
 
-Proizvodni deo rada nastaje kao **integracija sa postojećim spoljnim
-prototipom**, a ne kao drugi, paralelni klijent. Radni prototip proširenja
-razvijen je i održava se izvan ovog repozitorijuma, u
-`nDusanN/ai-code-review-extension`. Ovaj repozitorijum sadrži samo minimalan
-integracioni sloj koji taj prototip usklađuje sa javnim ugovorima rada.
+Proizvodni deo rada nastao je uvozom postojećeg prototipa iz
+`nDusanN/ai-code-review-extension` i njegovom integracijom sa javnim ugovorima
+rada. Tačan izvorni commit, potpuna lista uvezenih datoteka i izmene zabeleženi
+su u `apps/vscode-extension/IMPORTED_FROM_UPSTREAM.md`.
 
 Implementirano je i verzionisano:
 
@@ -490,15 +490,16 @@ Implementirano je i verzionisano:
 | ugovor prikaza `vscode-review-view-v1.0.0` | `schemas/vscode-review-view-v1.schema.json` | šema modela prikaza |
 | deterministički adapter (Python) | `src/reviewer/schemas/product.py` | prevođenje predviđanja u model prikaza |
 | test izvedenog verdikta | `tests/test_schema.py::test_product_verdict_and_edge_notes_are_derived` | verdikt i napomene su izvedeni, ne generisani |
+| kompletan VS Code klijent | `apps/vscode-extension/src/extension.ts` | registracija komande, otkazivanje, transport, dijagnostike i panel |
 | integracioni adapter (TypeScript) | `apps/vscode-extension/src/reviewAdapter.ts` | granica prema prototipu: zahtev, stroga validacija, izvedeni prikaz |
-| testovi integracionog adaptera | `apps/vscode-extension/test/reviewAdapter.test.ts` | rizične granice, ne pokrivenost |
-| uputstvo za integraciju | `apps/vscode-extension/README.md` | kako se adapter ugrađuje u prototip |
+| testovi integracionog adaptera | `apps/vscode-extension/src/test/reviewAdapter.test.ts` | rizične granice, ne pokrivenost |
+| uputstvo za pokretanje | `apps/vscode-extension/README.md` | instalacija, build, test i F5 demo |
 | obrazloženje odluka proizvoda | `apps/vscode-extension/docs/odluke-i-odbrana.md` | odluke i podsetnik za odbranu |
 | CLI putanja za pregled jedne datoteke | `cli.py` | demonstracija bez uređivača |
 
 Integracioni adapter je namerno **neutralan u odnosu na radni okvir**: on ne
-uvozi programski interfejs uređivača i ne registruje komande, nego izlaže čiste
-funkcije koje prototip poziva — `buildOllamaChatRequest`,
+uvozi programski interfejs uređivača, nego izlaže čiste funkcije koje uvezeni
+klijent poziva — `buildOllamaChatRequest`,
 `extractOllamaChatContent`, `parseReviewResult`, `deriveReviewView`,
 `validateEndpoint` i `renderSafeSummary`. Zbog toga se ceo sloj proverava
 običnim testovima, bez pokretanja uređivača:
@@ -512,25 +513,18 @@ naučni deo (`schemas/review-prediction-v1.schema.json`), pa ugovor ne može da 
 razidje između dva jezika, a da to ne obori proveru. Pri tome nema zavisnosti od
 Pythona u vreme izvršavanja.
 
-**Šta ovaj repozitorijum izričito ne sadrži:** manifest proširenja, VSIX paket,
-metapodatke za tržište proširenja, registraciju komandi, niti bilo kakvu kopiju
-spoljnog prototipa. Duplikat klijenta ne bi bio doprinos, nego održavanje dve
-verzije istog koda.
-
-Ugrađivanje adaptera u prototip i snimanje prikaza u uređivaču su preostali
-koraci; opisani su korak po korak u `apps/vscode-extension/README.md` i oslanjaju
-se na zvanični programski interfejs za proširenja [15]{vscode_api}.
-
-Ugradnja adaptera u spoljni prototip nije izvedena u ovoj verziji rada. Zbog
-toga se ne tvrdi da su aktivacioni događaji, panel i ponašanje proširenja
-provereni od kraja do kraja; proverena je samo ovde verzionisana granica
-ugovora.
+Repozitorijum sadrži manifest, registraciju komande i izvor kompletnog
+proširenja, ali ne sadrži generisani VSIX ni metapodatke za objavljivanje na
+Marketplace-u. Pokretanje u Extension Development Host-u opisano je korak po
+korak u `apps/vscode-extension/README.md` i oslanja se na zvanični programski
+interfejs za proširenja [15]{vscode_api}. Automatski testovi proveravaju build,
+ugovor i transformacije; ručni F5 demo ostaje uslov za snimak stvarnog panela.
 
 Podela odgovornosti:
 
 | Sloj | Odgovornost | Status |
 |---|---|---|
-| Uređivač (spoljni prototip) | registracija komande, napredak i otkazivanje, podešavanja, prikaz dijagnostika i panela | postoji izvan ovog repozitorijuma |
+| Uređivač (uvezeni prototip) | registracija komande, napredak i otkazivanje, podešavanja, prikaz dijagnostika i panela | implementirano u `apps/vscode-extension/src/extension.ts` |
 | Integracioni adapter | sastavljanje zahteva, stroga validacija, izvedeni prikaz, provera adrese, bezbedan sažetak | implementirano ovde |
 | Adapter prikaza (Python) | prevođenje validiranog predviđanja u model prikaza za naučnu granu | implementirano ovde |
 | Pozadinski sloj | priprema ulaza, upit, poziv modela, validacija | implementirano ovde |
@@ -542,3 +536,8 @@ sloj i adapter mogu testirati bez uređivača, i da promena modela ne zahteva
 izmenu klijenta.
 
 ![Slika 6.1. Komponente sistema i granice privatnih i javnih artefakata.](generated/final-20260831-r2/figures/figure-6-1-system-architecture.png)
+
+Slika 6.1 je sačuvani kanonski publikacioni artefakt i prikazuje granicu u
+trenutku akvizicije rezultata. Kompletan prototip je uvezen i adapter ugrađen
+naknadno, tokom organizovanja repozitorijuma za odbranu; ta promena nije
+prepisala istorijski artefakt niti eksperimentalne rezultate.

@@ -15,12 +15,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def reference_data(name: str) -> dict[str, object]:
-    path = ROOT / "data" / "reference_annotations" / f"{name}.json"
+    path = ROOT / "examples" / "reference-annotations" / f"{name}.json"
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def test_committed_reference_and_prediction_examples_validate():
-    for path in sorted((ROOT / "data" / "reference_annotations").glob("*.json")):
+    for path in sorted(
+        (ROOT / "examples" / "reference-annotations").glob("*.json")
+    ):
         ReferenceAnnotation.model_validate(json.loads(path.read_text(encoding="utf-8")))
     for path in sorted((ROOT / "examples" / "predictions").glob("*.json")):
         ReviewResult.model_validate(json.loads(path.read_text(encoding="utf-8")))

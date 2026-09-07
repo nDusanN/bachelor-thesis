@@ -19,7 +19,8 @@ predstavljeno u tom artefaktu, ne na beleške van njega.
 
 Sadržajno je pripremljen mentor dokument. Za formalnu predaju još se unose
 podaci koje repozitorijum nema: studijski program, kandidat/broj indeksa i
-mentor. Adapter nije ugrađen u spoljni VS Code prototip i tekst to ne prikriva.
+mentor. Kompletan VS Code prototip je uvezen sa zabeleženim poreklom i adapter
+je ugrađen u njegovu aktivnu komandu.
 
 ## Konvencija rezervisanih mesta
 
@@ -174,4 +175,4 @@ python cli.py check-thesis
 - Primere ulaza ili izlaza koji bi omogućili rekonstrukciju privatnog uzorka.
 
 Dozvoljeni su isključivo agregirani brojevi i sintetički, samostalno napisani
-primeri koda iz `data/samples/`.
+primeri koda iz `examples/python-samples/`.

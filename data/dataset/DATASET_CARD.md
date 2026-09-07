@@ -47,9 +47,9 @@ characterize annotations or drafts outside it.
 
 | Private artifact | Content |
 |---|---|
-| `data/dataset/adjudicated/reference-v1.jsonl` | Promoted final 200-sample reference, byte-identical to the validated pre-audit build |
-| `data/dataset/adjudicated/reference-v1-summary.json` | No-code summary: audit status, reference kind, counts, stage provenance, rejected history |
-| `data/dataset/human_audit/audit-status-v1.1.json` | Optional private provenance record; not incorporated into the frozen scoring reference |
+| `data/dataset/reference/benchmark/reference-v1.jsonl` | Promoted final 200-sample reference, byte-identical to the validated pre-audit build |
+| `data/dataset/reference/benchmark/reference-v1-summary.json` | No-code summary: audit status, reference kind, counts, stage provenance, rejected history |
+| `data/dataset/internal/archive/legacy-layout-YYYYMMDD/human_audit/audit-status-v1.1.json` | Optional private provenance record retained from the legacy layout; not incorporated into the frozen scoring reference |
 
 Frozen composition: 200 samples, 133 `core` and 67 `context_stress`; 889
 accepted primary issues and 21 rejected candidates retained in history; 193

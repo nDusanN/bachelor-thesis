@@ -2,8 +2,8 @@ schema_version: experiment-config-v1.5.0
 name: smoke_three_models
 research_question: SMOKE
 description: Public three-sample smoke run for model and latency preflight.
-samples_path: data/samples
-references_path: data/reference_annotations
+samples_path: examples/python-samples
+references_path: examples/reference-annotations
 expected_sample_count: 3
 evaluation_scopes: [core]
 output_dir: experiments/results/smoke_three_models

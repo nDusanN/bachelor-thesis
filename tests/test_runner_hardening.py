@@ -653,8 +653,8 @@ def test_online_preflight_requires_resolved_model_slots():
 
 def test_hardware_selection_is_one_deterministic_sample_per_length_band():
     source_samples = load_samples(
-        ROOT / "data" / "samples",
-        ROOT / "data" / "reference_annotations",
+        ROOT / "examples" / "python-samples",
+        ROOT / "examples" / "reference-annotations",
     )
     bands = [
         (LengthBand.SHORT, 10),
@@ -1119,12 +1119,14 @@ def test_recorded_match_adjudications_finalize_ambiguous_metrics(tmp_path: Path)
     references.mkdir()
     for name in ("binary_search_buggy", "list_dedup_clean"):
         (samples / f"{name}.py").write_text(
-            (ROOT / "data" / "samples" / f"{name}.py").read_text(encoding="utf-8"),
+            (
+                ROOT / "examples" / "python-samples" / f"{name}.py"
+            ).read_text(encoding="utf-8"),
             encoding="utf-8",
         )
         (references / f"{name}.json").write_text(
             (
-                ROOT / "data" / "reference_annotations" / f"{name}.json"
+                ROOT / "examples" / "reference-annotations" / f"{name}.json"
             ).read_text(encoding="utf-8"),
             encoding="utf-8",
         )

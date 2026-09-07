@@ -1,6 +1,6 @@
 import Ajv, { type ErrorObject } from "ajv";
 
-import reviewSchema from "../../../schemas/review-prediction-v1.schema.json";
+import reviewSchema from "./schemas/review-prediction-v1.schema.json";
 
 export const REVIEW_PROMPT_VERSION = "vscode-demo-review-v1.0.0";
 export const REVIEW_SCHEMA = reviewSchema;

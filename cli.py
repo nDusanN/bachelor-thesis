@@ -276,7 +276,7 @@ def prepare_adjudications(
         "--samples",
     ),
     references: Path = typer.Option(
-        Path("data/dataset/adjudicated/reference-v1.jsonl"),
+        Path("data/dataset/reference/benchmark/reference-v1.jsonl"),
         "--references",
     ),
     expected_sha256sums_sha256: str | None = typer.Option(
@@ -321,7 +321,7 @@ def analyze_results(
         "--samples",
     ),
     references: Path = typer.Option(
-        Path("data/dataset/adjudicated/reference-v1.jsonl"),
+        Path("data/dataset/reference/benchmark/reference-v1.jsonl"),
         "--references",
     ),
     expected_sha256sums_sha256: str | None = typer.Option(

@@ -19,6 +19,10 @@ apps/vscode-extension/coverage/
 # scripts/dataset/build_raw_dataset.py; do not publish without permission.
 data/dataset/raw/*.jsonl
 data/dataset/calibration/*.jsonl
+data/dataset/annotation-stages/**/*.jsonl
+data/dataset/reference/**/*.jsonl
+data/dataset/reference/**/*.json
+data/dataset/summaries/**/*.json
 data/dataset/token_census/*.json
 archive/legacy/*
 !archive/legacy/.gitkeep
@@ -28,6 +32,8 @@ data/dataset/annotations/*.jsonl
 data/dataset/annotations/*.json
 data/dataset/adjudicated/*.jsonl
 data/dataset/adjudicated/*.json
+data/dataset/internal/archive/**
+!data/dataset/internal/archive/README.md
 
 # The blind-author-audit package embeds student source code and stays private
 # even though the audit was never performed; it is kept only as evidence of a

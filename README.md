@@ -6,6 +6,33 @@ runner, frozen scientific contracts, public smoke fixtures, experiment matrix,
 and analysis utilities. It does **not** contain restricted student code or
 private annotations.
 
+## Repository map
+
+The repository is organized around explicit scientific, product, public, and
+private boundaries:
+
+| Path | Boundary and purpose |
+|---|---|
+| `src/` | Authoritative Python research backend |
+| `tests/` | Backend contract and reproducibility tests |
+| `scripts/` | Dataset, schema, experiment-lock, and remote-operation tools |
+| `experiments/` | Frozen configurations, analysis plan, lock, and ignored results boundary |
+| `prompts/` | Versioned research prompts and public provenance metadata |
+| `schemas/` | Generated public data contracts |
+| `apps/vscode-extension/` | Complete imported-and-adapted VS Code product/demo |
+| `examples/` | Public synthetic programs, annotations, and prediction examples |
+| `data/` | Private dataset boundary; only documentation/placeholders are tracked |
+| `thesis/` | Serbian-Latin thesis source and public aggregate generated artifacts |
+| `docs/` | Methodology, operations, defense, template, and sharing guidance |
+| `notebooks/` | Non-authoritative exploratory analysis |
+| `archive/` | Retained obsolete/private legacy material, ignored by default |
+
+Each top-level directory has a README describing its contents and sharing
+status. See [`docs/mentor-sharing.md`](docs/mentor-sharing.md) before creating a
+mentor package. The exact final tree and every moved/imported/added path are
+recorded in
+[`docs/reorganization-manifest.md`](docs/reorganization-manifest.md).
+
 ## Frozen research design
 
 | Question | Analysis view | Fixed controls |
@@ -57,21 +84,32 @@ Every real run:
 
 No invalid response is converted into an empty successful prediction.
 
-## VS Code demo adapter
+## VS Code product/demo
 
-The working VS Code prototype is maintained externally at
-[`nDusanN/ai-code-review-extension`](https://github.com/nDusanN/ai-code-review-extension).
-This repository contains only a minimal, framework-neutral adapter and contract
-under [`apps/vscode-extension`](apps/vscode-extension/README.md), not a complete
-duplicate extension client. The adapter aligns the external prototype with the
-generated compact prediction schema, strict parsing, derived
-diagnostics/verdict, endpoint checks, and safe summary escaping.
+[`apps/vscode-extension`](apps/vscode-extension/README.md) now contains the
+complete extension imported from
+[`nDusanN/ai-code-review-extension`](https://github.com/nDusanN/ai-code-review-extension)
+at pinned commit `da08ef85591e696b067534618e09ecef9cb4ba46`, integrated with
+the thesis adapter and compact prediction contract. Provenance, the complete
+upstream manifest, adaptations, and the upstream repository's unresolved
+license status are recorded in
+[`IMPORTED_FROM_UPSTREAM.md`](apps/vscode-extension/IMPORTED_FROM_UPSTREAM.md).
 
-The adapter is a product/demo boundary only. It does not import Python at
+The extension is a product/demo boundary only. It does not import Python at
 runtime, read private datasets or annotations, modify frozen methodology, or
 feed interactive output into research evaluation. Consequential decisions and
 the defense cheat sheet are documented in Serbian Latin in
 [`apps/vscode-extension/docs/odluke-i-odbrana.md`](apps/vscode-extension/docs/odluke-i-odbrana.md).
+
+```bash
+cd apps/vscode-extension
+npm ci
+npm run check
+```
+
+Open that directory in VS Code and press **F5** to launch the Extension
+Development Host. The full demo procedure and Ollama prerequisites are in the
+extension README.
 
 ## Development check
 
@@ -134,7 +172,8 @@ three model slots × tag/digest/quantization/advertised context, plus
 original dataset input is already resolved by
 `python scripts/experiment_lock.py resolve-inputs`.
 
-Offline validation of the public three-sample fixture does not require Ollama:
+Offline validation of the public three-sample fixture in `examples/` does not
+require Ollama:
 
 ```bash
 python cli.py run experiments/configs/smoke.yaml --dry-run
@@ -175,9 +214,10 @@ data/dataset/raw/samples.jsonl
 data/dataset/calibration/samples.jsonl
 data/dataset/calibration/few_shot_examples.jsonl
 data/dataset/token_census/token-census-v1.json
-data/dataset/annotations/*
-data/dataset/adjudicated/*
-data/dataset/human_audit/**
+data/dataset/annotation-stages/**/*.jsonl
+data/dataset/reference/**/*
+data/dataset/summaries/**/*.json
+data/dataset/internal/archive/**
 experiments/results/**
 ```
 
@@ -216,6 +256,6 @@ decision is an explicit placeholder. No experimental result is invented.
 
 `thesis/vodic-kroz-odluke-i-odbranu.md` documents the rationale behind each major
 methodological and product decision and is used to prepare the oral defence; it
-is not part of the submitted text. Section 6.6 of the draft describes the product
-boundary and points at [`apps/vscode-extension`](apps/vscode-extension/README.md)
-as the integration adapter for the external prototype.
+is not part of the submitted text. Section 6.6 of the draft describes the product boundary and points at
+[`apps/vscode-extension`](apps/vscode-extension/README.md) as the complete
+integrated demonstration client.

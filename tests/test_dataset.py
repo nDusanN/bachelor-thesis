@@ -40,8 +40,8 @@ def write_jsonl(path: Path, records: list[dict[str, object]]) -> None:
 
 def test_demo_loader_validates_reference_hashes_and_scopes():
     samples = load_samples(
-        ROOT / "data" / "samples",
-        ROOT / "data" / "reference_annotations",
+        ROOT / "examples" / "python-samples",
+        ROOT / "examples" / "reference-annotations",
     )
     assert [sample.sample_id for sample in samples] == [
         "binary_search_buggy",
@@ -128,5 +128,6 @@ def test_private_calibration_paths_are_ignored():
     gitignore = (ROOT / ".gitignore").read_text()
     assert "data/dataset/raw/*.jsonl" in gitignore
     assert "data/dataset/calibration/*.jsonl" in gitignore
-    assert "data/dataset/annotations/*.jsonl" in gitignore
-    assert "data/dataset/adjudicated/*.jsonl" in gitignore
+    assert "data/dataset/annotation-stages/**/*.jsonl" in gitignore
+    assert "data/dataset/reference/**/*.jsonl" in gitignore
+    assert "data/dataset/summaries/**/*.json" in gitignore

@@ -6,7 +6,7 @@ description: >
   one raw zero-shot baseline, one raw few-shot treatment, and one static-analysis
   zero-shot treatment per model slot.
 samples_path: data/dataset/raw/samples.jsonl
-references_path: data/dataset/adjudicated/reference-v1.jsonl
+references_path: data/dataset/reference/benchmark/reference-v1.jsonl
 score_predictions: true
 expected_sample_count: 200
 evaluation_scopes: [core]

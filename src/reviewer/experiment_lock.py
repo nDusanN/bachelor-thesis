@@ -124,7 +124,11 @@ STATIC_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
 
 PRIVATE_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
     ("benchmark", "data/dataset/raw/samples.jsonl", "exact benchmark split and order"),
-    ("final_reference", "data/dataset/adjudicated/reference-v1.jsonl", "final frozen reference file"),
+    (
+        "final_reference",
+        "data/dataset/reference/benchmark/reference-v1.jsonl",
+        "final frozen reference file",
+    ),
     ("calibration_pool", "data/dataset/calibration/samples.jsonl", "disjoint calibration-only pool"),
     ("few_shot_exemplars", "data/dataset/calibration/few_shot_examples.jsonl", "fixed few-shot exemplars"),
     ("token_census", "data/dataset/token_census/token-census-v1.json", "model-specific prompt counts and eligibility"),
@@ -534,6 +538,12 @@ def verify_experiment_lock(
     *,
     require_frozen: bool,
 ) -> tuple[str, ...]:
+    if require_frozen and (lock.status != "frozen" or lock.unresolved_fields):
+        unresolved = ", ".join(lock.unresolved_fields)
+        raise ValueError(
+            "scored inference requires a frozen experiment lock; unresolved: "
+            f"{unresolved}"
+        )
     for artifact in lock.static_artifacts:
         actual = sha256_path(REPOSITORY_ROOT / artifact.path)
         if actual != artifact.sha256:
@@ -543,17 +553,14 @@ def verify_experiment_lock(
     for artifact in lock.private_artifacts:
         if artifact.sha256.startswith("UNRESOLVED_"):
             continue
-        actual = sha256_path(REPOSITORY_ROOT / artifact.path)
+        artifact_path = REPOSITORY_ROOT / artifact.path
+        if not artifact_path.exists() and not require_frozen:
+            continue
+        actual = sha256_path(artifact_path)
         if actual != artifact.sha256:
             raise ValueError(
                 f"experiment lock mismatch for {artifact.name}: {artifact.path}"
             )
-    if require_frozen and (lock.status != "frozen" or lock.unresolved_fields):
-        unresolved = ", ".join(lock.unresolved_fields)
-        raise ValueError(
-            "scored inference requires a frozen experiment lock; unresolved: "
-            f"{unresolved}"
-        )
     return lock.unresolved_fields
 
 
@@ -588,10 +595,10 @@ def refresh_lock_template(
                 (
                     artifact
                     for artifact in lock.private_artifacts
-                    if artifact.path == artifact_path
+                    if artifact.name == name
                 ),
                 _artifact(name, artifact_path, purpose, unresolved=True),
-            )
+            ).model_copy(update={"path": artifact_path, "purpose": purpose})
             for name, artifact_path, purpose in PRIVATE_ARTIFACTS
         ],
         models=lock.models,
@@ -675,7 +682,8 @@ def resolve_locked_inputs() -> dict[str, JsonValue]:
     calibration_path = REPOSITORY_ROOT / "data/dataset/calibration/samples.jsonl"
     samples = load_samples(
         benchmark_path,
-        REPOSITORY_ROOT / "data/dataset/adjudicated/reference-v1.jsonl",
+        REPOSITORY_ROOT
+        / "data/dataset/reference/benchmark/reference-v1.jsonl",
         scopes=(
             EvaluationScope.CORE,
             EvaluationScope.CONTEXT_STRESS,

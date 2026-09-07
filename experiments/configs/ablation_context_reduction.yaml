@@ -5,7 +5,7 @@ description: >
   Focused model_1 stress test of coordinate-preserving context reduction; this
   is not a fourth factorial research dimension.
 samples_path: data/dataset/raw/samples.jsonl
-references_path: data/dataset/adjudicated/reference-v1.jsonl
+references_path: data/dataset/reference/benchmark/reference-v1.jsonl
 expected_sample_count: 200
 evaluation_scopes: [context_stress]
 output_dir: experiments/results/ablation_context_reduction

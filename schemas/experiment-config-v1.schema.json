@@ -369,7 +369,7 @@
           "type": "null"
         }
       ],
-      "default": "data/dataset/adjudicated/reference-v1.jsonl",
+      "default": "data/dataset/reference/benchmark/reference-v1.jsonl",
       "title": "References Path"
     },
     "research_question": {

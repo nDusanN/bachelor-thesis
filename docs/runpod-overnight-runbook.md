@@ -220,12 +220,12 @@ test -s "$PINNED_HOSTS"
 ```
 
 The transfer stages only tracked current files, excluding `archive/`,
-`data/dataset/human_audit/`, and prior `experiments/results/`, then adds exactly
-the four locked ignored inputs:
+`data/dataset/internal/archive/`, and prior `experiments/results/`, then adds
+exactly the four locked ignored inputs:
 
 ```text
 data/dataset/raw/samples.jsonl
-data/dataset/adjudicated/reference-v1.jsonl
+data/dataset/reference/benchmark/reference-v1.jsonl
 data/dataset/calibration/samples.jsonl
 data/dataset/calibration/few_shot_examples.jsonl
 ```

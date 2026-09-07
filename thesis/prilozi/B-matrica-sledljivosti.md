@@ -16,7 +16,7 @@ navodi i šta još nedostaje.
 | 6 | Tehnologije | 5.4 | završeno | verzije preuzete iz zamrznutog runtime manifesta |
 | 7 | Modeli | 5.4 | završeno | puni sažeci i kvantizacije zabeleženi |
 | 8 | Implementacija sistema | 6.1–6.3 | napisano | — |
-| 8a | Proizvodna granica prema uređivaču | 6.6 | napisano | ugradnja adaptera u spoljni prototip |
+| 8a | Proizvodna granica prema uređivaču | 6.6 | implementirano | ručni F5 demo i snimak panela |
 | 9 | Arhitektura | 6.1, 6.2 | završeno | slika 6.1 generisana iz javne specifikacije |
 | 10 | Izabrani implementacioni izazovi | 6.4 | napisano, 6 izazova | — |
 | 11 | Isečci koda | 6.4, 6.6 | 8 isečaka iz stvarnih datoteka | — |
@@ -61,20 +61,19 @@ dokazuje. Nema tvrdnji o kodu koji ne postoji.
 | Statistika: butstrep, Wilcoxon, Holm, veličina efekta | 5.10 | `src/reviewer/evaluation/statistics.py` | `tests/test_statistics.py` |
 | Ponovljivost preko Žakarove sličnosti | 5.9 | `src/reviewer/evaluation/operational.py` | `tests/test_statistics.py` |
 | Podele su disjunktne po SHA-256 | 4.2, 4.9 | `scripts/dataset/build_raw_dataset.py`, `validate_jsonl.py` | `tests/test_dataset.py` |
-| Zamrznute verzije uputstva i upita | 4.7 | `prompts/reference/*_v1_1.txt` | `tests/test_methodology_freeze.py` |
+| Zamrznute verzije uputstva i upita | 4.7 | `data/dataset/prompts/frozen-v1.1/*_v1_1.txt` | `tests/test_methodology_freeze.py` |
 | Izvezene šeme su aktuelne | 6.3 | `scripts/export_schemas.py`, `schemas/` | `tests/test_preprocessing_and_config.py` |
 | Ugovor prikaza za uređivač | 6.6 | `schemas/vscode-review-view-v1.schema.json` | `tests/test_schema.py` |
-| Integracioni adapter za spoljni prototip | 6.6 | `apps/vscode-extension/src/reviewAdapter.ts` | `apps/vscode-extension/test/reviewAdapter.test.ts` |
+| Kompletan integrisani VS Code demo | 6.6 | `apps/vscode-extension/src/extension.ts`, `reviewAdapter.ts` | `apps/vscode-extension/src/test/reviewAdapter.test.ts` |
 | Verifikacija zapečaćenog paketa | 6.4.7 | `src/reviewer/result_bundle.py` | `tests/test_result_bundle.py` |
 | Analiza sa očuvanim otkazima | 5.10, 6.4.7, 7 | `src/reviewer/posthoc_analysis.py` | `tests/test_posthoc_analysis.py` |
 | Javne tabele i slike bez privatnih ID-jeva | 7 | `src/reviewer/publication.py` | `tests/test_publication.py` |
 | ETF DOCX/PDF build i provera | Prilog A | `src/reviewer/thesis_document.py` | `tests/test_thesis_document.py` |
-| **Duplirani klijent uređivača (VSIX)** | 6.6 | **ne postoji, i namerno** | — |
+| Generisani VSIX paket | 6.6 | ne verzioniše se; demo se pokreće kroz Extension Development Host | — |
 
-Poslednji red je namerno u tabeli. Radni prototip proširenja postoji **izvan**
-ovog repozitorijuma (`nDusanN/ai-code-review-extension`); ovde se čuva samo
-minimalan integracioni sloj, a ne druga kopija klijenta (poglavlje 6.6). Ako se
-ta granica ikada promeni, red se ažurira.
+Poslednji red je namerno u tabeli. Izvor prethodnog prototipa je uvezen sa
+tačnim poreklom, ali generisani distributivni paket nije istraživački artefakt
+i ne verzioniše se (poglavlje 6.6).
 
 ## B.4 Metodološke odluke → mesto obrazloženja
 
@@ -100,6 +99,6 @@ Pun tekst se nalazi u `thesis/vodic-kroz-odluke-i-odbranu.md`.
 | Stavka | Status | Posledica |
 |---|---|---|
 | Ime kandidata, broj indeksa, studijski program i mentor | potvrđeni i uneti | `--submission` režim proverava njihovo prisustvo |
-| Ugradnja adaptera u spoljni VS Code prototip | nije izvršena | ne prikazuje se lažni snimak ekrana; adapter i ugovor su testirani zasebno |
+| Ručni VS Code demo i snimak panela | nije dokumentovan kao izvršen | ne prikazuje se lažni snimak; build i ugovor su testirani odvojeno |
 | Ljudski audit reference | nije predstavljen u zamrznutoj scoring referenci | `human_audit_status: not_performed`; nema tvrdnje o slaganju sa čovekom |
 | Nezavisna provera AI arbitraže uparivanja | nije izvršena | eksplicitna pretnja validnosti u poglavlju 8 |

@@ -29,7 +29,7 @@ nisu ponovljeni niti pretvoreni u uspeh.
 4. Analiza sa otkazima je postakviziciono odstupanje od prvobitnog zero-failure
    uslova i tako je označena.
 5. Nijedno od devet planiranih poređenja nije značajno posle Holmove korekcije.
-6. Adapter nije ugrađen u spoljni VS Code prototip i nema izmišljenog UI snimka.
+6. Uvezeni VS Code prototip sadrži adapter; nema izmišljenog UI snimka bez ručne demo sesije.
 
 ## E.3 Status formalnih podataka
 

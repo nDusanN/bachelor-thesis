@@ -26,8 +26,8 @@ def _reference_data() -> dict[str, object]:
     return json.loads(
         (
             ROOT
-            / "data"
-            / "reference_annotations"
+            / "examples"
+            / "reference-annotations"
             / "binary_search_buggy.json"
         ).read_text(encoding="utf-8")
     )
@@ -225,7 +225,7 @@ def test_jsonl_consolidation_checks_hashes_prompts_and_writes_final_output(
 ):
     proposal, critic, adjudication = _stages()
     code = (
-        ROOT / "data" / "samples" / "binary_search_buggy.py"
+        ROOT / "examples" / "python-samples" / "binary_search_buggy.py"
     ).read_text(encoding="utf-8")
     assert hashlib.sha256(code.encode("utf-8")).hexdigest() == proposal.code_sha256
 
@@ -295,7 +295,7 @@ def test_jsonl_consolidation_accepts_current_prompts_without_pilot_override(
     adjudication = AdjudicationReview.model_validate(adjudication_data)
 
     code = (
-        ROOT / "data" / "samples" / "binary_search_buggy.py"
+        ROOT / "examples" / "python-samples" / "binary_search_buggy.py"
     ).read_text(encoding="utf-8")
     samples = tmp_path / "samples.jsonl"
     proposals = tmp_path / "proposals.jsonl"
@@ -333,7 +333,7 @@ def test_pilot_override_rejects_mixed_prompt_generations(tmp_path: Path):
     critic_data["prompt_version"] = "reference-critic-v1.1.0"
     critic = CriticReview.model_validate(critic_data)
     code = (
-        ROOT / "data" / "samples" / "binary_search_buggy.py"
+        ROOT / "examples" / "python-samples" / "binary_search_buggy.py"
     ).read_text(encoding="utf-8")
     samples = tmp_path / "samples.jsonl"
     proposals = tmp_path / "proposals.jsonl"

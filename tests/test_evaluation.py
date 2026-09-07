@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def load_reference(name: str) -> ReferenceAnnotation:
-    path = ROOT / "data" / "reference_annotations" / f"{name}.json"
+    path = ROOT / "examples" / "reference-annotations" / f"{name}.json"
     return ReferenceAnnotation.model_validate(json.loads(path.read_text()))
 
 
@@ -65,7 +65,9 @@ def binary_prediction() -> ReviewResult:
 
 def test_perfect_primary_match_ignores_quality_findings():
     reference = load_reference("binary_search_buggy")
-    code = (ROOT / "data" / "samples" / "binary_search_buggy.py").read_text()
+    code = (
+        ROOT / "examples" / "python-samples" / "binary_search_buggy.py"
+    ).read_text()
     result = evaluate_run(binary_prediction(), reference, source_code=code)
     assert (result.tp, result.fp, result.fn) == (2, 0, 0)
     assert result.f1 == 1.0
@@ -137,7 +139,9 @@ def test_symbol_only_candidate_remains_ambiguous():
     prediction_data["issues"][0]["line_start"] = 4
     prediction_data["issues"][0]["line_end"] = 4
     prediction = ReviewResult.model_validate(prediction_data)
-    code = (ROOT / "data" / "samples" / "binary_search_buggy.py").read_text()
+    code = (
+        ROOT / "examples" / "python-samples" / "binary_search_buggy.py"
+    ).read_text()
 
     result = evaluate_run(prediction, reference, source_code=code)
     assert len(result.ambiguous_pairs) == 1
@@ -151,7 +155,9 @@ def test_aggregate_metrics_include_verified_clean_false_positive_rate():
     defective = evaluate_run(
         binary_prediction(),
         load_reference("binary_search_buggy"),
-        source_code=(ROOT / "data" / "samples" / "binary_search_buggy.py").read_text(),
+        source_code=(
+            ROOT / "examples" / "python-samples" / "binary_search_buggy.py"
+        ).read_text(),
     )
     clean_prediction = ReviewResult.model_validate(
         {

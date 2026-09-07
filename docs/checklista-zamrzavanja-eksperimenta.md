@@ -38,7 +38,7 @@ Svaka stavka je predstavljena konkretnim SHA-256 u lock-u, ne samo tekstualnom
 tvrdnjom.
 
 - [x] Tačan SHA-256 i redosled `data/dataset/raw/samples.jsonl`.
-- [x] Tačan SHA-256 finalnog `data/dataset/adjudicated/reference-v1.jsonl`.
+- [x] Tačan SHA-256 finalnog `data/dataset/reference/benchmark/reference-v1.jsonl`.
 - [x] Hash calibration pool-a i fiksnih few-shot exemplara, plus rendered
   SHA-256, broj karaktera/bajtova i deterministički token count.
 - [x] Izvedeni podskupovi: `benchmark_sample_order` (200), `core_sample_ids`

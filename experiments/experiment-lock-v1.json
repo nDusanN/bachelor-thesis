@@ -20,7 +20,7 @@
     {
       "name": "experiment_config_schema",
       "path": "schemas/experiment-config-v1.schema.json",
-      "sha256": "e2310070672d9e3ada8259ed2893c54c0b176654b886680a0634fc8e5b58a32d",
+      "sha256": "45d391740c8b55df60455354ea467aecad15461bd346f6af58e34851013ffbd0",
       "purpose": "experiment configuration contract"
     },
     {
@@ -140,7 +140,7 @@
     {
       "name": "configuration_model",
       "path": "src/reviewer/config.py",
-      "sha256": "34f8480a0cf92c6e6d8f7c68ad82e50c626858949bd9aba97ef40f277ec6943a",
+      "sha256": "bc0de3d54d4c6039783474641a34217b5e4ff789845b359bcfe7a7b95c74bb7b",
       "purpose": "condition and execution validation"
     },
     {
@@ -224,7 +224,7 @@
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "21d7c899f0688f6beb146b7049777b525f743320ce46c1f55ecf7529b922c61c",
+      "sha256": "8b5c5d9177ee1d2acc2f75d4483ecb9aee6c2983861dc1d80040b3eddde2b718",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -278,7 +278,7 @@
     {
       "name": "primary_config",
       "path": "experiments/configs/primary_matrix.yaml",
-      "sha256": "15fb73d4bd52cdea591eb1974769b26ef68e2af1126f1c0a92f5997dbc6adad1",
+      "sha256": "7bf0ef00451b7cc8543ef2dfbbf91e52154a0220bc284d19e317cfa6b30eaa09",
       "purpose": "deduplicated nine-condition acquisition matrix"
     },
     {
@@ -290,13 +290,13 @@
     {
       "name": "stability_config",
       "path": "experiments/configs/stability_subset.yaml",
-      "sha256": "4b027f896a4137600cce4d17cbe5cf92ebd66329d27758cc83fdaf8863e09b29",
+      "sha256": "9977771e19427a9333b0aaf25cf4a111aef068380c44a84ae81e5c50238a4961",
       "purpose": "repeatability subset and repetitions"
     },
     {
       "name": "ablation_config",
       "path": "experiments/configs/ablation_context_reduction.yaml",
-      "sha256": "f903bd8e1daa5a1f32bf01e58fcf4d36dc16bbc8174d49a31c4b1ec37d7667a4",
+      "sha256": "f1d9b748f14cee48783a257282cc69797b316657f02998a353fd1306f1011d15",
       "purpose": "focused context-reduction ablation"
     },
     {
@@ -320,7 +320,7 @@
     {
       "name": "reference_protocol",
       "path": "docs/methodology/reference-annotation.md",
-      "sha256": "0b015a5f5a2a17b956a4b86fe4a943c71713a43e973c01ab8ed0f2288c6990c1",
+      "sha256": "0d368f3cc7660517d7d3a15c95c78f907e7877787e1d3dea5d997886af26042d",
       "purpose": "human-readable reference construction protocol"
     },
     {
@@ -350,13 +350,13 @@
     {
       "name": "runpod_transfer",
       "path": "scripts/runpod/transfer.py",
-      "sha256": "4df7ad9e26d9aad4196645cd79b6103a8d409374d88c5409283c5eeb07442896",
+      "sha256": "b59d10e9a135fad2a1f8eaca14b1787c0f3cc3019f67d756a60fd02d82e3e7eb",
       "purpose": "allowlisted SSH transfer and return sync"
     },
     {
       "name": "runpod_private_allowlist",
       "path": "scripts/runpod/private-artifacts.txt",
-      "sha256": "92299a19dc113c1641622bcb9ef36e63402365715629c28359bc3a610d85ba71",
+      "sha256": "e5fd9ba30ecc53a5b2201a15563a4b51ec6ec0556c8df4ec7dce0b1a1436d1f5",
       "purpose": "exact restricted transfer boundary"
     },
     {
@@ -416,7 +416,7 @@
     {
       "name": "runpod_runbook",
       "path": "docs/runpod-overnight-runbook.md",
-      "sha256": "b6798ce7392388ae23c78eebe05094cb4baeafca37322be456ea9aa762f5bfb0",
+      "sha256": "9e065c736dd45cb1d9c5c1e7c2c382a860522a212d6d08b68efd88d2e2ffdaf7",
       "purpose": "production transfer and overnight operations"
     }
   ],
@@ -429,7 +429,7 @@
     },
     {
       "name": "final_reference",
-      "path": "data/dataset/adjudicated/reference-v1.jsonl",
+      "path": "data/dataset/reference/benchmark/reference-v1.jsonl",
       "sha256": "ce406c36bf139c505d816e83dc4827674539a93cb08a444aef4818895f52eeeb",
       "purpose": "final frozen reference file"
     },

@@ -10,7 +10,7 @@ import {
   REVIEW_SCHEMA,
   validateEndpoint,
   type ReviewResult,
-} from "../src/reviewAdapter";
+} from "../reviewAdapter";
 
 function result(): ReviewResult {
   return {
