@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -27,10 +26,6 @@ from reviewer.posthoc_analysis import (  # noqa: E402
 from reviewer.publication import generate_publication  # noqa: E402
 from reviewer.result_bundle import verify_fetched_bundle  # noqa: E402
 from reviewer.reviewer import run_review  # noqa: E402
-from reviewer.thesis_document import (  # noqa: E402
-    build_thesis_document,
-    validate_thesis_sources,
-)
 
 
 app = typer.Typer(add_completion=False, no_args_is_help=True)
@@ -357,7 +352,7 @@ def generate_publication_command(
     analysis: Path,
     output_dir: Path = typer.Option(..., "--output-dir"),
 ):
-    """Generate non-identifying thesis tables, figures, and artifact hashes."""
+    """Generate non-identifying publication tables, figures, and hashes."""
 
     try:
         manifest = generate_publication(analysis, output_dir)
@@ -368,40 +363,6 @@ def generate_publication_command(
         f"[green]Generated publication artifacts:[/green] {output_dir} "
         f"(files={len(manifest['files'])})"
     )
-
-
-@app.command("check-thesis")
-def check_thesis(
-    submission: bool = typer.Option(False, "--submission"),
-):
-    """Validate thesis sources, references, numbering, figures, and privacy."""
-
-    try:
-        report = validate_thesis_sources(submission=submission)
-    except (OSError, ValueError, RuntimeError) as error:
-        _print_error(error)
-        raise typer.Exit(1) from error
-    rprint(json.dumps(report, indent=2, sort_keys=True))
-
-
-@app.command("build-thesis")
-def build_thesis(
-    output_dir: Path = typer.Option(..., "--output-dir"),
-    submission: bool = typer.Option(False, "--submission"),
-    export_pdf: bool = typer.Option(True, "--pdf/--no-pdf"),
-):
-    """Build and verify the ETF-styled DOCX and optional PDF."""
-
-    try:
-        manifest = build_thesis_document(
-            output_dir,
-            submission=submission,
-            export_pdf=export_pdf,
-        )
-    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
-        _print_error(error)
-        raise typer.Exit(1) from error
-    rprint(json.dumps(manifest, indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":

@@ -1,3 +1,0 @@
-condition,variant,common_valid_n,micro_f1,macro_f1,failure_penalized_mean_sample_f1,mean_prompt_tokens,latency_p50_s,failed_outputs
-pun kontekst,model_1_full,8,0.07894736842105263,0.1259920634920635,0.09163059163059163,6178.272727272727,5.134464549,2
-redukovan kontekst,model_1_reduced,8,0.14492753623188404,0.10833333333333334,0.0787878787878788,3993.181818181818,2.93611645,2

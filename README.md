@@ -22,15 +22,12 @@ private boundaries:
 | `apps/vscode-extension/` | Complete imported-and-adapted VS Code product/demo |
 | `examples/` | Public synthetic programs, annotations, and prediction examples |
 | `data/` | Private dataset boundary; only documentation/placeholders are tracked |
-| `thesis/` | Serbian-Latin thesis source and public aggregate generated artifacts |
-| `docs/` | Methodology, operations, defense, template, and sharing guidance |
+| `docs/` | Architecture, operation, methodology, provenance, and sharing guidance |
 | `notebooks/` | Non-authoritative exploratory analysis |
 
 Each top-level directory has a README describing its contents and sharing
 status. See [`docs/mentor-sharing.md`](docs/mentor-sharing.md) before creating a
-mentor package. The exact final tree and every moved/imported/added path are
-recorded in
-[`docs/reorganization-manifest.md`](docs/reorganization-manifest.md).
+mentor package.
 
 ## Frozen research design
 
@@ -120,7 +117,7 @@ python -m pytest -q tests
 python -m compileall -q src cli.py scripts tests
 ```
 
-## Canonical result analysis and thesis build
+## Canonical result analysis
 
 The canonical replacement-GPU acquisition is `final-20260831-r2`; the immutable
 old-GPU `final-20260831` attempt is rejected by the verifier. With the fetched
@@ -145,7 +142,7 @@ python cli.py analyze-results \
 
 python cli.py generate-publication \
   experiments/results/analysis/final-20260831-r2/analysis.json \
-  --output-dir thesis/generated/final-20260831-r2
+  --output-dir /private/output/directory
 ```
 
 The post-acquisition analysis never rewrites sealed records. It reports valid
@@ -153,17 +150,6 @@ output quality separately from a failure-penalized end-to-end view and labels
 the departure from the frozen zero-failure final-analysis gate. Public
 publication output is allowlisted aggregate data and rejects private sample,
 task, prediction, and reference-issue identifiers.
-
-The mentor document is generated from the Serbian-Latin source with the
-official ETF template styles:
-
-```bash
-python cli.py check-thesis
-python cli.py build-thesis --output-dir /private/output/directory --pdf
-```
-
-The confirmed candidate, mentor, and study-program fields are included. Use
-`--submission` for the formally validated submission build.
 
 `verify --allow-unresolved` accepts exactly fourteen remaining placeholders:
 three model slots × tag/digest/quantization/advertised context, plus
@@ -191,18 +177,8 @@ python cli.py run experiments/configs/smoke.yaml
 
 See [the operator guide](docs/operator-guide.md) for frozen-data preflight,
 resume/retry handling, runtime estimation, full matrix commands, and artifact
-interpretation.
-For the production Secure Cloud RTX 4090 workflow, use the
-[RunPod overnight runbook](docs/runpod-overnight-runbook.md). It provisions
-nothing during development and never exposes Ollama's port.
-
-Author-facing rationale is captured in the Serbian-Latin
-[decision log](docs/odluke-arhitektura-eksperiment.md) and
-[defense cheat sheet](docs/odbrana-cheat-sheet.md).
-The pre-results [experiment-freeze checklist](docs/checklista-zamrzavanja-eksperimenta.md)
-explains the machine-verifiable `experiment-lock-v1` gate.
-Matched local/Azure feasibility and cost operations are in the
-[hardware and Azure runbook](docs/hardware-and-azure-runbook.md).
+interpretation. The concise system boundaries and data flow are documented in
+[the architecture guide](docs/architecture.md).
 
 ## Private data boundaries
 
@@ -220,9 +196,9 @@ data/dataset/internal/archive/**
 experiments/results/**
 ```
 
-Do not commit or publish these artifacts. Cloud processing is permitted only
-under the author-reported approval and the transfer/access/cleanup controls in
-the RunPod runbook (or the older Azure fallback runbook).
+Do not commit or publish these artifacts. Remote processing is permitted only
+with explicit authorization and documented transfer, access, and cleanup
+controls.
 The reference artifact is an **LLM-assisted, tri-model-adjudicated reference
 dataset**, never human ground truth: all 200 frozen scoring records have
 `human_audit=null` and no human-auditor event, so
@@ -246,15 +222,9 @@ rejected.
 The calibration pilot must finish and freeze the guidelines/prompts before any
 of the 200 benchmark programs are annotated.
 
-## Thesis source
+## Thesis distribution
 
-The tracked Markdown source of the thesis lives in [`thesis/`](thesis/README.md)
-and is written in Serbian (Latin script). It is a working draft: stable sections
-are written, while every pending measurement, hardware fact, figure and author
-decision is an explicit placeholder. No experimental result is invented.
-
-`thesis/vodic-kroz-odluke-i-odbranu.md` documents the rationale behind each major
-methodological and product decision and is used to prepare the oral defence; it
-is not part of the submitted text. Section 6.6 of the draft describes the product boundary and points at
-[`apps/vscode-extension`](apps/vscode-extension/README.md) as the complete
-integrated demonstration client.
+Working thesis sources and intermediate publication artifacts are intentionally
+not distributed in this repository. A final thesis PDF may be added later after
+submission approval. The research implementation, frozen protocols, and
+reproducibility contracts remain independently reviewable here.

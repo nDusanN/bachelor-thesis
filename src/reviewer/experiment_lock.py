@@ -119,7 +119,6 @@ STATIC_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
     ("runpod_cost_deadline", "scripts/runpod/cost_deadline.py", "persistent cumulative GPU stop deadline"),
     ("runpod_gpu_attestation", "scripts/runpod/gpu_attest.sh", "pre-transfer exact GPU hard gate"),
     ("runpod_stop_supervisor", "scripts/runpod/stop_supervisor.sh", "restart supervision for the stop worker"),
-    ("runpod_runbook", "docs/runpod-overnight-runbook.md", "production transfer and overnight operations"),
 )
 
 PRIVATE_ARTIFACTS: tuple[tuple[str, str, str], ...] = (

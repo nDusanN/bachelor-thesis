@@ -9,7 +9,6 @@ experiments/results/**
 .DS_Store
 
 # Locally generated mentor and submission documents.
-thesis/build/
 
 # Local VS Code demo-adapter artifacts.
 apps/vscode-extension/node_modules/

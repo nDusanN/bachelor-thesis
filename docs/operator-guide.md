@@ -43,17 +43,9 @@ python cli.py preflight experiments/configs/smoke.yaml \
 A final scientific run requires a clean tracked worktree. `--allow-dirty` exists
 only for local diagnostics and is recorded in the manifest.
 
-The matched short/medium/long
-[hardware and Azure runbook](hardware-and-azure-runbook.md) remains useful for
-capacity comparisons. The work PC, development Mac, and Azure rows are
-diagnostics only; the selected final paired cells execute on one frozen RunPod
-Secure Cloud RTX 4090 environment.
-
-For the selected one-pod RunPod Secure Cloud path, follow the
-[production overnight runbook](runpod-overnight-runbook.md). It pins and records
-the image/Ollama installer, uses a persistent network volume, keeps Ollama on
-loopback, transfers only an explicit private-data allowlist with SHA verification,
-and arms an official stop-API cost guard without starting scored inference.
+Remote execution must use an explicitly approved environment, keep Ollama
+unexposed, transfer only the documented private-data allowlist with hash
+verification, and retain the resulting runtime metadata in the run manifest.
 
 ## 3. Run smoke and estimate the matrix
 
@@ -94,9 +86,8 @@ data/dataset/calibration/few_shot_examples.jsonl
 data/dataset/token_census/token-census-v1.json  # generated pre-freeze
 ```
 
-Before any scored inference, complete the Serbian
-[experiment-freeze checklist](checklista-zamrzavanja-eksperimenta.md).
-`experiments/experiment-lock-v1.json` already resolves every dataset input —
+Before any scored inference, verify `experiments/experiment-lock-v1.json`.
+The lock already resolves every dataset input —
 benchmark, final reference, calibration pool, few-shot exemplars, their rendered
 metadata, and the derived core/stability/context subsets — with
 `resolve-inputs`, which touches no model and runs no inference:

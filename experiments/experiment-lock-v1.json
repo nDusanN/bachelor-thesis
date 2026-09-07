@@ -224,7 +224,7 @@
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "8b5c5d9177ee1d2acc2f75d4483ecb9aee6c2983861dc1d80040b3eddde2b718",
+      "sha256": "e765897b51976ca8f00a35b8a616d2938378aa5b2cf57f08cde7166e9ee76afb",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -412,12 +412,6 @@
       "path": "scripts/runpod/stop_supervisor.sh",
       "sha256": "90f3d7d514ca265c51b68f75fd8739e3729afe7f0ed42d5474d340169e2b681b",
       "purpose": "restart supervision for the stop worker"
-    },
-    {
-      "name": "runpod_runbook",
-      "path": "docs/runpod-overnight-runbook.md",
-      "sha256": "3e7d386d4d6b38c28d7c4d7df89c1e399f164aacea3ba0865d6070e5e1a60289",
-      "purpose": "production transfer and overnight operations"
     }
   ],
   "private_artifacts": [

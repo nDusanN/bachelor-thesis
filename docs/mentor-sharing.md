@@ -24,7 +24,6 @@ schemas/
 scripts/
 src/
 tests/
-thesis/
 data/README.md
 data/dataset/README.md
 data/dataset/DATASET_CARD.md
@@ -35,8 +34,8 @@ data/dataset/summaries/README.md
 data/dataset/internal/archive/README.md
 ```
 
-This allowlist contains source, public synthetic examples, aggregate
-publication outputs, methodology, schemas, tests, and thesis material. Review
+This allowlist contains source, public synthetic examples, methodology,
+schemas, and tests. Review
 `apps/vscode-extension/IMPORTED_FROM_UPSTREAM.md` before redistributing the
 extension: the upstream source has no explicit license.
 
@@ -52,7 +51,6 @@ data/dataset/reference/
 data/dataset/summaries/
 data/dataset/internal/archive/
 experiments/results/
-thesis/build/
 apps/vscode-extension/node_modules/
 apps/vscode-extension/out/
 apps/vscode-extension/.vscode-test/
@@ -70,8 +68,8 @@ authorization.
 2. Apply the allowlist above.
 3. Inspect the resulting archive names and contents.
 4. Confirm that no private dataset sharing permission is being assumed.
-5. Send generated DOCX/PDF only from a private output directory after
-   `python cli.py check-thesis`.
+5. Add a final thesis PDF only after submission approval and a separate privacy
+   review.
 
 The unresolved issue is authorization for the private student dataset. No
 repository reorganization can convert de-identified student submissions into
