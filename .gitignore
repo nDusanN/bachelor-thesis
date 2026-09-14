@@ -10,10 +10,6 @@ experiments/results/**
 
 # Locally generated mentor and submission documents.
 
-# Local VS Code demo-adapter artifacts.
-apps/vscode-extension/node_modules/
-apps/vscode-extension/coverage/
-
 # Generated experiment inputs that are not part of the public data package.
 experiments/inputs/few_shot_examples.jsonl
 experiments/inputs/token-census-v1.json

@@ -7,6 +7,5 @@ backend and external consumers.
 python scripts/export_schemas.py --check
 ```
 
-The VS Code extension carries a runtime snapshot of
-`review-prediction-v1.schema.json`; its build fails if that snapshot drifts
-from this canonical file.
+`review-prediction-v1.schema.json` is the canonical structured review-output
+contract for external consumers.

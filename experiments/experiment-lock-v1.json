@@ -224,7 +224,7 @@
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "73802492b9cc16af742f565edb23de21975fca35cb5b07e186d2e38efc756d91",
+      "sha256": "04f266b322ac4a6f08c359249b546ec3fea4230e926a536d51efc6d583547777",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -310,18 +310,6 @@
       "path": "src/reviewer/schemas/__init__.py",
       "sha256": "56e471f0663fbb377dd9bf21978e11cde16dd273b6d51ddf7250a122af8489b6",
       "purpose": "runtime schema export dispatch"
-    },
-    {
-      "name": "evaluation_protocol",
-      "path": "docs/methodology/evaluation.md",
-      "sha256": "3bdf644816ba0ee04394c5960bccc023883da225646fd1a76c017c1470a2943d",
-      "purpose": "human-readable frozen evaluation protocol"
-    },
-    {
-      "name": "reference_protocol",
-      "path": "docs/methodology/reference-annotation.md",
-      "sha256": "85bfa7e00d07216284c7f89be70d2b7667861f04dabbdbc38d0b9d0c7869b040",
-      "purpose": "human-readable reference construction protocol"
     },
     {
       "name": "runpod_common",

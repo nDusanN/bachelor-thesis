@@ -67,17 +67,19 @@ def test_committed_reference_examples_use_current_guideline_and_prompts():
         )
 
 
-def test_calibration_report_contains_only_aggregate_freeze_outcomes():
-    report = (
-        ROOT / "docs" / "methodology" / "calibration-freeze-v1.1.md"
-    ).read_text(encoding="utf-8")
-    for aggregate in (
-        "Sol proposed issues | 24",
-        "Opus confirmed | 22",
-        "Opus revised | 2",
-        "Opus omissions added | 15",
-        "Gemini accepted | 5",
-        "39",
-    ):
-        assert aggregate in report
-    assert "No private sample identifier" in report
+def test_calibration_summary_contains_frozen_aggregate_outcomes():
+    summary = json.loads(
+        (ROOT / "data" / "calibration" / "summary.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert summary["counts"] == {
+        "teacher_primary_issues": 24,
+        "teacher_maintainability_findings": 30,
+        "critic_issue_reviews": 24,
+        "critic_omissions": 15,
+        "critic_confirmations": 22,
+        "critic_revisions": 2,
+        "adjudication_accepted": 5,
+        "adjudication_rejected": 0,
+    }
