@@ -64,7 +64,7 @@ freeze_dir="${freeze_root}/current"
 freeze_log="${freeze_root}/freeze.log"
 freeze_pid="${freeze_root}/freeze.pid"
 lock_path="${REPO_ROOT}/experiments/experiment-lock-v1.json"
-token_census_path="${REPO_ROOT}/data/dataset/token_census/token-census-v1.json"
+token_census_path="${REPO_ROOT}/experiments/inputs/token-census-v1.json"
 recovery=(
   "${python_bin}"
   "${SCRIPT_DIR}/freeze_recovery.py"

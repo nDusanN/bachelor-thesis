@@ -74,16 +74,16 @@ cost planning; it is an empirical planning quantile, not a confidence interval.
 The primary workload is `9 × eligible_core + 9 warm-ups`, not 15 cells per
 sample. At 133 core samples this avoids 798 duplicate baseline calls.
 
-## 4. Preflight frozen private inputs
+## 4. Preflight frozen inputs
 
 Place the separately finalized artifacts at:
 
 ```text
-data/dataset/raw/samples.jsonl
-data/dataset/reference/benchmark/reference-v1.jsonl
-data/dataset/calibration/samples.jsonl
-data/dataset/calibration/few_shot_examples.jsonl
-data/dataset/token_census/token-census-v1.json  # generated pre-freeze
+data/rawSamples.jsonl
+data/phase-3-adjudication/reference.jsonl
+data/calibration/samples.jsonl
+experiments/inputs/few_shot_examples.jsonl
+experiments/inputs/token-census-v1.json  # generated pre-freeze
 ```
 
 Before any scored inference, verify `experiments/experiment-lock-v1.json`.
@@ -128,7 +128,7 @@ The census uses exact rendered requests and model-specific tokenizers:
 
 ```bash
 python scripts/token_census.py \
-  --output data/dataset/token_census/token-census-v1.json \
+  --output experiments/inputs/token-census-v1.json \
   --progress /workspace/runpod-state/freeze/current/token-census-progress.json
 ```
 

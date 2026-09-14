@@ -5,7 +5,7 @@ description: >
   Cross-machine feasibility benchmark on one deterministic eligible short,
   medium, and long sample. Scientific latency comparisons still require one
   fixed hardware/software environment.
-samples_path: data/dataset/calibration/samples.jsonl
+samples_path: data/calibration/samples.jsonl
 references_path: null
 score_predictions: false
 diagnostic_context_overflow_bands: [long]

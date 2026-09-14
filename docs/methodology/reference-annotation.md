@@ -211,24 +211,24 @@ and adjudication actors are LLMs. Consequently:
 
 ## Final reference artifact
 
-The frozen 200-sample artifact is promoted to the private, ignored path
-`data/dataset/reference/benchmark/reference-v1.jsonl` only when a rebuild from
+The frozen 200-sample artifact is promoted to
+`data/phase-3-adjudication/reference.jsonl` only when a rebuild from
 the frozen stage inputs reproduces it byte for byte and every schema and
 invariant check passes. The accompanying no-code summary
-`data/dataset/reference/benchmark/reference-v1-summary.json` records
+`data/phase-3-adjudication/summary.json` records
 `human_audit_status: not_performed`,
 `reference_kind: LLM-assisted, tri-model-adjudicated`, the per-stage model
 provenance, and the retained rejected-candidate history.
 
-## Private artifact layout
+## Canonical artifact layout
 
-Suggested ignored files:
+Public merged files:
 
 ```text
-data/dataset/annotation-stages/benchmark/teacher-proposals-v1.jsonl
-data/dataset/annotation-stages/benchmark/critic-reviews-v1.jsonl
-data/dataset/annotation-stages/benchmark/adjudication-reviews-v1.jsonl
-data/dataset/reference/benchmark/reference-v1.jsonl
+data/phase-1-proposal/annotations.jsonl
+data/phase-2-critic/annotations.jsonl
+data/phase-3-adjudication/annotations.jsonl
+data/phase-3-adjudication/reference.jsonl
 ```
 
 Do not put source code into committed examples, logs, test snapshots, or issue
@@ -243,11 +243,11 @@ For the historical calibration pilot only:
 
 ```bash
 python scripts/dataset/consolidate_annotations.py \
-  --samples data/dataset/calibration/samples.jsonl \
-  --teacher-proposals data/dataset/annotation-stages/calibration/teacher-proposals-v1.jsonl \
-  --critic-reviews data/dataset/annotation-stages/calibration/critic-reviews-v1.jsonl \
-  --adjudication-reviews data/dataset/annotation-stages/calibration/adjudication-reviews-v1.jsonl \
-  --output data/dataset/reference/calibration/reference-v1.1.jsonl \
+  --samples data/calibration/samples.jsonl \
+  --teacher-proposals data/calibration/teacher-proposals.jsonl \
+  --critic-reviews data/calibration/critic-reviews.jsonl \
+  --adjudication-reviews data/calibration/adjudication-reviews.jsonl \
+  --output /tmp/calibration-reference-v1.1.jsonl \
   --expected-count 15 \
   --allow-pilot-v1 \
   --adjudicator-model gemini-model-not-recorded

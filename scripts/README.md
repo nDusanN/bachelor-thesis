@@ -5,19 +5,11 @@ logic.
 
 | Directory/file | Purpose |
 |---|---|
-| `dataset/` | Build, validate, and consolidate private dataset artifacts |
+| `dataset/` | Build, validate, and consolidate dataset artifacts |
 | `runpod/` | Controlled remote execution, transfer, verification, and cleanup |
 | `export_schemas.py` | Generate/check public JSON Schemas |
 | `experiment_lock.py` | Resolve and verify the frozen methodology lock |
-| `token_census.py` | Build the private token eligibility census |
+| `token_census.py` | Build the generated token eligibility census |
 
-Deployment environment files and private transfer artifacts are ignored. Never
+Deployment environment files and generated transfer artifacts are ignored. Never
 put credentials in an example configuration.
-
-To migrate legacy private annotation files into the canonical split layout
-without deleting batch/provenance artifacts:
-
-```bash
-python scripts/dataset/reorganize_private_dataset.py --dry-run
-python scripts/dataset/reorganize_private_dataset.py
-```

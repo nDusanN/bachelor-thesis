@@ -93,7 +93,7 @@ def test_committed_experiment_configs_follow_manageable_design():
         assert configs[name].execution.continue_after_task_failure
         assert (
             configs[name].token_census_path
-            == "data/dataset/token_census/token-census-v1.json"
+            == "experiments/inputs/token-census-v1.json"
         )
     assert configs[
         "hardware_benchmark.yaml"

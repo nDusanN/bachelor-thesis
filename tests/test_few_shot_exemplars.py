@@ -154,13 +154,13 @@ def _fixture(tmp_path: Path, monkeypatch) -> tuple[Path, list[dict[str, object]]
         ),
     ]
 
-    _write_jsonl(tmp_path / "data/dataset/raw/samples.jsonl", benchmark)
+    _write_jsonl(tmp_path / "data/rawSamples.jsonl", benchmark)
     _write_jsonl(
-        tmp_path / "data/dataset/calibration/samples.jsonl",
+        tmp_path / "data/calibration/samples.jsonl",
         calibration,
     )
     exemplar_path = (
-        tmp_path / "data/dataset/calibration/few_shot_examples.jsonl"
+        tmp_path / "experiments/inputs/few_shot_examples.jsonl"
     )
     _write_jsonl(exemplar_path, exemplars)
     manifest_path = tmp_path / "prompts/calibration_pool/manifest.json"
@@ -172,10 +172,10 @@ def _fixture(tmp_path: Path, monkeypatch) -> tuple[Path, list[dict[str, object]]
                 "source": "unused_private_drive_submissions",
                 "size": 15,
                 "excluded_from_scoring": True,
-                "benchmark_path": "data/dataset/raw/samples.jsonl",
-                "calibration_path": "data/dataset/calibration/samples.jsonl",
+                "benchmark_path": "data/rawSamples.jsonl",
+                "calibration_path": "data/calibration/samples.jsonl",
                 "exemplars_path": (
-                    "data/dataset/calibration/few_shot_examples.jsonl"
+                    "experiments/inputs/few_shot_examples.jsonl"
                 ),
                 "exemplar_schema_version": "few-shot-exemplar-v1.0.0",
                 "exemplar_count": 3,
@@ -227,18 +227,18 @@ def test_compact_exemplars_reject_overlap_and_missing_role_balance(
 ):
     path, exemplars = _fixture(tmp_path, monkeypatch)
     calibration_first = json.loads(
-        (tmp_path / "data/dataset/calibration/samples.jsonl")
+        (tmp_path / "data/calibration/samples.jsonl")
         .read_text(encoding="utf-8")
         .splitlines()[0]
     )
     overlap = {**calibration_first, "sample_id": "benchmark-overlap"}
-    _write_jsonl(tmp_path / "data/dataset/raw/samples.jsonl", [overlap])
+    _write_jsonl(tmp_path / "data/rawSamples.jsonl", [overlap])
     few_shot._load_bundle.cache_clear()
     with pytest.raises(ValueError, match="overlap"):
         few_shot.few_shot_artifact_summary()
 
     _write_jsonl(
-        tmp_path / "data/dataset/raw/samples.jsonl",
+        tmp_path / "data/rawSamples.jsonl",
         [_raw_record("benchmark-001", "value = 999\n")],
     )
     exemplars[2]["role"] = "clean"

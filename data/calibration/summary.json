@@ -1,0 +1,46 @@
+{
+  "summary_version": "calibration-public-summary-v1.0.0",
+  "dataset_version": "0.2.0",
+  "excluded_from_benchmark_scoring": true,
+  "record_counts": {
+    "samples": 15,
+    "teacher_proposals": 15,
+    "critic_reviews": 15,
+    "adjudication_reviews": 3,
+    "adjudication_decisions": 5
+  },
+  "coverage": {
+    "teacher_matches_samples": true,
+    "critic_matches_samples": true,
+    "adjudication_is_samples_subset": true,
+    "samples_without_adjudication_record": 12
+  },
+  "versions": {
+    "structural_schema": "reference-annotation-v1.0.0",
+    "teacher_prompt": "reference-proposal-v1.0.0",
+    "critic_prompt": "reference-critic-v1.0.0",
+    "adjudicator_prompt": "reference-adjudicator-v1.0.0"
+  },
+  "counts": {
+    "teacher_primary_issues": 24,
+    "teacher_maintainability_findings": 30,
+    "critic_issue_reviews": 24,
+    "critic_omissions": 15,
+    "critic_confirmations": 22,
+    "critic_revisions": 2,
+    "adjudication_accepted": 5,
+    "adjudication_rejected": 0
+  },
+  "sha256": {
+    "samples.jsonl": "94093ffe371a0ad833568cad47bc53851bc58611cbda76f521217647e9552e60",
+    "teacher-proposals.jsonl": "4679a70a33892c01551bcf5d9fbe4c9d4c0acb6a938943dfae6285e5781224b2",
+    "critic-reviews.jsonl": "c25a3af1dabe6589a4a2332aa1c937d346dbc86bbf7891df329286be527dae3c",
+    "adjudication-reviews.jsonl": "13480b85c5da8045541976ee580ed243583030b72b5f0c509324511a049c5157",
+    "teacher-prompt-v1.0.0.txt": "ab1465805be6bf17ca405786a73b62de039dd296dca19de317b1d7e662d196ee",
+    "critic-prompt-v1.0.0.txt": "6d9191d2b2b7902bfcbbdad36a9dfc6fb6df0755f829eb80927200718531592a",
+    "adjudicator-prompt-v1.0.0.txt": "1a59998fc70cc3391fdd1365e8c44a204aa6876b8cae0c9dfe6d8cf5909d15a7",
+    "teacher-schema-v1.0.0.json": "5babddbee0678373a21f3bfe049b47ad7a031d04562b895f165f1c2b330d0d6e",
+    "critic-schema-v1.0.0.json": "85cf827b935987cfb0964dce12011c89e27e4bb3f3f8685dd386b271f866965d",
+    "adjudication-schema-v1.0.0.json": "0b54641b4efd981af07d440cdde8edc89a6904153af9e6e9b62cfd355e72de89"
+  }
+}

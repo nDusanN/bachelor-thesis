@@ -24,15 +24,13 @@ def test_post_pilot_versions_are_frozen_without_structural_schema_bump():
 
 
 def test_current_reference_prompts_contain_all_post_pilot_guardrails():
-    for name in ("teacher", "critic", "adjudicator"):
-        prompt = (
-            ROOT
-            / "data"
-            / "dataset"
-            / "prompts"
-            / "frozen-v1.1"
-            / f"{name}_v1_1.txt"
-        ).read_text(encoding="utf-8")
+    prompt_paths = (
+        ROOT / "data" / "phase-1-proposal" / "prompt.txt",
+        ROOT / "data" / "phase-2-critic" / "prompt.txt",
+        ROOT / "data" / "phase-3-adjudication" / "prompt.txt",
+    )
+    for path in prompt_paths:
+        prompt = path.read_text(encoding="utf-8")
         assert "v1.1.0" in prompt
         assert "internal" in prompt
         assert "contract" in prompt
@@ -44,19 +42,14 @@ def test_current_reference_prompts_contain_all_post_pilot_guardrails():
 
 def test_historical_pilot_prompts_remain_for_provenance():
     expected = {
-        "teacher_v1_0.txt": "reference-proposal-v1.0.0",
-        "critic_v1_0.txt": "reference-critic-v1.0.0",
-        "adjudicator_v1_0.txt": "reference-adjudicator-v1.0.0",
+        "teacher-prompt-v1.0.0.txt": "reference-proposal-v1.0.0",
+        "critic-prompt-v1.0.0.txt": "reference-critic-v1.0.0",
+        "adjudicator-prompt-v1.0.0.txt": "reference-adjudicator-v1.0.0",
     }
     for filename, version in expected.items():
-        content = (
-            ROOT
-            / "data"
-            / "dataset"
-            / "prompts"
-            / "pilot-v1.0"
-            / filename
-        ).read_text(encoding="utf-8")
+        content = (ROOT / "data" / "calibration" / filename).read_text(
+            encoding="utf-8"
+        )
         assert content.startswith(f"PROMPT VERSION: {version}")
 
 
