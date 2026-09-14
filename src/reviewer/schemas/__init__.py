@@ -2,7 +2,6 @@
 
 from .common import (
     PREDICTION_SCHEMA_VERSION,
-    PRODUCT_SCHEMA_VERSION,
     REFERENCE_SCHEMA_VERSION,
     IssueCategory,
     IssueSubtype,
@@ -37,7 +36,6 @@ from .exemplar import (
     ExemplarSelectionKind,
     ExemplarVerification,
 )
-from .product import VSCodeReviewViewModel, to_vscode_view_model
 from .run import (
     MATCH_ADJUDICATION_VERSION,
     RUN_MANIFEST_VERSION,
@@ -74,7 +72,6 @@ __all__ = [
     "PILOT_ADJUDICATOR_PROMPT_VERSION",
     "PILOT_CRITIC_PROMPT_VERSION",
     "PILOT_REFERENCE_PROMPT_VERSION",
-    "PRODUCT_SCHEMA_VERSION",
     "REFERENCE_PROMPT_VERSION",
     "REFERENCE_SCHEMA_VERSION",
     "MATCH_ADJUDICATION_VERSION",
@@ -113,6 +110,4 @@ __all__ = [
     "TokenCensus",
     "TokenCensusEntry",
     "TokenCensusModel",
-    "VSCodeReviewViewModel",
-    "to_vscode_view_model",
 ]

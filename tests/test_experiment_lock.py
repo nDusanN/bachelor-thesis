@@ -179,12 +179,6 @@ def test_committed_lock_template_verifies_static_methodology():
     assert execution["continue_after_task_failure"] is True
     assert set(execution["continuable_failure_types"]) == CONTINUABLE_TASK_FAILURES
     assert {
-        "runpod_launcher",
-        "runpod_bootstrap",
-        "runpod_freeze_recovery",
-        "runpod_gpu_attestation",
-        "runpod_overnight",
-        "runpod_stop_hook",
         "token_census_implementation",
         "token_census_schema",
     } <= {artifact.name for artifact in lock.static_artifacts}

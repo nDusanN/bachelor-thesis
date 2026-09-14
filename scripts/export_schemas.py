@@ -22,7 +22,6 @@ from src.reviewer.schemas import (
     RunRecord,
     TeacherProposal,
     TokenCensus,
-    VSCodeReviewViewModel,
 )
 from src.reviewer.schemas.reference import ReferenceAnnotation
 
@@ -33,7 +32,6 @@ SCHEMAS = {
     "teacher-proposal-v1.schema.json": TeacherProposal,
     "critic-review-v1.schema.json": CriticReview,
     "adjudication-review-v1.schema.json": AdjudicationReview,
-    "vscode-review-view-v1.schema.json": VSCodeReviewViewModel,
     "experiment-config-v1.schema.json": ExperimentConfig,
     "primary-analysis-views-v1.schema.json": PrimaryAnalysisViews,
     "experiment-lock-v1.schema.json": ExperimentLock,

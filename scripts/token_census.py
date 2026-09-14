@@ -27,7 +27,8 @@ def main() -> int:
     parser.add_argument(
         "--progress",
         type=Path,
-        default=Path("/workspace/runpod-state/token-census-progress.json"),
+        default=REPOSITORY_ROOT
+        / "experiments/results/token-census-progress.json",
     )
     args = parser.parse_args()
     census = generate_token_census(args.output, args.progress)

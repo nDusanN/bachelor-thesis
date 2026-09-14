@@ -102,21 +102,6 @@ STATIC_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
     ("ablation_config", "experiments/configs/ablation_context_reduction.yaml", "focused context-reduction ablation"),
     ("dependencies", "requirements.txt", "pinned direct tool and runtime versions"),
     ("schema_registry", "src/reviewer/schemas/__init__.py", "runtime schema export dispatch"),
-    ("runpod_common", "scripts/runpod/common.sh", "shared persistent-path and safety helpers"),
-    ("runpod_launcher", "scripts/runpod/launch_pod.py", "one-command Secure Cloud pod setup"),
-    ("runpod_bootstrap", "scripts/runpod/bootstrap.sh", "pinned local-only Ollama runtime bootstrap"),
-    ("runpod_runtime_state", "scripts/runpod/runtime_state.py", "runtime manifest and terminal markers"),
-    ("runpod_transfer", "scripts/runpod/transfer.py", "allowlisted SSH transfer and return sync"),
-    ("runpod_private_allowlist", "scripts/runpod/private-artifacts.txt", "exact restricted transfer boundary"),
-    ("runpod_freeze", "scripts/runpod/preflight_and_freeze.sh", "model pull, smoke, and lock finalization"),
-    ("runpod_freeze_recovery", "scripts/runpod/freeze_recovery.py", "interruption-safe lock and bundle recovery"),
-    ("runpod_overnight", "scripts/runpod/overnight_run.sh", "detached canonical acquisition orchestration"),
-    ("runpod_output_verifier", "scripts/runpod/verify_outputs.py", "manifest, record, summary, and hash verification"),
-    ("runpod_stop_hook", "scripts/runpod/stop_pod.sh", "official stop API cost containment"),
-    ("runpod_stop_watcher", "scripts/runpod/arm_stop_watcher.sh", "detached terminal/deadline stop watcher"),
-    ("runpod_cost_deadline", "scripts/runpod/cost_deadline.py", "persistent cumulative GPU stop deadline"),
-    ("runpod_gpu_attestation", "scripts/runpod/gpu_attest.sh", "pre-transfer exact GPU hard gate"),
-    ("runpod_stop_supervisor", "scripts/runpod/stop_supervisor.sh", "restart supervision for the stop worker"),
 )
 
 PRIVATE_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
