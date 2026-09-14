@@ -21,7 +21,7 @@ private boundaries:
 | `schemas/` | Generated public data contracts |
 | `apps/vscode-extension/` | Complete imported-and-adapted VS Code product/demo |
 | `examples/` | Public synthetic programs, annotations, and prediction examples |
-| `data/` | Private dataset boundary; only documentation/placeholders are tracked |
+| `data/` | Approved public canonical 200-program package; `data/dataset/` remains the private working boundary |
 | `docs/` | Architecture, operation, methodology, provenance, and sharing guidance |
 | `notebooks/` | Non-authoritative exploratory analysis |
 
@@ -180,9 +180,15 @@ resume/retry handling, runtime estimation, full matrix commands, and artifact
 interpretation. The concise system boundaries and data flow are documented in
 [the architecture guide](docs/architecture.md).
 
-## Private data boundaries
+## Public canonical data and private working boundaries
 
-Restricted artifacts remain ignored:
+The approved canonical 200-program package is organized under
+[`data/`](data/README.md). It contains the raw sample set, three merged
+annotation phases, the final 200-record reference, prompts, schemas, summaries,
+and a SHA-256 manifest. No calibration JSONL or 25-record batch artifact is
+included.
+
+Legacy and locally generated working artifacts remain ignored:
 
 ```text
 data/dataset/raw/samples.jsonl

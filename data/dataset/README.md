@@ -1,8 +1,10 @@
-# Private dataset layout
+# Private working dataset layout
 
-This directory is the private scientific-data boundary. Except for
+This nested directory is the private scientific working boundary. Except for
 documentation, prompt text, and empty placeholders, its contents are ignored
-by Git and must not be redistributed without explicit authorization.
+by Git. The separately approved public snapshot is organized in the parent
+[`data/`](../README.md) directory; authorization for that snapshot does not
+cover additional local files under this working layout.
 
 ## Canonical paths
 
