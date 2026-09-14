@@ -13,5 +13,4 @@ python cli.py run experiments/configs/smoke.yaml --dry-run
 python -m pytest -q
 ```
 
-The backend does not import or launch the VS Code extension. The two components
-share only generated public schema contracts.
+Generated public schema contracts are kept under `schemas/`.

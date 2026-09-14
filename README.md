@@ -8,8 +8,7 @@ private annotations.
 
 ## Repository map
 
-The repository is organized around explicit scientific, product, public, and
-private boundaries:
+The repository is organized around the evaluation workflow and its public data:
 
 | Path | Boundary and purpose |
 |---|---|
@@ -19,15 +18,11 @@ private boundaries:
 | `experiments/` | Frozen configurations, analysis plan, lock, and ignored results boundary |
 | `prompts/` | Versioned research prompts and public provenance metadata |
 | `schemas/` | Generated public data contracts |
-| `apps/vscode-extension/` | Complete imported-and-adapted VS Code product/demo |
 | `examples/` | Public synthetic programs, annotations, and prediction examples |
 | `data/` | Approved canonical benchmark and calibration artifacts |
-| `docs/` | Architecture, operation, methodology, provenance, and sharing guidance |
 | `notebooks/` | Non-authoritative exploratory analysis |
 
-Each top-level directory has a README describing its contents and sharing
-status. See [`docs/mentor-sharing.md`](docs/mentor-sharing.md) before creating a
-mentor package.
+Each top-level directory has a README describing its contents.
 
 ## Frozen research design
 
@@ -79,33 +74,6 @@ Every real run:
   only after explicit `--resume --retry-failed`.
 
 No invalid response is converted into an empty successful prediction.
-
-## VS Code product/demo
-
-[`apps/vscode-extension`](apps/vscode-extension/README.md) now contains the
-complete extension imported from
-[`nDusanN/ai-code-review-extension`](https://github.com/nDusanN/ai-code-review-extension)
-at pinned commit `da08ef85591e696b067534618e09ecef9cb4ba46`, integrated with
-the thesis adapter and compact prediction contract. Provenance, the complete
-upstream manifest, adaptations, and the upstream repository's unresolved
-license status are recorded in
-[`IMPORTED_FROM_UPSTREAM.md`](apps/vscode-extension/IMPORTED_FROM_UPSTREAM.md).
-
-The extension is a product/demo boundary only. It does not import Python at
-runtime, read private datasets or annotations, modify frozen methodology, or
-feed interactive output into research evaluation. Consequential decisions and
-the defense cheat sheet are documented in Serbian Latin in
-[`apps/vscode-extension/docs/odluke-i-odbrana.md`](apps/vscode-extension/docs/odluke-i-odbrana.md).
-
-```bash
-cd apps/vscode-extension
-npm ci
-npm run check
-```
-
-Open that directory in VS Code and press **F5** to launch the Extension
-Development Host. The full demo procedure and Ollama prerequisites are in the
-extension README.
 
 ## Development check
 
@@ -175,11 +143,6 @@ python cli.py preflight experiments/configs/smoke.yaml \
 python cli.py run experiments/configs/smoke.yaml
 ```
 
-See [the operator guide](docs/operator-guide.md) for frozen-data preflight,
-resume/retry handling, runtime estimation, full matrix commands, and artifact
-interpretation. The concise system boundaries and data flow are documented in
-[the architecture guide](docs/architecture.md).
-
 ## Public canonical data
 
 The approved canonical package is organized under [`data/`](data/README.md).
@@ -208,15 +171,9 @@ means the frozen tri-model calibration pass plus a scripted re-execution, not
 human verification. Full calibration programs and benchmark snippets are
 rejected.
 
-## Methodology
-
-- [Evaluation and experiment protocol](docs/methodology/evaluation.md)
-- [Reference annotation protocol](docs/methodology/reference-annotation.md)
-- [Post-pilot v1.1 freeze report](docs/methodology/calibration-freeze-v1.1.md)
-- [Public data package](data/README.md)
-
-The calibration pilot must finish and freeze the guidelines/prompts before any
-of the 200 benchmark programs are annotated.
+The versioned experiment contract is in
+[`experiments/experiment-lock-v1.json`](experiments/experiment-lock-v1.json),
+and the public data package is described in [`data/README.md`](data/README.md).
 
 ## Thesis distribution
 

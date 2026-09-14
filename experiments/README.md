@@ -11,5 +11,5 @@ the frozen experiment lock. It does not contain publishable raw results.
 | `experiment-lock-v1.json` | Content-addressed methodology/input lock |
 | `results/` | Ignored private execution output; only `.gitkeep` is tracked |
 
-Use the commands in the root README and `docs/operator-guide.md`. Never send
-`results/` as part of a mentor-safe package.
+Use the commands in the root README. Generated run output stays under
+`results/`.

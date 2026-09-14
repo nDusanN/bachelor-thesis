@@ -102,8 +102,6 @@ STATIC_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
     ("ablation_config", "experiments/configs/ablation_context_reduction.yaml", "focused context-reduction ablation"),
     ("dependencies", "requirements.txt", "pinned direct tool and runtime versions"),
     ("schema_registry", "src/reviewer/schemas/__init__.py", "runtime schema export dispatch"),
-    ("evaluation_protocol", "docs/methodology/evaluation.md", "human-readable frozen evaluation protocol"),
-    ("reference_protocol", "docs/methodology/reference-annotation.md", "human-readable reference construction protocol"),
     ("runpod_common", "scripts/runpod/common.sh", "shared persistent-path and safety helpers"),
     ("runpod_launcher", "scripts/runpod/launch_pod.py", "one-command Secure Cloud pod setup"),
     ("runpod_bootstrap", "scripts/runpod/bootstrap.sh", "pinned local-only Ollama runtime bootstrap"),
