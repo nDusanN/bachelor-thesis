@@ -20,7 +20,7 @@
     {
       "name": "experiment_config_schema",
       "path": "schemas/experiment-config-v1.schema.json",
-      "sha256": "45d391740c8b55df60455354ea467aecad15461bd346f6af58e34851013ffbd0",
+      "sha256": "dc0ebfae0b10c0abffa005e327cb8490405c0fa07e0a3739a2da0c611944ba2e",
       "purpose": "experiment configuration contract"
     },
     {
@@ -122,7 +122,7 @@
     {
       "name": "few_shot_builder",
       "path": "src/reviewer/prompting/few_shot.py",
-      "sha256": "22f188d84db1ade81cc1c933d9eeb6c76687d0346591f9fd1e97f902ae124544",
+      "sha256": "383f361e616551ddb93eecb4a3ebb3e84ab4d0c93189b835ee49f06a3fa5984d",
       "purpose": "exact calibration-only few-shot prompt"
     },
     {
@@ -134,13 +134,13 @@
     {
       "name": "calibration_manifest",
       "path": "prompts/calibration_pool/manifest.json",
-      "sha256": "5b0d4b1c7638625729e56645db883eb69fa280b17c44623c69e6167d10e38ac1",
+      "sha256": "798c4ffaadf97417a6046e7838b0c7051a5c8ca9cc31484f8b6df3c26994b41e",
       "purpose": "frozen calibration split declaration"
     },
     {
       "name": "configuration_model",
       "path": "src/reviewer/config.py",
-      "sha256": "bc0de3d54d4c6039783474641a34217b5e4ff789845b359bcfe7a7b95c74bb7b",
+      "sha256": "21994894da6f806a41e1c481d33b36e56f0d00c9752046ae22b37dc485fe7b7f",
       "purpose": "condition and execution validation"
     },
     {
@@ -206,7 +206,7 @@
     {
       "name": "token_census_implementation",
       "path": "src/reviewer/token_census.py",
-      "sha256": "78b358c3069dedc2ecadd620aa7fdadd3ba20376071f005d2ad1648151710821",
+      "sha256": "a027e811013c5e42a7b8c28e12444d7760900214f55cfa51b69852a0c2f19ba4",
       "purpose": "model-specific prompt token census"
     },
     {
@@ -224,7 +224,7 @@
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "1fdb0dbc3275aa4dbcd9a0700f70073f8faf37c74f8c079e37ebbfd3bd2a9360",
+      "sha256": "73802492b9cc16af742f565edb23de21975fca35cb5b07e186d2e38efc756d91",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -278,7 +278,7 @@
     {
       "name": "primary_config",
       "path": "experiments/configs/primary_matrix.yaml",
-      "sha256": "7bf0ef00451b7cc8543ef2dfbbf91e52154a0220bc284d19e317cfa6b30eaa09",
+      "sha256": "53f4a84af245066b4afd20918e41236fe4bf3f789408ee0cd935d812c3ec52fa",
       "purpose": "deduplicated nine-condition acquisition matrix"
     },
     {
@@ -290,13 +290,13 @@
     {
       "name": "stability_config",
       "path": "experiments/configs/stability_subset.yaml",
-      "sha256": "9977771e19427a9333b0aaf25cf4a111aef068380c44a84ae81e5c50238a4961",
+      "sha256": "0eeff431d48e88e6d566438fda366821243efee090a6a8009d8e6cfdf95c28d0",
       "purpose": "repeatability subset and repetitions"
     },
     {
       "name": "ablation_config",
       "path": "experiments/configs/ablation_context_reduction.yaml",
-      "sha256": "f1d9b748f14cee48783a257282cc69797b316657f02998a353fd1306f1011d15",
+      "sha256": "1f616a20cf2f2557c31e440d61d02b24c9348d86a7340abaff318bfbc573dba6",
       "purpose": "focused context-reduction ablation"
     },
     {
@@ -320,7 +320,7 @@
     {
       "name": "reference_protocol",
       "path": "docs/methodology/reference-annotation.md",
-      "sha256": "0d368f3cc7660517d7d3a15c95c78f907e7877787e1d3dea5d997886af26042d",
+      "sha256": "85bfa7e00d07216284c7f89be70d2b7667861f04dabbdbc38d0b9d0c7869b040",
       "purpose": "human-readable reference construction protocol"
     },
     {
@@ -350,19 +350,19 @@
     {
       "name": "runpod_transfer",
       "path": "scripts/runpod/transfer.py",
-      "sha256": "e7de45a1d92f551fc8434a64f67b3cd177526b6db7596bd2f11b0069f5f40b0c",
+      "sha256": "ac3ea4ab26a6a12226a01fc74ef903cfaeeccfab303cb0c18c3f4cfe124121aa",
       "purpose": "allowlisted SSH transfer and return sync"
     },
     {
       "name": "runpod_private_allowlist",
       "path": "scripts/runpod/private-artifacts.txt",
-      "sha256": "e5fd9ba30ecc53a5b2201a15563a4b51ec6ec0556c8df4ec7dce0b1a1436d1f5",
+      "sha256": "48aa7d65e11ecb0b1693ba1966fcb56fd2cb1d65b064e76bd6b19a0ee2d58eda",
       "purpose": "exact restricted transfer boundary"
     },
     {
       "name": "runpod_freeze",
       "path": "scripts/runpod/preflight_and_freeze.sh",
-      "sha256": "2662993221e0a3afa880043104f07c614854168313fd570e942be56328d3ba23",
+      "sha256": "0c1eabdd1d45f8f0d26c57f15856b3888507936eab4c440af9aa07f81285379c",
       "purpose": "model pull, smoke, and lock finalization"
     },
     {
@@ -417,31 +417,31 @@
   "private_artifacts": [
     {
       "name": "benchmark",
-      "path": "data/dataset/raw/samples.jsonl",
+      "path": "data/rawSamples.jsonl",
       "sha256": "78cfb955bf8381dda06c9d3e7f7b6c377b442a0c001b63fef80c388a26d50cb6",
       "purpose": "exact benchmark split and order"
     },
     {
       "name": "final_reference",
-      "path": "data/dataset/reference/benchmark/reference-v1.jsonl",
+      "path": "data/phase-3-adjudication/reference.jsonl",
       "sha256": "ce406c36bf139c505d816e83dc4827674539a93cb08a444aef4818895f52eeeb",
       "purpose": "final frozen reference file"
     },
     {
       "name": "calibration_pool",
-      "path": "data/dataset/calibration/samples.jsonl",
+      "path": "data/calibration/samples.jsonl",
       "sha256": "94093ffe371a0ad833568cad47bc53851bc58611cbda76f521217647e9552e60",
       "purpose": "disjoint calibration-only pool"
     },
     {
       "name": "few_shot_exemplars",
-      "path": "data/dataset/calibration/few_shot_examples.jsonl",
+      "path": "experiments/inputs/few_shot_examples.jsonl",
       "sha256": "66c7ac1cdbd2bc7426f0e263301bbc745cae74d6210c93959d6c4d3c84088d97",
       "purpose": "fixed few-shot exemplars"
     },
     {
       "name": "token_census",
-      "path": "data/dataset/token_census/token-census-v1.json",
+      "path": "experiments/inputs/token-census-v1.json",
       "sha256": "UNRESOLVED_TOKEN_CENSUS",
       "purpose": "model-specific prompt counts and eligibility"
     }
@@ -563,7 +563,7 @@
     },
     "token_census": {
       "schema_version": "token-census-v1.0.0",
-      "path": "data/dataset/token_census/token-census-v1.json",
+      "path": "experiments/inputs/token-census-v1.json",
       "content_policy": "Store only request/sample/condition/model identities, prompt hashes, token counts, probe-overflow facts, and eligibility; never source, prompt text, or output.",
       "counted_prompt_policy": "Count the exact fully rendered prompt for every selected request, including requests already excluded by coarse character policy; blank placeholders and prompt-identity drift are forbidden.",
       "probe_context_lengths": {

@@ -122,15 +122,15 @@ STATIC_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
 )
 
 PRIVATE_ARTIFACTS: tuple[tuple[str, str, str], ...] = (
-    ("benchmark", "data/dataset/raw/samples.jsonl", "exact benchmark split and order"),
+    ("benchmark", "data/rawSamples.jsonl", "exact benchmark split and order"),
     (
         "final_reference",
-        "data/dataset/reference/benchmark/reference-v1.jsonl",
+        "data/phase-3-adjudication/reference.jsonl",
         "final frozen reference file",
     ),
-    ("calibration_pool", "data/dataset/calibration/samples.jsonl", "disjoint calibration-only pool"),
-    ("few_shot_exemplars", "data/dataset/calibration/few_shot_examples.jsonl", "fixed few-shot exemplars"),
-    ("token_census", "data/dataset/token_census/token-census-v1.json", "model-specific prompt counts and eligibility"),
+    ("calibration_pool", "data/calibration/samples.jsonl", "disjoint calibration-only pool"),
+    ("few_shot_exemplars", "experiments/inputs/few_shot_examples.jsonl", "fixed few-shot exemplars"),
+    ("token_census", "experiments/inputs/token-census-v1.json", "model-specific prompt counts and eligibility"),
 )
 
 CHANGE_POLICY = (
@@ -377,7 +377,7 @@ METHODOLOGY = {
     },
     "token_census": {
         "schema_version": "token-census-v1.0.0",
-        "path": "data/dataset/token_census/token-census-v1.json",
+        "path": "experiments/inputs/token-census-v1.json",
         "content_policy": (
             "Store only request/sample/condition/model identities, prompt hashes, "
             "token counts, probe-overflow facts, and eligibility; never source, "
@@ -677,12 +677,12 @@ def resolve_locked_inputs() -> dict[str, JsonValue]:
     only dataset-derived identity, never a model tag, digest, or runtime fact.
     """
 
-    benchmark_path = REPOSITORY_ROOT / "data/dataset/raw/samples.jsonl"
-    calibration_path = REPOSITORY_ROOT / "data/dataset/calibration/samples.jsonl"
+    benchmark_path = REPOSITORY_ROOT / "data/rawSamples.jsonl"
+    calibration_path = REPOSITORY_ROOT / "data/calibration/samples.jsonl"
     samples = load_samples(
         benchmark_path,
         REPOSITORY_ROOT
-        / "data/dataset/reference/benchmark/reference-v1.jsonl",
+        / "data/phase-3-adjudication/reference.jsonl",
         scopes=(
             EvaluationScope.CORE,
             EvaluationScope.CONTEXT_STRESS,

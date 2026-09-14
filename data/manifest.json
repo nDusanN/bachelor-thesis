@@ -1,117 +1,200 @@
 {
-  "manifest_version": "public-canonical-data-v1.0.0",
+  "manifest_version": "public-canonical-data-v1.1.0",
   "dataset_version": "0.2.1",
   "raw_record_dataset_version": "0.2.0",
-  "guideline_version": "annotation-guidelines-v1.1.0",
-  "canonical_evaluation_reference": "phase-3-adjudication/reference.jsonl",
-  "sample_id_contract": {
-    "raw_count": 200,
-    "phase_1_matches_raw": true,
-    "phase_2_matches_raw": true,
-    "phase_3_is_raw_subset": true,
-    "phase_3_count": 153,
-    "phase_3_non_adjudicated_count": 47,
-    "reference_matches_raw": true
-  },
-  "artifacts": {
-    "raw_samples": {
-      "path": "rawSamples.jsonl",
-      "canonical_source": "data/dataset/raw/samples.jsonl",
-      "record_count": 200,
-      "sha256": "78cfb955bf8381dda06c9d3e7f7b6c377b442a0c001b63fef80c388a26d50cb6"
+  "benchmark": {
+    "guideline_version": "annotation-guidelines-v1.1.0",
+    "canonical_evaluation_reference": "phase-3-adjudication/reference.jsonl",
+    "sample_id_contract": {
+      "raw_count": 200,
+      "phase_1_matches_raw": true,
+      "phase_2_matches_raw": true,
+      "phase_3_is_raw_subset": true,
+      "phase_3_count": 153,
+      "phase_3_non_adjudicated_count": 47,
+      "reference_matches_raw": true
     },
-    "system_prompt": {
-      "path": "system-prompt.txt",
-      "canonical_source": "prompts/system_prompt.txt",
-      "version": "evaluation-review-v1.0.0",
-      "sha256": "ec8cdf19c519372d99dfb3f7437bb9bb063efc60fc340d7e988d20114433a7bb"
-    },
-    "phase_1_proposal": {
-      "annotations": {
-        "path": "phase-1-proposal/annotations.jsonl",
-        "canonical_source": "data/dataset/annotation-stages/benchmark/teacher-proposals-v1.jsonl",
+    "artifacts": {
+      "raw_samples": {
+        "path": "rawSamples.jsonl",
+        "source_artifact": "samples.jsonl",
         "record_count": 200,
-        "sha256": "4d0651837a6a3b42be97df71dced1e6e02ebffcd5ea5227b4f867f74a3542c34"
+        "sha256": "78cfb955bf8381dda06c9d3e7f7b6c377b442a0c001b63fef80c388a26d50cb6"
       },
-      "prompt": {
-        "path": "phase-1-proposal/prompt.txt",
-        "version": "reference-proposal-v1.1.0",
-        "sha256": "540998849103bf82735a9502dafbb207f278b33393bc35a3db6fd4e02cac58a1"
+      "system_prompt": {
+        "path": "system-prompt.txt",
+        "role": "benchmark_evaluation",
+        "version": "evaluation-review-v1.0.0",
+        "sha256": "ec8cdf19c519372d99dfb3f7437bb9bb063efc60fc340d7e988d20114433a7bb"
       },
-      "schema": {
-        "path": "phase-1-proposal/schema.json",
+      "phase_1_proposal": {
+        "annotations": {
+          "path": "phase-1-proposal/annotations.jsonl",
+          "source_artifact": "benchmark-teacher-proposals-v1.1.jsonl",
+          "record_count": 200,
+          "sha256": "4d0651837a6a3b42be97df71dced1e6e02ebffcd5ea5227b4f867f74a3542c34"
+        },
+        "prompt": {
+          "path": "phase-1-proposal/prompt.txt",
+          "version": "reference-proposal-v1.1.0",
+          "sha256": "540998849103bf82735a9502dafbb207f278b33393bc35a3db6fd4e02cac58a1"
+        },
+        "schema": {
+          "path": "phase-1-proposal/schema.json",
+          "title": "TeacherProposal",
+          "structural_version": "reference-annotation-v1.0.0",
+          "sha256": "5babddbee0678373a21f3bfe049b47ad7a031d04562b895f165f1c2b330d0d6e"
+        },
+        "summary": {
+          "path": "phase-1-proposal/summary.json",
+          "version": "benchmark-teacher-proposals-summary-v1.1.0",
+          "sha256": "c7ec006b2155eb5572f7e50d163001c48dca3adf1f6157a962a84d68978694eb"
+        }
+      },
+      "phase_2_critic": {
+        "annotations": {
+          "path": "phase-2-critic/annotations.jsonl",
+          "source_artifact": "benchmark-critic-reviews-v1.1.jsonl",
+          "record_count": 200,
+          "sha256": "9bf04b9575fa4d35bc9c1c9d68bafa72a18f184474d63b45e35ab2be3c365e30"
+        },
+        "prompt": {
+          "path": "phase-2-critic/prompt.txt",
+          "version": "reference-critic-v1.1.0",
+          "sha256": "f37537c263fc9261abd66727b7419f31226f9f9e101f0756e8fd7f24a50681c5"
+        },
+        "schema": {
+          "path": "phase-2-critic/schema.json",
+          "title": "CriticReview",
+          "structural_version": "reference-annotation-v1.0.0",
+          "sha256": "85cf827b935987cfb0964dce12011c89e27e4bb3f3f8685dd386b271f866965d"
+        },
+        "summary": {
+          "path": "phase-2-critic/summary.json",
+          "version": "benchmark-critic-merge-summary-v1.1.0",
+          "sha256": "7a1f5fb908a1a21f6979087549700cbae88f79a72c4192fd878ac04a866d2018"
+        }
+      },
+      "phase_3_adjudication": {
+        "annotations": {
+          "path": "phase-3-adjudication/annotations.jsonl",
+          "source_artifact": "benchmark-adjudication-reviews-v1.1.jsonl",
+          "record_count": 153,
+          "decision_count": 286,
+          "sha256": "c5a19e2697c8968804dd5e95f2b4ccb79366dc7db1b8d0fcf4e88fd8d16de227"
+        },
+        "prompt": {
+          "path": "phase-3-adjudication/prompt.txt",
+          "version": "reference-adjudicator-v1.1.0",
+          "sha256": "1d9ceb2d8957d26a1c7738ef880d29a6c3530270c16dfeb1eea9aec2308bcbe0"
+        },
+        "schema": {
+          "path": "phase-3-adjudication/schema.json",
+          "title": "AdjudicationReview",
+          "structural_version": "reference-annotation-v1.0.0",
+          "sha256": "0b54641b4efd981af07d440cdde8edc89a6904153af9e6e9b62cfd355e72de89"
+        },
+        "summary": {
+          "path": "phase-3-adjudication/summary.json",
+          "version": "benchmark-adjudication-merge-summary-v1.1.0",
+          "sha256": "ac1c7b3654579fda67413ab2b2e6c2fdd60aacb6113a85570c07f5f93bfe40f0"
+        },
+        "reference": {
+          "path": "phase-3-adjudication/reference.jsonl",
+          "source_artifact": "reference-v1.jsonl",
+          "record_count": 200,
+          "schema_version": "reference-annotation-v1.0.0",
+          "schema_path": "../schemas/reference-annotation-v1.schema.json",
+          "schema_sha256": "b16102c8b9982609b36f9434cb8dee61c37a0e28248afc68c5553a3d119eea1f",
+          "sha256": "ce406c36bf139c505d816e83dc4827674539a93cb08a444aef4818895f52eeeb"
+        }
+      }
+    }
+  },
+  "calibration": {
+    "excluded_from_benchmark_scoring": true,
+    "sample_id_contract": {
+      "sample_count": 15,
+      "teacher_matches_samples": true,
+      "critic_matches_samples": true,
+      "adjudication_is_samples_subset": true,
+      "adjudication_record_count": 3,
+      "adjudication_decision_count": 5,
+      "non_adjudicated_count": 12
+    },
+    "annotation_system_prompt": {
+      "present": false,
+      "reason": "The phase prompts contain the complete v1.0.0 annotation instructions."
+    },
+    "artifacts": {
+      "samples": {
+        "path": "calibration/samples.jsonl",
+        "record_count": 15,
+        "sha256": "94093ffe371a0ad833568cad47bc53851bc58611cbda76f521217647e9552e60"
+      },
+      "teacher_proposals": {
+        "path": "calibration/teacher-proposals.jsonl",
+        "record_count": 15,
+        "prompt_version": "reference-proposal-v1.0.0",
+        "schema_version": "reference-annotation-v1.0.0",
+        "sha256": "4679a70a33892c01551bcf5d9fbe4c9d4c0acb6a938943dfae6285e5781224b2"
+      },
+      "critic_reviews": {
+        "path": "calibration/critic-reviews.jsonl",
+        "record_count": 15,
+        "prompt_version": "reference-critic-v1.0.0",
+        "schema_version": "reference-annotation-v1.0.0",
+        "sha256": "c25a3af1dabe6589a4a2332aa1c937d346dbc86bbf7891df329286be527dae3c"
+      },
+      "adjudication_reviews": {
+        "path": "calibration/adjudication-reviews.jsonl",
+        "record_count": 3,
+        "decision_count": 5,
+        "prompt_version": "reference-adjudicator-v1.0.0",
+        "schema_version": "reference-annotation-v1.0.0",
+        "sha256": "13480b85c5da8045541976ee580ed243583030b72b5f0c509324511a049c5157"
+      },
+      "teacher_prompt": {
+        "path": "calibration/teacher-prompt-v1.0.0.txt",
+        "version": "reference-proposal-v1.0.0",
+        "sha256": "ab1465805be6bf17ca405786a73b62de039dd296dca19de317b1d7e662d196ee"
+      },
+      "critic_prompt": {
+        "path": "calibration/critic-prompt-v1.0.0.txt",
+        "version": "reference-critic-v1.0.0",
+        "sha256": "6d9191d2b2b7902bfcbbdad36a9dfc6fb6df0755f829eb80927200718531592a"
+      },
+      "adjudicator_prompt": {
+        "path": "calibration/adjudicator-prompt-v1.0.0.txt",
+        "version": "reference-adjudicator-v1.0.0",
+        "sha256": "1a59998fc70cc3391fdd1365e8c44a204aa6876b8cae0c9dfe6d8cf5909d15a7"
+      },
+      "teacher_schema": {
+        "path": "calibration/teacher-schema-v1.0.0.json",
         "title": "TeacherProposal",
-        "structural_version": "reference-annotation-v1.0.0",
         "sha256": "5babddbee0678373a21f3bfe049b47ad7a031d04562b895f165f1c2b330d0d6e"
       },
-      "summary": {
-        "path": "phase-1-proposal/summary.json",
-        "version": "benchmark-teacher-proposals-summary-v1.1.0",
-        "sha256": "c7ec006b2155eb5572f7e50d163001c48dca3adf1f6157a962a84d68978694eb"
-      }
-    },
-    "phase_2_critic": {
-      "annotations": {
-        "path": "phase-2-critic/annotations.jsonl",
-        "canonical_source": "data/dataset/annotation-stages/benchmark/critic-reviews-v1.jsonl",
-        "record_count": 200,
-        "sha256": "9bf04b9575fa4d35bc9c1c9d68bafa72a18f184474d63b45e35ab2be3c365e30"
-      },
-      "prompt": {
-        "path": "phase-2-critic/prompt.txt",
-        "version": "reference-critic-v1.1.0",
-        "sha256": "f37537c263fc9261abd66727b7419f31226f9f9e101f0756e8fd7f24a50681c5"
-      },
-      "schema": {
-        "path": "phase-2-critic/schema.json",
+      "critic_schema": {
+        "path": "calibration/critic-schema-v1.0.0.json",
         "title": "CriticReview",
-        "structural_version": "reference-annotation-v1.0.0",
         "sha256": "85cf827b935987cfb0964dce12011c89e27e4bb3f3f8685dd386b271f866965d"
       },
-      "summary": {
-        "path": "phase-2-critic/summary.json",
-        "version": "benchmark-critic-merge-summary-v1.1.0",
-        "sha256": "a5140090a73ca8b9856d75bd8b7c495f50a0e90159c45f895d071d0938e36f76"
-      }
-    },
-    "phase_3_adjudication": {
-      "annotations": {
-        "path": "phase-3-adjudication/annotations.jsonl",
-        "canonical_source": "data/dataset/annotation-stages/benchmark/adjudication-reviews-v1.jsonl",
-        "record_count": 153,
-        "decision_count": 286,
-        "sha256": "c5a19e2697c8968804dd5e95f2b4ccb79366dc7db1b8d0fcf4e88fd8d16de227"
-      },
-      "prompt": {
-        "path": "phase-3-adjudication/prompt.txt",
-        "version": "reference-adjudicator-v1.1.0",
-        "sha256": "1d9ceb2d8957d26a1c7738ef880d29a6c3530270c16dfeb1eea9aec2308bcbe0"
-      },
-      "schema": {
-        "path": "phase-3-adjudication/schema.json",
+      "adjudication_schema": {
+        "path": "calibration/adjudication-schema-v1.0.0.json",
         "title": "AdjudicationReview",
-        "structural_version": "reference-annotation-v1.0.0",
         "sha256": "0b54641b4efd981af07d440cdde8edc89a6904153af9e6e9b62cfd355e72de89"
       },
       "summary": {
-        "path": "phase-3-adjudication/summary.json",
-        "version": "benchmark-adjudication-merge-summary-v1.1.0",
-        "sha256": "789cd46cfae696334e57c05024ea031d6135ed95bc74f99babccfc0b4ea4da71"
-      },
-      "reference": {
-        "path": "phase-3-adjudication/reference.jsonl",
-        "canonical_source": "data/dataset/reference/benchmark/reference-v1.jsonl",
-        "record_count": 200,
-        "schema_version": "reference-annotation-v1.0.0",
-        "schema_path": "../schemas/reference-annotation-v1.schema.json",
-        "schema_sha256": "b16102c8b9982609b36f9434cb8dee61c37a0e28248afc68c5553a3d119eea1f",
-        "sha256": "ce406c36bf139c505d816e83dc4827674539a93cb08a444aef4818895f52eeeb"
+        "path": "calibration/summary.json",
+        "version": "calibration-public-summary-v1.0.0",
+        "sha256": "c9759b1efcd064af6e04ec3f8d5a50d3eda698d3cbc7261fdb6fe69903f4a059"
       }
     }
   },
   "exclusions": {
-    "calibration_jsonl_included": false,
     "twenty_five_record_batch_jsonl_included": false,
-    "note": "Summary provenance may name historical 25-record batches; those source files are not included."
+    "few_shot_examples_included": false,
+    "pilot_input_manifest_included": false,
+    "audit_summary_included": false
   }
 }

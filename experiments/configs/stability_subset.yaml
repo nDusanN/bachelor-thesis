@@ -4,8 +4,8 @@ research_question: STABILITY
 description: >
   Three repetitions on a deterministic 20-sample subset for structured-output
   repeatability and latency stability; not part of the primary factorial cells.
-samples_path: data/dataset/raw/samples.jsonl
-references_path: data/dataset/reference/benchmark/reference-v1.jsonl
+samples_path: data/rawSamples.jsonl
+references_path: data/phase-3-adjudication/reference.jsonl
 expected_sample_count: 200
 sample_selection: seeded
 sample_limit: 20
@@ -13,7 +13,7 @@ sample_selection_seed: 20260830
 evaluation_scopes: [core]
 output_dir: experiments/results/stability_subset
 experiment_lock_path: experiments/experiment-lock-v1.json
-token_census_path: data/dataset/token_census/token-census-v1.json
+token_census_path: experiments/inputs/token-census-v1.json
 prompt_version: evaluation-review-v1.0.0
 evaluator_version: deterministic-matcher-v1.0.0
 model_slots:

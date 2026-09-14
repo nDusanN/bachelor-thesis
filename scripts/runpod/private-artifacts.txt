@@ -1,4 +1,4 @@
-data/dataset/raw/samples.jsonl
-data/dataset/reference/benchmark/reference-v1.jsonl
-data/dataset/calibration/samples.jsonl
-data/dataset/calibration/few_shot_examples.jsonl
+data/rawSamples.jsonl
+data/phase-3-adjudication/reference.jsonl
+data/calibration/samples.jsonl
+experiments/inputs/few_shot_examples.jsonl

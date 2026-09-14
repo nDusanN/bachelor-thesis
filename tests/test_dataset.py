@@ -124,10 +124,9 @@ def test_calibration_selection_spans_year_length_and_complexity():
     }
 
 
-def test_private_calibration_paths_are_ignored():
+def test_public_data_and_generated_input_boundaries():
     gitignore = (ROOT / ".gitignore").read_text()
-    assert "data/dataset/raw/*.jsonl" in gitignore
-    assert "data/dataset/calibration/*.jsonl" in gitignore
-    assert "data/dataset/annotation-stages/**/*.jsonl" in gitignore
-    assert "data/dataset/reference/**/*.jsonl" in gitignore
-    assert "data/dataset/summaries/**/*.json" in gitignore
+    assert "data/rawSamples.jsonl" not in gitignore
+    assert "data/calibration/*.jsonl" not in gitignore
+    assert "experiments/inputs/few_shot_examples.jsonl" in gitignore
+    assert "experiments/inputs/token-census-v1.json" in gitignore

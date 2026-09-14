@@ -13,7 +13,7 @@
     "decision_count": 286,
     "original_decision_order_preserved": true,
     "original_objects_preserved": true,
-    "path": "data/dataset/annotations/benchmark-adjudication-reviews-v1.1.jsonl",
+    "path": "data/phase-3-adjudication/annotations.jsonl",
     "raw_sample_order_preserved": true,
     "record_count": 153,
     "sha256": "c5a19e2697c8968804dd5e95f2b4ccb79366dc7db1b8d0fcf4e88fd8d16de227"
@@ -683,19 +683,19 @@
   "generated_at": "2026-08-30T15:59:38.585096+00:00",
   "inputs": {
     "critic": {
-      "path": "data/dataset/annotations/benchmark-critic-reviews-v1.1.jsonl",
+      "path": "data/phase-2-critic/annotations.jsonl",
       "sha256": "9bf04b9575fa4d35bc9c1c9d68bafa72a18f184474d63b45e35ab2be3c365e30"
     },
     "critic_summary": {
-      "path": "data/dataset/annotations/benchmark-critic-reviews-v1.1-summary.json",
-      "sha256": "a5140090a73ca8b9856d75bd8b7c495f50a0e90159c45f895d071d0938e36f76"
+      "path": "data/phase-2-critic/summary.json",
+      "sha256": "7a1f5fb908a1a21f6979087549700cbae88f79a72c4192fd878ac04a866d2018"
     },
     "raw": {
-      "path": "data/dataset/raw/samples.jsonl",
+      "path": "data/rawSamples.jsonl",
       "sha256": "78cfb955bf8381dda06c9d3e7f7b6c377b442a0c001b63fef80c388a26d50cb6"
     },
     "teacher": {
-      "path": "data/dataset/annotations/benchmark-teacher-proposals-v1.1.jsonl",
+      "path": "data/phase-1-proposal/annotations.jsonl",
       "sha256": "4d0651837a6a3b42be97df71dced1e6e02ebffcd5ea5227b4f867f74a3542c34"
     }
   },

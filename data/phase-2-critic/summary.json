@@ -1,7 +1,7 @@
 {
   "artifact": {
     "original_objects_preserved": true,
-    "path": "data/dataset/annotations/benchmark-critic-reviews-v1.1.jsonl",
+    "path": "data/phase-2-critic/annotations.jsonl",
     "record_count": 200,
     "sha256": "9bf04b9575fa4d35bc9c1c9d68bafa72a18f184474d63b45e35ab2be3c365e30",
     "source_order_preserved": true
@@ -445,15 +445,15 @@
   "generated_at": "2026-08-30T15:59:38.585096+00:00",
   "inputs": {
     "raw": {
-      "path": "data/dataset/raw/samples.jsonl",
+      "path": "data/rawSamples.jsonl",
       "sha256": "78cfb955bf8381dda06c9d3e7f7b6c377b442a0c001b63fef80c388a26d50cb6"
     },
     "teacher": {
-      "path": "data/dataset/annotations/benchmark-teacher-proposals-v1.1.jsonl",
+      "path": "data/phase-1-proposal/annotations.jsonl",
       "sha256": "4d0651837a6a3b42be97df71dced1e6e02ebffcd5ea5227b4f867f74a3542c34"
     },
     "teacher_summary": {
-      "path": "data/dataset/annotations/benchmark-teacher-proposals-v1.1-summary.json",
+      "path": "data/phase-1-proposal/summary.json",
       "sha256": "c7ec006b2155eb5572f7e50d163001c48dca3adf1f6157a962a84d68978694eb"
     }
   },

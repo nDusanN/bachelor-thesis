@@ -25,7 +25,7 @@ TOKEN_CENSUS_SCORED_CONFIG_PATHS = (
 )
 TOKEN_CENSUS_PRIMARY_CONFIG_PATH = TOKEN_CENSUS_CONFIG_PATHS[0]
 DEFAULT_TOKEN_CENSUS_PATH = (
-    "data/dataset/token_census/token-census-v1.json"
+    "experiments/inputs/token-census-v1.json"
 )
 EXPECTED_PRIMARY_CENSUS_AGGREGATE = {
     "total_entries": 1197,

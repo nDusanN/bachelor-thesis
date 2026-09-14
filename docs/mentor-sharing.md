@@ -25,19 +25,11 @@ scripts/
 src/
 tests/
 data/
-data/dataset/README.md
-data/dataset/DATASET_CARD.md
-data/dataset/annotation-stages/README.md
-data/dataset/reference/README.md
-data/dataset/prompts/
-data/dataset/summaries/README.md
-data/dataset/internal/archive/README.md
 ```
 
-The tracked top-level `data/` canonical package is approved for public sharing;
-the nested `data/dataset/` paths listed above contribute documentation and
-versioned prompt text only. This allowlist also contains source, public
-synthetic examples, methodology, schemas, and tests. Review
+The tracked `data/` canonical package is approved for public sharing. This
+allowlist also contains source, public synthetic examples, methodology,
+schemas, and tests. Review
 `apps/vscode-extension/IMPORTED_FROM_UPSTREAM.md` before redistributing the
 extension: the upstream source has no explicit license.
 
@@ -45,13 +37,7 @@ extension: the upstream source has no explicit license.
 
 ```text
 .env
-data/dataset/raw/
-data/dataset/calibration/
-data/dataset/token_census/
-data/dataset/annotation-stages/
-data/dataset/reference/
-data/dataset/summaries/
-data/dataset/internal/archive/
+experiments/inputs/
 experiments/results/
 apps/vscode-extension/node_modules/
 apps/vscode-extension/out/
@@ -59,10 +45,8 @@ apps/vscode-extension/.vscode-test/
 *.vsix
 ```
 
-These paths may contain student source, model outputs, reviewer identities,
-sample/task identifiers, credentials, local build artifacts, or material whose
-redistribution rights are unresolved. `.gitignore` is a guardrail, not
-authorization.
+These paths contain generated experiment inputs, outputs, credentials, or local
+build artifacts that are not part of the canonical package.
 
 ## Before sending
 

@@ -267,11 +267,11 @@ def prepare_adjudications(
     expected_run_id: str = typer.Option(..., "--expected-run-id"),
     output: Path = typer.Option(..., "--output"),
     samples: Path = typer.Option(
-        Path("data/dataset/raw/samples.jsonl"),
+        Path("data/rawSamples.jsonl"),
         "--samples",
     ),
     references: Path = typer.Option(
-        Path("data/dataset/reference/benchmark/reference-v1.jsonl"),
+        Path("data/phase-3-adjudication/reference.jsonl"),
         "--references",
     ),
     expected_sha256sums_sha256: str | None = typer.Option(
@@ -312,11 +312,11 @@ def analyze_results(
         "--adjudications-dir",
     ),
     samples: Path = typer.Option(
-        Path("data/dataset/raw/samples.jsonl"),
+        Path("data/rawSamples.jsonl"),
         "--samples",
     ),
     references: Path = typer.Option(
-        Path("data/dataset/reference/benchmark/reference-v1.jsonl"),
+        Path("data/phase-3-adjudication/reference.jsonl"),
         "--references",
     ),
     expected_sha256sums_sha256: str | None = typer.Option(

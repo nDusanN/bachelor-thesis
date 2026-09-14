@@ -27,9 +27,9 @@ canonical dataset + frozen reference + prompts + experiment config
         aggregate, non-identifying publication artifacts
 ```
 
-The approved public canonical package is documented by `data/README.md`.
-Calibration data, legacy working copies, token census data, and raw run outputs
-stay in ignored boundaries documented by `data/dataset/README.md` and
+The approved public benchmark and calibration package is documented by
+`data/README.md`. Generated few-shot exemplars, token census data, and raw run
+outputs stay under ignored experiment paths documented by
 `docs/mentor-sharing.md`. Public synthetic fixtures under `examples/` exercise
 the same contracts with a compact smoke-test corpus.
 

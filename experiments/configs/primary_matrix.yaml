@@ -5,14 +5,14 @@ description: >
   Canonical nine-condition acquisition schedule shared by RQ1, RQ2, and RQ3:
   one raw zero-shot baseline, one raw few-shot treatment, and one static-analysis
   zero-shot treatment per model slot.
-samples_path: data/dataset/raw/samples.jsonl
-references_path: data/dataset/reference/benchmark/reference-v1.jsonl
+samples_path: data/rawSamples.jsonl
+references_path: data/phase-3-adjudication/reference.jsonl
 score_predictions: true
 expected_sample_count: 200
 evaluation_scopes: [core]
 output_dir: experiments/results/primary_matrix
 experiment_lock_path: experiments/experiment-lock-v1.json
-token_census_path: data/dataset/token_census/token-census-v1.json
+token_census_path: experiments/inputs/token-census-v1.json
 analysis_views_path: experiments/views/primary-matrix-views-v1.yaml
 prompt_version: evaluation-review-v1.0.0
 evaluator_version: deterministic-matcher-v1.0.0

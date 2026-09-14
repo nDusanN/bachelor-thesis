@@ -369,7 +369,7 @@
           "type": "null"
         }
       ],
-      "default": "data/dataset/reference/benchmark/reference-v1.jsonl",
+      "default": "data/phase-3-adjudication/reference.jsonl",
       "title": "References Path"
     },
     "research_question": {
@@ -411,7 +411,7 @@
       "type": "integer"
     },
     "samples_path": {
-      "default": "data/dataset/raw/samples.jsonl",
+      "default": "data/rawSamples.jsonl",
       "title": "Samples Path",
       "type": "string"
     },

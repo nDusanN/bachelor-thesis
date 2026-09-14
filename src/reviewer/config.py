@@ -146,9 +146,9 @@ class ExperimentConfig(StrictModel):
     name: str = Field(min_length=2, pattern=r"^[a-z0-9][a-z0-9_-]*$")
     research_question: ResearchQuestion
     description: str = ""
-    samples_path: str = "data/dataset/raw/samples.jsonl"
+    samples_path: str = "data/rawSamples.jsonl"
     references_path: str | None = (
-        "data/dataset/reference/benchmark/reference-v1.jsonl"
+        "data/phase-3-adjudication/reference.jsonl"
     )
     score_predictions: bool = True
     expected_sample_count: int = Field(default=200, ge=1)

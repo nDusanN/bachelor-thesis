@@ -24,7 +24,7 @@ PRIVATE_ALLOWLIST = Path(__file__).with_name("private-artifacts.txt")
 GENERATED_PRIVATE_ARTIFACT_NAMES = frozenset({"token_census"})
 LOCAL_TOKEN_CENSUS_PATH = (
     REPOSITORY_ROOT
-    / "data/dataset/token_census/token-census-v1.json"
+    / "experiments/inputs/token-census-v1.json"
 )
 STOP_GUARD_FILES = (
     Path(__file__).with_name("common.sh"),
@@ -35,7 +35,6 @@ STOP_GUARD_FILES = (
     Path(__file__).with_name("stop_supervisor.sh"),
 )
 EXCLUDED_TRACKED_PREFIXES = (
-    "data/dataset/internal/archive/",
     "experiments/results/",
 )
 HOST_KEY_TYPES = frozenset(

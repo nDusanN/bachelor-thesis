@@ -1,0 +1,657 @@
+{
+  "$defs": {
+    "AssignmentSpecification": {
+      "additionalProperties": false,
+      "properties": {
+        "availability": {
+          "$ref": "#/$defs/SpecificationAvailability"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        },
+        "source_reference": {
+          "anyOf": [
+            {
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Reference"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "minLength": 5,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        }
+      },
+      "required": [
+        "availability"
+      ],
+      "title": "AssignmentSpecification",
+      "type": "object"
+    },
+    "CleanStatus": {
+      "enum": [
+        "contains_defects",
+        "verified_clean",
+        "not_assessed"
+      ],
+      "title": "CleanStatus",
+      "type": "string"
+    },
+    "ComplexityBand": {
+      "enum": [
+        "low",
+        "moderate",
+        "high",
+        "unknown"
+      ],
+      "title": "ComplexityBand",
+      "type": "string"
+    },
+    "EvaluationScope": {
+      "enum": [
+        "core",
+        "context_stress",
+        "excluded"
+      ],
+      "title": "EvaluationScope",
+      "type": "string"
+    },
+    "IssueCategory": {
+      "enum": [
+        "correctness",
+        "runtime",
+        "performance",
+        "security"
+      ],
+      "title": "IssueCategory",
+      "type": "string"
+    },
+    "IssueSubtype": {
+      "enum": [
+        "wrong_result",
+        "missing_required_behavior",
+        "boundary_condition",
+        "state_management",
+        "specification_violation",
+        "unhandled_exception",
+        "non_termination",
+        "invalid_input_handling",
+        "resource_leak",
+        "time_complexity",
+        "space_complexity",
+        "avoidable_recomputation",
+        "injection",
+        "path_traversal",
+        "unsafe_deserialization",
+        "sensitive_data_exposure",
+        "insecure_randomness"
+      ],
+      "title": "IssueSubtype",
+      "type": "string"
+    },
+    "IssueTrigger": {
+      "additionalProperties": false,
+      "properties": {
+        "condition": {
+          "minLength": 3,
+          "title": "Condition",
+          "type": "string"
+        },
+        "example_input": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Example Input"
+        }
+      },
+      "required": [
+        "condition"
+      ],
+      "title": "IssueTrigger",
+      "type": "object"
+    },
+    "IssueVerification": {
+      "additionalProperties": false,
+      "properties": {
+        "details": {
+          "minLength": 10,
+          "title": "Details",
+          "type": "string"
+        },
+        "method": {
+          "$ref": "#/$defs/VerificationMethod"
+        },
+        "status": {
+          "$ref": "#/$defs/VerificationStatus"
+        }
+      },
+      "required": [
+        "method",
+        "status",
+        "details"
+      ],
+      "title": "IssueVerification",
+      "type": "object"
+    },
+    "LengthBand": {
+      "enum": [
+        "short",
+        "medium",
+        "long"
+      ],
+      "title": "LengthBand",
+      "type": "string"
+    },
+    "MaintainabilityCategory": {
+      "enum": [
+        "dead_code",
+        "duplication",
+        "excessive_complexity",
+        "excessive_length"
+      ],
+      "title": "MaintainabilityCategory",
+      "type": "string"
+    },
+    "MaintainabilityFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/MaintainabilityCategory"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "criterion": {
+          "minLength": 10,
+          "title": "Criterion",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 10,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "minLength": 10,
+          "title": "Evidence",
+          "type": "string"
+        },
+        "finding_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]*:MAINT-[0-9]{3,}$",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceLocation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "measurement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MaintainabilityMeasurement"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rating": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MaintainabilityRating"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "suggested_remediation": {
+          "minLength": 5,
+          "title": "Suggested Remediation",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 140,
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_id",
+        "category",
+        "title",
+        "description",
+        "criterion",
+        "evidence",
+        "suggested_remediation",
+        "confidence"
+      ],
+      "title": "MaintainabilityFinding",
+      "type": "object"
+    },
+    "MaintainabilityMeasurement": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "minLength": 3,
+          "title": "Method",
+          "type": "string"
+        },
+        "metric": {
+          "minLength": 2,
+          "title": "Metric",
+          "type": "string"
+        },
+        "observed_value": {
+          "minimum": 0.0,
+          "title": "Observed Value",
+          "type": "number"
+        },
+        "threshold": {
+          "minimum": 0.0,
+          "title": "Threshold",
+          "type": "number"
+        }
+      },
+      "required": [
+        "metric",
+        "observed_value",
+        "threshold",
+        "method"
+      ],
+      "title": "MaintainabilityMeasurement",
+      "type": "object"
+    },
+    "MaintainabilityRating": {
+      "enum": [
+        "minor",
+        "moderate",
+        "major"
+      ],
+      "title": "MaintainabilityRating",
+      "type": "string"
+    },
+    "PrimaryIssue": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/IssueCategory"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "description": {
+          "minLength": 10,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "minLength": 10,
+          "title": "Evidence",
+          "type": "string"
+        },
+        "expected_behavior": {
+          "minLength": 3,
+          "title": "Expected Behavior",
+          "type": "string"
+        },
+        "issue_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]*:PRI-[0-9]{3,}$",
+          "title": "Issue Id",
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/SourceLocation"
+        },
+        "observed_behavior": {
+          "minLength": 3,
+          "title": "Observed Behavior",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "severity_rationale": {
+          "minLength": 5,
+          "title": "Severity Rationale",
+          "type": "string"
+        },
+        "spec_dependency": {
+          "$ref": "#/$defs/SpecDependency"
+        },
+        "subtype": {
+          "$ref": "#/$defs/IssueSubtype"
+        },
+        "suggested_remediation": {
+          "minLength": 5,
+          "title": "Suggested Remediation",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 140,
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        },
+        "trigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IssueTrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "verification": {
+          "$ref": "#/$defs/IssueVerification"
+        }
+      },
+      "required": [
+        "category",
+        "subtype",
+        "severity",
+        "severity_rationale",
+        "location",
+        "title",
+        "description",
+        "evidence",
+        "expected_behavior",
+        "observed_behavior",
+        "suggested_remediation",
+        "confidence",
+        "issue_id",
+        "verification",
+        "spec_dependency"
+      ],
+      "title": "PrimaryIssue",
+      "type": "object"
+    },
+    "SampleEligibility": {
+      "additionalProperties": false,
+      "properties": {
+        "academic_year": {
+          "anyOf": [
+            {
+              "minLength": 4,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Academic Year"
+        },
+        "complexity_band": {
+          "$ref": "#/$defs/ComplexityBand"
+        },
+        "length_band": {
+          "$ref": "#/$defs/LengthBand"
+        },
+        "lines_of_code": {
+          "minimum": 1,
+          "title": "Lines Of Code",
+          "type": "integer"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "scope": {
+          "$ref": "#/$defs/EvaluationScope"
+        },
+        "syntax_valid": {
+          "title": "Syntax Valid",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "syntax_valid",
+        "scope",
+        "lines_of_code",
+        "length_band",
+        "complexity_band"
+      ],
+      "title": "SampleEligibility",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "SourceLocation": {
+      "additionalProperties": false,
+      "properties": {
+        "line_end": {
+          "minimum": 1,
+          "title": "Line End",
+          "type": "integer"
+        },
+        "line_start": {
+          "minimum": 1,
+          "title": "Line Start",
+          "type": "integer"
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Symbol"
+        }
+      },
+      "required": [
+        "line_start",
+        "line_end"
+      ],
+      "title": "SourceLocation",
+      "type": "object"
+    },
+    "SpecDependency": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/SpecDependencyKind"
+        },
+        "rationale": {
+          "minLength": 5,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "specification_reference": {
+          "anyOf": [
+            {
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Specification Reference"
+        }
+      },
+      "required": [
+        "kind",
+        "rationale"
+      ],
+      "title": "SpecDependency",
+      "type": "object"
+    },
+    "SpecDependencyKind": {
+      "enum": [
+        "independent",
+        "dependent"
+      ],
+      "title": "SpecDependencyKind",
+      "type": "string"
+    },
+    "SpecificationAvailability": {
+      "enum": [
+        "available",
+        "partial",
+        "unavailable"
+      ],
+      "title": "SpecificationAvailability",
+      "type": "string"
+    },
+    "VerificationMethod": {
+      "enum": [
+        "execution",
+        "test_case",
+        "manual_trace",
+        "static_analysis",
+        "specification_comparison",
+        "complexity_analysis",
+        "security_analysis"
+      ],
+      "title": "VerificationMethod",
+      "type": "string"
+    },
+    "VerificationStatus": {
+      "enum": [
+        "verified",
+        "partially_verified",
+        "not_verified"
+      ],
+      "title": "VerificationStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Private GPT-5.6 Sol output before independent criticism.",
+  "properties": {
+    "code_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Code Sha256",
+      "type": "string"
+    },
+    "completed_at": {
+      "format": "date-time",
+      "title": "Completed At",
+      "type": "string"
+    },
+    "eligibility": {
+      "$ref": "#/$defs/SampleEligibility"
+    },
+    "maintainability_findings": {
+      "items": {
+        "$ref": "#/$defs/MaintainabilityFinding"
+      },
+      "title": "Maintainability Findings",
+      "type": "array"
+    },
+    "prompt_version": {
+      "enum": [
+        "reference-proposal-v1.0.0",
+        "reference-proposal-v1.1.0"
+      ],
+      "title": "Prompt Version",
+      "type": "string"
+    },
+    "proposed_clean_status": {
+      "$ref": "#/$defs/CleanStatus"
+    },
+    "proposed_primary_issues": {
+      "items": {
+        "$ref": "#/$defs/PrimaryIssue"
+      },
+      "title": "Proposed Primary Issues",
+      "type": "array"
+    },
+    "sample_id": {
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "title": "Sample Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "reference-annotation-v1.0.0",
+      "enum": [
+        "reference-annotation-v1.0.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "specification": {
+      "$ref": "#/$defs/AssignmentSpecification"
+    }
+  },
+  "required": [
+    "schema_version",
+    "prompt_version",
+    "sample_id",
+    "code_sha256",
+    "specification",
+    "eligibility",
+    "proposed_clean_status",
+    "completed_at"
+  ],
+  "title": "TeacherProposal",
+  "type": "object"
+}

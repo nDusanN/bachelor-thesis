@@ -21,7 +21,7 @@ private boundaries:
 | `schemas/` | Generated public data contracts |
 | `apps/vscode-extension/` | Complete imported-and-adapted VS Code product/demo |
 | `examples/` | Public synthetic programs, annotations, and prediction examples |
-| `data/` | Approved public canonical 200-program package; `data/dataset/` remains the private working boundary |
+| `data/` | Approved canonical benchmark and calibration artifacts |
 | `docs/` | Architecture, operation, methodology, provenance, and sharing guidance |
 | `notebooks/` | Non-authoritative exploratory analysis |
 
@@ -180,31 +180,21 @@ resume/retry handling, runtime estimation, full matrix commands, and artifact
 interpretation. The concise system boundaries and data flow are documented in
 [the architecture guide](docs/architecture.md).
 
-## Public canonical data and private working boundaries
+## Public canonical data
 
-The approved canonical 200-program package is organized under
-[`data/`](data/README.md). It contains the raw sample set, three merged
-annotation phases, the final 200-record reference, prompts, schemas, summaries,
-and a SHA-256 manifest. No calibration JSONL or 25-record batch artifact is
-included.
+The approved canonical package is organized under [`data/`](data/README.md).
+It contains the 200-program benchmark, the 15-program calibration pilot, three
+merged annotation phases, the final 200-record reference, prompts, schemas,
+summaries, and a SHA-256 manifest. No 25-record batch artifact is included.
 
-Legacy and locally generated working artifacts remain ignored:
+Generated experiment inputs and outputs remain ignored:
 
 ```text
-data/dataset/raw/samples.jsonl
-data/dataset/calibration/samples.jsonl
-data/dataset/calibration/few_shot_examples.jsonl
-data/dataset/token_census/token-census-v1.json
-data/dataset/annotation-stages/**/*.jsonl
-data/dataset/reference/**/*
-data/dataset/summaries/**/*.json
-data/dataset/internal/archive/**
+experiments/inputs/few_shot_examples.jsonl
+experiments/inputs/token-census-v1.json
 experiments/results/**
 ```
 
-Do not commit or publish these artifacts. Remote processing is permitted only
-with explicit authorization and documented transfer, access, and cleanup
-controls.
 The reference artifact is an **LLM-assisted, tri-model-adjudicated reference
 dataset**, never human ground truth: all 200 frozen scoring records have
 `human_audit=null` and no human-auditor event, so
@@ -223,7 +213,7 @@ rejected.
 - [Evaluation and experiment protocol](docs/methodology/evaluation.md)
 - [Reference annotation protocol](docs/methodology/reference-annotation.md)
 - [Post-pilot v1.1 freeze report](docs/methodology/calibration-freeze-v1.1.md)
-- [Private dataset card](data/dataset/DATASET_CARD.md)
+- [Public data package](data/README.md)
 
 The calibration pilot must finish and freeze the guidelines/prompts before any
 of the 200 benchmark programs are annotated.
