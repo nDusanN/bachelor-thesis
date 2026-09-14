@@ -68,7 +68,7 @@
     {
       "name": "taxonomy_and_severity",
       "path": "src/reviewer/schemas/common.py",
-      "sha256": "09b1fad6976d3fd6be76e6d266482c9d3b02206306a9e08f237e59f8e5d0ce72",
+      "sha256": "c99e5884448f8fac4d3860b30c146bfb1a289046a616cc3a3a36b44ebbe5f486",
       "purpose": "taxonomy and severity definitions"
     },
     {
@@ -218,13 +218,13 @@
     {
       "name": "token_census_cli",
       "path": "scripts/token_census.py",
-      "sha256": "dbd3f7a5e2be4ce901cedbf59a3327f56b91b121e5459b5d159bfe99fd187f94",
+      "sha256": "4ff03cf6c4c7629d331f7104dea3f05827aa77feafdd65fb5bea941772f93898",
       "purpose": "resumable token census command"
     },
     {
       "name": "experiment_lock_verifier",
       "path": "src/reviewer/experiment_lock.py",
-      "sha256": "04f266b322ac4a6f08c359249b546ec3fea4230e926a536d51efc6d583547777",
+      "sha256": "7ee371c78a4abe24a3eb92748803590c4b556b52a34fc034d81643b79554371b",
       "purpose": "freeze creation and mismatch checks"
     },
     {
@@ -302,104 +302,14 @@
     {
       "name": "dependencies",
       "path": "requirements.txt",
-      "sha256": "272b4160a74282d612cb3e984ff1906040104f688fe21ebcd03da7cb8a70630d",
+      "sha256": "3e4520d6d269e59d3c1952393aecbe1fe46a48914e2769eda00578ac3ef7a1a8",
       "purpose": "pinned direct tool and runtime versions"
     },
     {
       "name": "schema_registry",
       "path": "src/reviewer/schemas/__init__.py",
-      "sha256": "56e471f0663fbb377dd9bf21978e11cde16dd273b6d51ddf7250a122af8489b6",
+      "sha256": "5198f512c7fe95c0d458af1bba563331d2aca5a0a74d271ee01c5d514586b4f1",
       "purpose": "runtime schema export dispatch"
-    },
-    {
-      "name": "runpod_common",
-      "path": "scripts/runpod/common.sh",
-      "sha256": "4f4ff695aa797fa84be41745f5796c7a8401376f6341c5d6079dcaa65d14f5e4",
-      "purpose": "shared persistent-path and safety helpers"
-    },
-    {
-      "name": "runpod_launcher",
-      "path": "scripts/runpod/launch_pod.py",
-      "sha256": "97fb50a33cfdd67b32d587c7460070a30a18b5b98335449b4ff647da033137e2",
-      "purpose": "one-command Secure Cloud pod setup"
-    },
-    {
-      "name": "runpod_bootstrap",
-      "path": "scripts/runpod/bootstrap.sh",
-      "sha256": "656a6708b9eaa330e5f2ee3fc9cbcdf6e947eb5c5de250bd2a9a902f2e763a2b",
-      "purpose": "pinned local-only Ollama runtime bootstrap"
-    },
-    {
-      "name": "runpod_runtime_state",
-      "path": "scripts/runpod/runtime_state.py",
-      "sha256": "2e776f9cd69f34492df975819de6ec85d1901909dd88f3269193ae5642cab3ed",
-      "purpose": "runtime manifest and terminal markers"
-    },
-    {
-      "name": "runpod_transfer",
-      "path": "scripts/runpod/transfer.py",
-      "sha256": "ac3ea4ab26a6a12226a01fc74ef903cfaeeccfab303cb0c18c3f4cfe124121aa",
-      "purpose": "allowlisted SSH transfer and return sync"
-    },
-    {
-      "name": "runpod_private_allowlist",
-      "path": "scripts/runpod/private-artifacts.txt",
-      "sha256": "48aa7d65e11ecb0b1693ba1966fcb56fd2cb1d65b064e76bd6b19a0ee2d58eda",
-      "purpose": "exact restricted transfer boundary"
-    },
-    {
-      "name": "runpod_freeze",
-      "path": "scripts/runpod/preflight_and_freeze.sh",
-      "sha256": "0c1eabdd1d45f8f0d26c57f15856b3888507936eab4c440af9aa07f81285379c",
-      "purpose": "model pull, smoke, and lock finalization"
-    },
-    {
-      "name": "runpod_freeze_recovery",
-      "path": "scripts/runpod/freeze_recovery.py",
-      "sha256": "5fcc5008bf8381c5a32ce048bf4160de609bd944a34b146c5b7dff99d265299e",
-      "purpose": "interruption-safe lock and bundle recovery"
-    },
-    {
-      "name": "runpod_overnight",
-      "path": "scripts/runpod/overnight_run.sh",
-      "sha256": "a607874d2dedfb24fe0bb484cd48e3dd92b3740fb29d331905a7308f6d4e56f9",
-      "purpose": "detached canonical acquisition orchestration"
-    },
-    {
-      "name": "runpod_output_verifier",
-      "path": "scripts/runpod/verify_outputs.py",
-      "sha256": "ac4a8a8d52511f1ff9455672404859bf79138853e7d7b3406fa547f2c5e62ee3",
-      "purpose": "manifest, record, summary, and hash verification"
-    },
-    {
-      "name": "runpod_stop_hook",
-      "path": "scripts/runpod/stop_pod.sh",
-      "sha256": "08d13fd45bc4da85f70c9c241cce6b8e64e25a31331bcb76a6fd0af1aae0c1da",
-      "purpose": "official stop API cost containment"
-    },
-    {
-      "name": "runpod_stop_watcher",
-      "path": "scripts/runpod/arm_stop_watcher.sh",
-      "sha256": "af9b1cddd618429889233193a413e42c83f7c9cb49b08d9a00550f184c4d2acc",
-      "purpose": "detached terminal/deadline stop watcher"
-    },
-    {
-      "name": "runpod_cost_deadline",
-      "path": "scripts/runpod/cost_deadline.py",
-      "sha256": "4f1158578db19b69a67278f4a36710dcad89857820743dcc1fb9eae25f3d1546",
-      "purpose": "persistent cumulative GPU stop deadline"
-    },
-    {
-      "name": "runpod_gpu_attestation",
-      "path": "scripts/runpod/gpu_attest.sh",
-      "sha256": "9239a9d35645a72040990cf578d869137f6d2a7d1c8f7fa9ee0eca666be37e10",
-      "purpose": "pre-transfer exact GPU hard gate"
-    },
-    {
-      "name": "runpod_stop_supervisor",
-      "path": "scripts/runpod/stop_supervisor.sh",
-      "sha256": "90f3d7d514ca265c51b68f75fd8739e3729afe7f0ed42d5474d340169e2b681b",
-      "purpose": "restart supervision for the stop worker"
     }
   ],
   "private_artifacts": [

@@ -1,4 +1,4 @@
-"""Validate the raw thesis dataset without external dependencies."""
+"""Validate a raw benchmark dataset without external dependencies."""
 
 from __future__ import annotations
 

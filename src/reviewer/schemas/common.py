@@ -10,7 +10,6 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 PREDICTION_SCHEMA_VERSION = "review-prediction-v1.0.0"
 REFERENCE_SCHEMA_VERSION = "reference-annotation-v1.0.0"
-PRODUCT_SCHEMA_VERSION = "vscode-review-view-v1.0.0"
 
 
 class StrictModel(BaseModel):

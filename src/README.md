@@ -2,8 +2,7 @@
 
 `src/reviewer/` is the authoritative Python research backend. It owns dataset
 validation, preprocessing, prompting, Ollama interaction, experiment
-orchestration, evaluation, statistics, publication generation, and thesis
-document assembly.
+orchestration, evaluation, statistics, and publication generation.
 
 Run from the repository root:
 

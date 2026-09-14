@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from src.reviewer.schemas import ReviewResult, to_vscode_view_model
+from src.reviewer.schemas import ReviewResult
 from src.reviewer.schemas.reference import ReferenceAnnotation
 
 
@@ -50,19 +50,6 @@ def test_prediction_contract_is_compact_and_has_separate_quality_findings():
     invalid_type["issues"][0]["issue_type"] = "edge_case"
     with pytest.raises(ValidationError):
         ReviewResult.model_validate(invalid_type)
-
-
-def test_product_verdict_and_edge_notes_are_derived():
-    result = ReviewResult.model_validate(
-        json.loads(
-            (ROOT / "examples" / "predictions" / "primary_and_quality.json").read_text()
-        )
-    )
-    view = to_vscode_view_model(result)
-    assert view.final_verdict == "primary_issues_found"
-    assert view.diagnostics[0].range.start_line == 11
-    assert len(view.quality_findings) == 1
-    assert view.edge_case_notes == ["The collection is empty."]
 
 
 def test_reference_rejects_spec_dependent_issue_without_specification():

@@ -1,7 +1,7 @@
 # Experiment definitions
 
 `experiments/` contains versioned plans, views, static-analysis settings, and
-the frozen experiment lock. It does not contain publishable raw results.
+the experiment lock.
 
 | Path | Purpose |
 |---|---|
@@ -9,7 +9,7 @@ the frozen experiment lock. It does not contain publishable raw results.
 | `views/` | Predeclared analysis contrasts |
 | `analysis-spec-v1.yaml` | Statistical analysis contract |
 | `experiment-lock-v1.json` | Content-addressed methodology/input lock |
-| `results/` | Ignored private execution output; only `.gitkeep` is tracked |
+| `results/` | Generated execution output; only `.gitkeep` is tracked |
 
 Use the commands in the root README. Generated run output stays under
 `results/`.
