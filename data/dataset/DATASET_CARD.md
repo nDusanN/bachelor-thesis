@@ -79,12 +79,17 @@ is clean.
 
 ## Scope and sharing
 
+The approved canonical public snapshot is published in the parent
+[`data/`](../README.md) directory with a SHA-256 manifest. The paths documented
+below are the private working sources; local additions and calibration
+artifacts are not included in that authorization.
+
 Every program receives eligibility metadata and one scope:
 
 - `core`: primary benchmark;
 - `context_stress`: long/context-heavy stress analysis;
 - `excluded`: not scored, with a recorded reason.
 
-Raw code, proposal output, critic output, adjudication output, and frozen
-private references remain ignored. Share only aggregate results and
-non-identifying derived statistics unless explicit authorization permits more.
+Working copies of raw code, proposal output, critic output, adjudication output,
+and frozen references remain ignored here. Do not share any additional local
+artifact unless explicit authorization permits it.

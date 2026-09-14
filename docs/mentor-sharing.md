@@ -24,7 +24,7 @@ schemas/
 scripts/
 src/
 tests/
-data/README.md
+data/
 data/dataset/README.md
 data/dataset/DATASET_CARD.md
 data/dataset/annotation-stages/README.md
@@ -34,8 +34,10 @@ data/dataset/summaries/README.md
 data/dataset/internal/archive/README.md
 ```
 
-This allowlist contains source, public synthetic examples, methodology,
-schemas, and tests. Review
+The tracked top-level `data/` canonical package is approved for public sharing;
+the nested `data/dataset/` paths listed above contribute documentation and
+versioned prompt text only. This allowlist also contains source, public
+synthetic examples, methodology, schemas, and tests. Review
 `apps/vscode-extension/IMPORTED_FROM_UPSTREAM.md` before redistributing the
 extension: the upstream source has no explicit license.
 
@@ -67,10 +69,11 @@ authorization.
 1. Start from a clean copy of tracked files, not the working directory.
 2. Apply the allowlist above.
 3. Inspect the resulting archive names and contents.
-4. Confirm that no private dataset sharing permission is being assumed.
+4. Confirm that only the approved tracked canonical package, rather than local
+   ignored working copies, is included.
 5. Add a final thesis PDF only after submission approval and a separate privacy
    review.
 
-The unresolved issue is authorization for the private student dataset. No
-repository reorganization can convert de-identified student submissions into
-redistributable data.
+Authorization applies only to the committed canonical package. It does not
+extend to calibration inputs, archived provenance, intermediate batches, or
+other ignored working artifacts.

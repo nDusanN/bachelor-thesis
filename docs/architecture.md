@@ -14,7 +14,7 @@ never enter scientific scoring.
 ## Research flow
 
 ```text
-private dataset + frozen reference + prompts + experiment config
+canonical dataset + frozen reference + prompts + experiment config
                               |
                         preflight/lock
                               |
@@ -27,10 +27,11 @@ private dataset + frozen reference + prompts + experiment config
         aggregate, non-identifying publication artifacts
 ```
 
-Private student programs, annotation stages, references, token census data, and
-raw run outputs stay in ignored boundaries documented by
-`data/dataset/README.md` and `docs/mentor-sharing.md`. Public synthetic fixtures
-under `examples/` exercise the same contracts without exposing restricted data.
+The approved public canonical package is documented by `data/README.md`.
+Calibration data, legacy working copies, token census data, and raw run outputs
+stay in ignored boundaries documented by `data/dataset/README.md` and
+`docs/mentor-sharing.md`. Public synthetic fixtures under `examples/` exercise
+the same contracts with a compact smoke-test corpus.
 
 ## Reproducibility controls
 
